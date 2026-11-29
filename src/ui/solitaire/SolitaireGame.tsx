@@ -41,7 +41,16 @@ function useBoxSize<T extends HTMLElement>() {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const read = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    // The CONTENT box: clientWidth/Height include the padding, and a board sized to
+    // them overflowed the clipped table by exactly that padding (layout:solitaire).
+    const read = () => {
+      const cs = getComputedStyle(el);
+      const px = (v: string) => parseFloat(v) || 0;
+      setSize({
+        w: Math.max(0, el.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight)),
+        h: Math.max(0, el.clientHeight - px(cs.paddingTop) - px(cs.paddingBottom)),
+      });
+    };
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el);

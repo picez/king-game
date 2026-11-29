@@ -8,6 +8,7 @@
 import { buildDeck, isRed, shuffle } from './cards';
 import { isAltRun } from './klondike';
 import { countCards, foundationAccepts, ids, isCell, isFoundation, makePileEngine, top, type PileState } from './pileKit';
+import { freeCellSolverHint } from './solver';
 
 const T = ids('t', 8);
 const F = ids('f', 4);
@@ -27,7 +28,7 @@ export function freeCellCapacity(s: PileState, to: string): number {
   return (cells + 1) * 2 ** empty;
 }
 
-export const freecell = makePileEngine({
+const base = makePileEngine({
   key: 'freecell',
   deal: dealFreeCell,
   sources: () => [...T, ...C, ...F],
@@ -50,3 +51,6 @@ export const freecell = makePileEngine({
   // Every column already in order (descending alternating runs) → nothing can block.
   canAutoFinish: (s) => T.every((t) => isAltRun(s.piles[t])),
 });
+
+/** FreeCell: the hint follows a real solution when the search finds one (all cards are open). */
+export const freecell: typeof base = { ...base, hint: (s) => freeCellSolverHint(base, s) ?? base.hint(s) };

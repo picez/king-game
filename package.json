@@ -26,6 +26,7 @@
     "layout:social": "node scripts/social-layout-qa.mjs",
     "layout:invite": "node scripts/invite-toast-shots.mjs",
     "layout:fold": "node scripts/fold-audit.mjs --assert",
+    "layout:solitaire": "node scripts/solitaire-layout-qa.mjs",
     "soak": "tsx scripts/durak-soak.mjs",
     "soak:deberc": "tsx scripts/deberc-soak.mjs",
     "start": "NODE_ENV=production tsx server/index.ts",

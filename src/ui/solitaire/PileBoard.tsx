@@ -25,12 +25,55 @@ export function pileLayout(key: VariantKey): PileLayout {
 
 export const HIDDEN = { suit: 'spades', rank: '?' as Rank, value: 0 } as const;
 export const GAP = 4;
+/** Column fan in card heights: a face-down strip, a face-up corner; FLOOR = tightest normal fan. */
+const DOWN = 0.12;
+const UP = 0.36;
+const FLOOR = 0.35;
 
 /** Card width for a board of `cols` columns in a w × h box (art ratio 1.59). */
 export function cardWidth(w: number, h: number, cols: number, rowsOfCards: number): number {
   const byW = (w - GAP * (cols - 1)) / cols;
   const byH = h / (rowsOfCards * 1.59);
   return Math.max(26, Math.floor(Math.min(byW, byH, 104)));
+}
+
+/** Smallest edge a face-down card keeps when a long column is squeezed. */
+const MIN_DOWN_PX = 3;
+/** Smallest step that still shows a face-up card's corner index. */
+const MIN_UP_PX = 8;
+
+/**
+ * The card width for a pile board (pure): the generous 3.2-row size, made smaller
+ * until every column fits under the top row with its strips at least FLOOR of the
+ * normal fan and never under MIN_UP_PX / MIN_DOWN_PX. Bottoms out at 26 px.
+ */
+export function fitCardWidth(width: number, height: number, cols: number, columns: { up: number; down: number }[]): number {
+  let cw = cardWidth(width, height - GAP * 4, cols, 3.2);
+  for (; cw > 26; cw--) {
+    const ch = Math.round(cw * 1.59);
+    const upPx = Math.max(MIN_UP_PX, ch * UP * FLOOR);
+    const downPx = Math.max(MIN_DOWN_PX, ch * DOWN * FLOOR);
+    // top row + gaps + the column's last (whole) card + every strip above it
+    if (columns.every((c) => ch * 2 + GAP * 4 + c.up * upPx + c.down * downPx <= height)) break;
+  }
+  return cw;
+}
+
+/**
+ * How much to squeeze a column's fan to fit `avail` px (pure). Face-down strips give
+ * way first (down to a MIN_DOWN_PX edge) so face-up cards keep their corner index
+ * readable; only then do face-up steps shrink. Never overflows `avail`.
+ */
+export function fanScale(nUp: number, nDown: number, up: number, down: number, avail: number): { ku: number; kd: number } {
+  const needUp = nUp * up;
+  const needDown = nDown * down;
+  if (needUp + needDown <= avail) return { ku: 1, kd: 1 };
+  const room = Math.max(0, avail);
+  const kdMin = down > 0 ? Math.min(1, MIN_DOWN_PX / down) : 1;
+  let kd = needDown > 0 ? Math.min(1, Math.max(kdMin, (room - needUp) / needDown)) : 1;
+  let ku = needUp > 0 ? Math.min(1, Math.max(0, (room - needDown * kd) / needUp)) : 1;
+  if (needDown * kd + needUp * ku > room + 1e-6) { kd = needDown > 0 ? room / needDown : 1; ku = 0; }
+  return { ku, kd };
 }
 
 interface Props {
@@ -47,7 +90,13 @@ interface Props {
 export default function PileBoard({ variant, state, selection = null, hint, input, width, height }: Props) {
   const drag = useCardDrag(input);
   const L = pileLayout(variant);
-  const cw = cardWidth(width, height, L.cols, 3.2);
+  // Card size also answers to the LONGEST column, which must fit under the top row
+  // with readable strips — or its last cards were clipped off the table (unreachable).
+  const cw = fitCardWidth(width - 1, height, L.cols, L.tableau.map((p) => {
+    const above = (state.piles[p] ?? []).slice(0, -1);
+    const up = above.filter((c) => c.up).length;
+    return { up, down: above.length - up };
+  }));
   const ch = Math.round(cw * 1.59);
   const step = cw + GAP;
   const boardW = step * L.cols - GAP;
@@ -119,14 +168,15 @@ export default function PileBoard({ variant, state, selection = null, hint, inpu
     if (!cards.length) return;
     // Offsets: closed cards show a thin strip, open ones their corner; compress to fit.
     // Generous when there is room (the corner index is easy to read), compressed when not.
-    const down = ch * 0.12;
-    const up = ch * 0.36;
-    const need = cards.slice(0, -1).reduce((n, c) => n + (c.up ? up : down), 0);
-    const k = need > 0 ? Math.min(1, (tabH - ch) / need) : 1;
+    const down = ch * DOWN;
+    const up = ch * UP;
+    const above = cards.slice(0, -1);
+    const nUp = above.filter((c) => c.up).length;
+    const { ku, kd } = fanScale(nUp, above.length - nUp, up, down, tabH - ch);
     let y = tabTop;
     cards.forEach((c, i) => {
       out.push(card(c, pile, i, cards, { left: x, top: Math.round(y), zIndex: i + 1 }, c.up));
-      y += (c.up ? up : down) * Math.max(k, 0.35);
+      y += c.up ? up * ku : down * kd;
     });
   });
 

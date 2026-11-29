@@ -9,6 +9,17 @@ also reported at `GET /health/diagnostics` (`version` field).
 
 ## [Unreleased]
 
+### Changed — Smarter solitaire hints, boards that always fit
+
+- **FreeCell hint follows a real solution** (all cards are open, so it searches the whole game):
+  hint play now wins every test deal (was ~1%). **Klondike and Yukon** plan a few visible moves
+  ahead to the next real progress and never send a card home too early (hint play wins ~40% /
+  ~37%, was ~22% / ~17%); they never look under face-down cards or into the stock.
+- Long columns no longer run off the bottom of the table (their last cards were cut off and could
+  not be dragged): cards shrink to fit, face-down strips squeeze first so face-up corners stay
+  readable. The Hearts hand is no longer cut by 4 px on phones; Pyramid fits a landscape phone.
+- New gate `npm run layout:solitaire` (135 checks: 360/390/short/landscape/desktop, LTR + RTL).
+
 ### Fixed — Smoother solitaire drag (player feedback 2026-11-27)
 
 - A dragged card now lands on the pile it **covers most**, not only the one under the pointer — a

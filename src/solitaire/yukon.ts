@@ -6,6 +6,7 @@
 
 import { buildDeck, isRed, shuffle } from './cards';
 import { countCards, foundationAccepts, ids, isFoundation, isTableau, makePileEngine, top, type PileState } from './pileKit';
+import { lookaheadHint } from './solver';
 
 const T = ids('t', 7);
 const F = ids('f', 4);
@@ -24,7 +25,7 @@ export function dealYukon(seed: number): PileState {
   return { piles, passes: 0 };
 }
 
-export const yukon = makePileEngine({
+const base = makePileEngine({
   key: 'yukon',
   deal: dealYukon,
   sources: () => [...T, ...F],
@@ -45,3 +46,6 @@ export const yukon = makePileEngine({
   won: (s) => countCards(s, 'f') === 52,
   canAutoFinish: (s) => Object.entries(s.piles).every(([id, p]) => !isTableau(id) || p.every((c) => c.up)),
 });
+
+/** Yukon: the same honest look-ahead hint as Klondike (it doubles the hint's win rate). */
+export const yukon: typeof base = { ...base, hint: (s) => lookaheadHint(base, s) ?? base.hint(s) };

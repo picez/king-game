@@ -39,8 +39,13 @@ restart. Cards scale to fit 7–10 columns at 360 px.
 
 ## Stages
 
-**Status (2026-11-27): all five stages shipped** — S1 `9305780`, S2+S3 `21e8082`, S4 `7e50911`, S5 (Hearts) `1b3c69c`. Not done: a dedicated `layout:solitaire` gate (360/390/RTL were checked by
-hand in the browser), a real solver behind the FreeCell/Klondike hint.
+**Status (2026-11-27): all five stages shipped** — S1 `9305780`, S2+S3 `21e8082`, S4 `7e50911`, S5 (Hearts) `1b3c69c`. **2026-11-29:** both former gaps are closed — `npm run layout:solitaire` (real `SolitaireGame`
+in Chrome at 360/360×640/390/landscape/desktop, LTR + Arabic RTL, long-column stress; 135
+checks) and search-backed hints in `src/solitaire/solver.ts`: FreeCell follows a full solution
+(best-first search, ≤600 ms, cached line; 100/100 deals won by hint play), Klondike and Yukon
+plan honestly over visible cards to the next real progress (Klondike-1 ~40%, Yukon ~37% by hint
+play; never looks under face-down cards). Spider / Forty Thieves keep the greedy hint (look-ahead
+did not help there).
 Hearts is built as one more variant of the same Engine contract: the bots play deterministically
 inside `apply`, so `seed + your moves` replays the whole game and ranks like a solitaire.
 

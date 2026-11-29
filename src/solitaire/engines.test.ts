@@ -315,8 +315,11 @@ describe('Pyramid & TriPeaks rules', () => {
   });
 });
 
-describe('greedy hint play actually wins some deals', () => {
-  it.each(['klondike-1', 'freecell', 'tripeaks', 'pyramid', 'spider-1'] as VariantKey[])('%s', (key) => {
+// Floors well under the measured rates (60 deals): FreeCell 60/60 (solver),
+// Klondike-1 ~24 and Yukon ~22 (honest look-ahead), the rest greedy.
+const HINT_WIN_FLOOR: Partial<Record<VariantKey, number>> = { freecell: 55, 'klondike-1': 15, yukon: 12 };
+describe('hint play actually wins deals', () => {
+  it.each(['klondike-1', 'freecell', 'yukon', 'tripeaks', 'pyramid', 'spider-1'] as VariantKey[])('%s', (key) => {
     const e = engineFor(key);
     let wins = 0;
     for (let seed = 1; seed <= 60; seed++) {
@@ -334,8 +337,8 @@ describe('greedy hint play actually wins some deals', () => {
       }
       if (e.won(s)) wins++;
     }
-    expect(wins).toBeGreaterThan(0);
-  });
+    expect(wins).toBeGreaterThanOrEqual(HINT_WIN_FLOOR[key] ?? 1);
+  }, 120_000);
 });
 
 describe('deal of the day', () => {

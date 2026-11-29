@@ -10,7 +10,12 @@
 // The browser-driven halves (a gate refusing a hijacked port, a gate leaving nothing behind)
 // are phases 7-9 of `npm run layout:selftest`.
 // ---------------------------------------------------------------------------
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+
+// These tests start and kill real processes. On Windows under a full parallel `npm test`
+// one spawn+kill cycle can take seconds, and the tests' own waits go up to 6–8 s
+// (goneWithin 6000, killTreeAndWait 8000) — the 5 s default timed out a passing test.
+vi.setConfig({ testTimeout: 30_000 });
 import { createServer } from 'node:net';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, existsSync, rmSync, writeFileSync } from 'node:fs';

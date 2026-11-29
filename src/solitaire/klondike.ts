@@ -5,6 +5,7 @@
 
 import { buildDeck, isRed, shuffle } from './cards';
 import { countCards, foundationAccepts, ids, isFoundation, isTableau, makePileEngine, top, type PileState } from './pileKit';
+import { lookaheadHint } from './solver';
 
 const T = ids('t', 7);
 const F = ids('f', 4);
@@ -36,7 +37,7 @@ export function isAltRun(cards: readonly { up: boolean; rank: number; suit: stri
 }
 
 export function makeKlondike(draw: 1 | 3) {
-  return makePileEngine({
+  const base = makePileEngine({
     key: draw === 1 ? 'klondike-1' : 'klondike-3',
     deal: dealKlondike,
     sources: () => ['w', ...T, ...F],
@@ -69,4 +70,7 @@ export function makeKlondike(draw: 1 | 3) {
     canAutoFinish: (s) => s.piles.s.length === 0 && s.piles.w.length === 0
       && Object.entries(s.piles).every(([id, p]) => !isTableau(id) || p.every((c) => c.up)),
   });
+  // The hint plans a few visible moves ahead to the next real progress (never peeking
+  // under face-down cards or into the stock); the greedy pick is the fallback.
+  return { ...base, hint: (s: PileState) => lookaheadHint(base, s) ?? base.hint(s) };
 }
