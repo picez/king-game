@@ -9,6 +9,16 @@ also reported at `GET /health/diagnostics` (`version` field).
 
 ## [Unreleased]
 
+### Fixed — Smoother solitaire drag (player feedback 2026-11-27)
+
+- A dragged card now lands on the pile it **covers most**, not only the one under the pointer — a
+  card visibly on a pile no longer snaps back because the pointer sat in the gap.
+- On a solitaire board cards no longer jump up on mouse hover or shrink on press, and the Hearts
+  hand card no longer trails the pointer (its slot transition is off while dragging); drag updates
+  once per animation frame.
+- Ops: `npm run feedback:digest` — a read-only start-of-day list of open player bugs, wishes and
+  complaints plus unresolved server errors from the production database.
+
 ### Changed — Solitaire play by drag & drop (owner feedback 2026-11-27)
 
 - **Cards are dragged**, not tapped: a run of cards follows the finger and lands on the pile under

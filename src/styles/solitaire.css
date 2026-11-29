@@ -71,6 +71,11 @@
 .sol-board .card { cursor: default; }
 /* Drag & drop: a movable card grabs; the page must not scroll or select under the finger. */
 .sol-slot--drag { touch-action: none; }
+/* The table-wide desktop hover-lift (-10px) and press-shrink made a card jump under the
+   mouse as it was grabbed and when it passed over others ("перенос карт жорсткий",
+   player feedback 2026-11-27). On a solitaire board the card stays still; only the
+   drag moves it. */
+.sol-board .card, .hearts-board .card { transform: none !important; }
 .sol-slot--drag .card { cursor: grab; }
 .sol-slot--drag:active .card { cursor: grabbing; }
 .sol-slot .card, .sol-slot img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

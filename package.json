@@ -36,7 +36,8 @@
     "db:migrate": "tsx server/db/migrate.ts",
     "db:restore": "tsx server/db/restore.ts",
     "db:backup:local": "tsx --env-file=.env.production.local server/db/backupLocal.ts",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "feedback:digest": "tsx --env-file=.env.production.local server/db/feedbackDigest.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.2",
