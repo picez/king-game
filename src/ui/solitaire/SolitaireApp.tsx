@@ -3,7 +3,7 @@
 // local stats. A lazy chunk of its own (src/gameScreens.ts).
 // ---------------------------------------------------------------------------
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ACHIEVEMENTS, type Achievement, type AllStats } from '../../stats/achievements';
 import type { VariantKey } from '../../solitaire/engine';
 import { current, fromSaved, newSession, started, toSaved, type Session } from '../../solitaire/session';
@@ -11,6 +11,7 @@ import type { HeartsState } from '../../solitaire/hearts';
 import { loadSavedGame, loadStats, recordResult, saveGame, saveStats, type GameResult, type SolitaireStats } from '../../solitaire/stats';
 import { dailySeed, utcDay } from '../../solitaire/daily';
 import { startRankedDeal, submitSolitaireResult, type RankedOutcome } from '../../net/solitaireApi';
+import { preloadCardFaces } from '../components/cardArtCache';
 import SolitaireHub from './SolitaireHub';
 import SolitaireGame from './SolitaireGame';
 import SolitaireTutorial from './SolitaireTutorial';
@@ -42,6 +43,9 @@ export default function SolitaireApp({ onExit }: Props) {
   const [guide, setGuide] = useState<SolitaireId | null>(null);
   const statsRef = useRef(stats);
   statsRef.current = stats;
+
+  // Every solitaire shows the whole deck: have all faces ready before they turn up.
+  useEffect(preloadCardFaces, []);
 
   /** Records a result; returns the solitaire badges it unlocked. */
   const record = useCallback((r: GameResult): Achievement[] => {

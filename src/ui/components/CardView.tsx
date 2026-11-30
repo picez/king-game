@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Card, Suit } from '../../models/types';
 import { cardFaceUrl, cardBackUrl, cardBackWebpUrl } from './cardArt';
+import { isArtLoaded, markArtLoaded } from './cardArtCache';
 import { useCardBackStyle } from './cardBackStore';
 import { useI18n } from '../../i18n';
 
@@ -88,16 +89,18 @@ export default function CardView({
   // discard top, a meld re-rendered.
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const artLoaded = artUrl !== null && loadedUrl === artUrl;
+  // A face this page has loaded before is art from the FIRST frame (no text flash).
+  const artLoaded = artUrl !== null && (loadedUrl === artUrl || isArtLoaded(artUrl));
   const artFailed = artUrl !== null && failedUrl === artUrl;
   const [backFailed, setBackFailed] = useState(false);
   // A cached image may be complete before React attaches `onLoad`, in which case the event
-  // is never delivered. Ask the element itself once per URL.
+  // is never delivered. Ask the element itself once per URL — before the paint.
   const artRef = useRef<HTMLImageElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const img = artRef.current;
     if (artUrl !== null && img && img.complete && img.naturalWidth > 0) setLoadedUrl(artUrl);
   }, [artUrl]);
+  useEffect(() => { if (loadedUrl !== null) markArtLoaded(loadedUrl); }, [loadedUrl]);
   const attemptArt = !isHidden && artUrl !== null && !artFailed; // render the <img> to load it
   // Only HIDE the text fallback once the image has actually painted (onLoad). A stalled or
   // broken-but-not-errored request (e.g. a bad service-worker cache entry) then shows the
@@ -140,10 +143,11 @@ export default function CardView({
         <img
           ref={artRef}
           className="card__art"
+          // sync once loaded: the art paints together with the card, never a blank first.
+          decoding={artLoaded ? 'sync' : 'async'}
           src={artUrl}
           alt=""
           draggable={false}
-          decoding="async"
           onLoad={() => setLoadedUrl(artUrl)}
           onError={() => setFailedUrl(artUrl)}
         />

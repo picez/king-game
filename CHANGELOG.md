@@ -9,6 +9,13 @@ also reported at `GET /health/diagnostics` (`version` field).
 
 ## [Unreleased]
 
+### Fixed — Cards flashing as "other" cards when they turn up
+
+- A card drawn from the stock (most visible in Klondike draw-3) showed its plain text face under or
+  over the artwork for a moment, then jumped to the final picture. Artwork that has already loaded now
+  shows from the first frame, unfinished artwork stays hidden, and the solitaire section loads all 52
+  faces up front. Applies to the cards of every game.
+
 ### Changed — Smarter solitaire hints, boards that always fit
 
 - **FreeCell hint follows a real solution** (all cards are open, so it searches the whole game):

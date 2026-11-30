@@ -21,7 +21,7 @@ describe('CardView — no blank face on a slow/broken image', () => {
   });
 
   it('load state is keyed by URL, so list reuse never inherits a stale blank', () => {
-    expect(card).toContain('const artLoaded = artUrl !== null && loadedUrl === artUrl;');
+    expect(card).toContain('const artLoaded = artUrl !== null && (loadedUrl === artUrl || isArtLoaded(artUrl));');
     expect(card).toContain('const artFailed = artUrl !== null && failedUrl === artUrl;');
   });
 

@@ -284,6 +284,9 @@
   user-select: none;
   -webkit-user-drag: none;
 }
+/* Until the art has loaded the text layer is what shows: a half-painted image under it
+   read as two different cards on top of each other. */
+.card:not(.card--art) .card__art { opacity: 0; }
 /* Cream backing hides any sub-pixel gap; only shown when art is present. */
 .card--art { background: #efe7d2; }
 /* Artwork already carries its own indices + motif — drop the text layer. */
