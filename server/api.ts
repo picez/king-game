@@ -1056,6 +1056,18 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       const u = await requireUser(); if (!u) return; return await handleGetOnlineTracker(req, res, u);
     }
 
+    // Profile level (Stage 45) — the caller's own XP, level and look.
+    if (path === '/api/me/level' && method === 'GET') {
+      const u = await requireUser(); if (!u) return;
+      const { getMyLevel } = await import('./db/levels');
+      return json(res, 200, { level: await getMyLevel(u) }, corsHeaders(req));
+    }
+    if (path === '/api/me/looks' && method === 'PATCH') {
+      const u = await requireUser(); if (!u) return;
+      const { saveLooks } = await import('./db/levels');
+      return json(res, 200, { looks: await saveLooks(u, await readJsonBody(req)) }, corsHeaders(req));
+    }
+
     // Poker chip wallet (Stage 37.7) — non-guest account only; needs Postgres. Local
     // free-play Poker never calls these, so a no-DB server just reports it unavailable.
     if (path === '/api/me/poker-wallet' && method === 'GET') {

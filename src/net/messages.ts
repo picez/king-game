@@ -13,6 +13,7 @@
  */
 
 import type { GameState } from '../models/types';
+import type { PublicLevel } from '../progress/levels';
 import type { GameAction } from '../core/gameEngine';
 import type { GameType } from '../games/catalog';
 import type { AnyGameState, AnyGameAction } from '../games/anyGame';
@@ -53,6 +54,8 @@ export interface RoomMember {
    * before use and falls back to `avatar` (emoji) on any miss/404.
    */
   avatarImageUrl?: string | null;
+  /** Profile level + worn look of a human with an account (Stage 45); absent otherwise. */
+  level?: PublicLevel | null;
 }
 
 /**

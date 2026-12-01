@@ -31,6 +31,9 @@ import type { TarneebVariant } from '../games/tarneeb/types';
 import { DEFAULT_TARGET_SCORE, TARGET_SCORE_PRESETS } from '../games/tarneeb/rules';
 import { DEFAULT_TARGET_PENALTY, ELIMINATION_SCORE_PRESETS } from '../games/fiftyOne/rules';
 import { fiftyOneDeckNote } from './fiftyOne/deckNote';
+import { fetchMyLevel, type LevelResult } from '../progress/levelApi';
+import { noteLevel } from '../progress/gain';
+import type { Looks } from '../progress/levels';
 import AccountBar from './menu/AccountBar';
 import PreferansRulesPicker, { DEFAULT_PREFERANS_RULES, type PreferansRuleOptions } from './preferans/PreferansRulesPicker';
 import TarneebRulesPicker, { DEFAULT_TARNEEB_RULES, type TarneebRuleOptions } from './tarneeb/TarneebRulesPicker';
@@ -125,6 +128,15 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
   function openHost() { setGameType(favoriteGame); setPane('host'); }
 
   const account = useAccount(url, customServer);
+  // Profile level (Stage 45): the account bar chip + the Profile section share one read.
+  const [myLevel, setMyLevel] = useState<LevelResult | null>(null);
+  useEffect(() => {
+    if (account.loading) return;
+    let alive = true;
+    void fetchMyLevel(account.base).then((r) => { if (alive) { setMyLevel(r); if (r.state === 'ok') noteLevel(r.data.level); } });
+    return () => { alive = false; };
+  }, [account.base, account.loading, account.hasSession]);
+  const pushLooks = (looks: Looks) => setMyLevel((r) => (r?.state === 'ok' ? { state: 'ok', data: { ...r.data, looks } } : r));
   // Admin messages / replies waiting in the inbox (Stage 44.0) — the feedback tile badge.
   const [inboxUnread, setInboxUnread] = useState(0);
   useEffect(() => {
@@ -346,7 +358,8 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
 
   return (
     <div className="screen menu-screen">
-      <AccountBar account={account} name={name} avatar={avatar} />
+      <AccountBar account={account} name={name} avatar={avatar}
+        level={myLevel?.state === 'ok' ? { level: myLevel.data.level, ...myLevel.data.looks } : null} />
 
       {/* Friend room-invite received while at the menu (Stage 25.7/26.1). "Join room" now
           actually JOINS via joinRoom() (the same server JOIN as the manual button) — it only
@@ -517,7 +530,7 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
             <h2 className="sheet__title">{t('menu.profileTitle')}</h2>
             <button className="btn btn--ghost btn--small" onClick={() => setPane('menu')}>{t('btn.backToMenu')}</button>
           </div>
-          <ProfileMenu account={account}
+          <ProfileMenu account={account} level={myLevel} onLooks={pushLooks}
             name={name} onName={setName} avatar={avatar} onAvatar={setAvatar}
             defaultTimer={defaultTimer} onDefaultTimer={setDefaultTimer}
             favoriteGame={favoriteGame} onFavoriteGame={pickFavorite}

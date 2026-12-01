@@ -98,6 +98,12 @@ export async function mergeGuestInto(guestUserId: string, targetUserId: string):
     await tx.update(gamePlayers).set({ userId: targetUserId }).where(eq(gamePlayers.userId, guestUserId));
     await tx.update(games).set({ winnerUserId: targetUserId }).where(eq(games.winnerUserId, guestUserId));
 
+    // Online match results (tracker + level XP) follow the player too; a match the account
+    // also sat in keeps the account's own seat (one seat per account and match).
+    await tx.execute(sql`
+      UPDATE online_match_participants g SET user_id = ${targetUserId} WHERE g.user_id = ${guestUserId}
+        AND NOT EXISTS (SELECT 1 FROM online_match_participants a WHERE a.match_id = g.match_id AND a.user_id = ${targetUserId})`);
+
     // Solitaire wins (Stage S3) follow the player; a deal of the day / deal the
     // account already has keeps the account's own result. Skipped before 0016.
     const hasSolitaire = await tx.execute(sql`SELECT to_regclass('public.solitaire_results') IS NOT NULL AS ok`);

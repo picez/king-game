@@ -6,6 +6,7 @@ import { getGameCatalogEntry, DEFAULT_GAME_TYPE } from '../../games/catalog';
 import { buildInviteLink } from '../../net/invite';
 import GameIcon from '../components/GameIcon';
 import { teamDisplayName } from '../teamName';
+import { LookFrame, LookName } from '../components/LevelBadge';
 import SeatAvatar from '../components/SeatAvatar';
 
 interface Props {
@@ -243,8 +244,8 @@ export default function Lobby({ room, isHost, myPlayerId, myClientId, onStart, o
                           return (
                             <li key={s} className={`lobby-seat${m.type === 'human' && !m.connected ? ' lobby-seat--offline' : ''}`}>
                               <span className="lobby-seat__name">
-                                <SeatAvatar emoji={m.avatar} imageUrl={m.avatarImageUrl} />
-                                {m.name}
+                                <LookFrame look={m.level}><SeatAvatar emoji={m.avatar} imageUrl={m.avatarImageUrl} /></LookFrame>
+                                <LookName look={m.level}>{m.name}</LookName>
                                 {role && <span className="lobby-seat__role">{role}</span>}
                               </span>
                               {renderTags(m)}
@@ -266,8 +267,8 @@ export default function Lobby({ room, isHost, myPlayerId, myClientId, onStart, o
                 return (
                   <li key={m.clientId} className={`lobby-member${m.type === 'human' && !m.connected ? ' lobby-member--offline' : ''}`}>
                     <span className="lobby-member__name">
-                      <SeatAvatar emoji={m.avatar} imageUrl={m.avatarImageUrl} />
-                      {m.name}{isMe ? ` ${t('lobby.you')}` : ''}
+                      <LookFrame look={m.level}><SeatAvatar emoji={m.avatar} imageUrl={m.avatarImageUrl} /></LookFrame>
+                      <LookName look={m.level}>{m.name}{isMe ? ` ${t('lobby.you')}` : ''}</LookName>
                     </span>
                     {renderTags(m)}
                   </li>

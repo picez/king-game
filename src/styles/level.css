@@ -1,0 +1,94 @@
+/* Profile levels (Stage 45): the level card, the worn looks, the Level section and the
+   end-screen XP card. Rewards are only ever cosmetic. */
+
+.lvl {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.2em; flex: 0 0 auto;
+  min-width: 1.6rem; padding: 0.1rem 0.32rem; border-radius: 5px;
+  background: var(--card-bg); color: var(--card-black); border: 1px solid var(--card-border);
+  font-size: 0.75rem; font-weight: 800; line-height: 1.15; white-space: nowrap; direction: ltr;
+}
+.lvl__rank { color: var(--card-red); }
+.lvl--sm .lvl__rank { display: none; }
+.lvl--lg { flex-direction: column; min-width: 2.7rem; min-height: 3.7rem; border-radius: 8px; font-size: 0.8rem; }
+.lvl--lg .lvl__rank { font-size: 1.5rem; }
+
+/* ── looks ── */
+.look-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.look-name--sky    { color: var(--look-sky); }
+.look-name--mint   { color: var(--look-mint); }
+.look-name--sun    { color: var(--look-sun); }
+.look-name--coral  { color: var(--look-coral); }
+.look-name--violet { color: var(--look-violet); }
+.look-name--gold   { color: var(--look-gold); }
+.look-name--ice    { color: var(--look-ice); }
+.look-name--rainbow {
+  background: linear-gradient(90deg, var(--look-coral), var(--look-sun), var(--look-mint), var(--look-sky), var(--look-violet));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.look-badge { flex: 0 0 auto; }
+.look-frame { display: inline-grid; place-items: center; flex: 0 0 auto; border-radius: 50%; }
+.look-frame > .member-avatar { display: grid; place-items: center; width: 1.45em; height: 1.45em; }
+.account-bar__name:has(.lvl) { display: flex; align-items: center; gap: 0.35rem; }
+/* A lobby row with a level is longer than a phone: the tags go to their own line rather
+   than squeezing the name away. */
+.lobby-member, .lobby-seat { flex-wrap: wrap; row-gap: 0.3rem; }
+.lobby-member__name .look-name, .lobby-seat__name .look-name { white-space: nowrap; min-width: 4ch; }
+.lobby-member__name:has(.lvl), .lobby-seat__name:has(.lvl) { max-width: 100%; padding: 4px; }
+.lobby-member__name:has(.lvl) .look-name { flex: 0 1 auto; }
+.look-frame--bronze  { box-shadow: 0 0 0 3px #b4763b; }
+.look-frame--silver  { box-shadow: 0 0 0 3px #c3ccd8; }
+.look-frame--gold    { box-shadow: 0 0 0 3px #f0c23a; }
+.look-frame--emerald { box-shadow: 0 0 0 3px #28b67a; }
+.look-frame--ruby    { box-shadow: 0 0 0 3px #e0385a; }
+.look-frame--royal   { box-shadow: 0 0 0 2px #f0c23a, 0 0 0 5px #7a4fd0; }
+.look-frame--joker   { box-shadow: 0 0 0 2px #f0c23a, 0 0 0 4px #e0385a, 0 0 0 6px #4c8dff; }
+
+/* ── Profile → Level ── */
+.level-panel { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+.level-panel p { margin: 0; }
+.level-panel__title { margin: 0.5rem 0 0; }
+.level-panel__error { color: var(--look-coral); }
+.level-hero { display: flex; align-items: center; gap: 0.9rem; padding: 0.4rem; min-width: 0; }
+.level-hero__avatar {
+  width: 56px; height: 56px; border-radius: 50%; overflow: hidden; font-size: 2rem;
+  display: flex; align-items: center; justify-content: center; background: var(--surface-3);
+}
+.level-hero__meta { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+.level-hero__name { display: flex; align-items: center; gap: 0.35rem; font-weight: 800; min-width: 0; }
+.level-hero__name .lvl { display: none; } /* the big card stands right there */
+
+.xp-bar { display: flex; flex-direction: column; gap: 0.25rem; }
+.xp-bar__track { height: 10px; border-radius: 999px; overflow: hidden; background: var(--surface-3); }
+.xp-bar__fill { display: block; height: 100%; background: var(--gold-grad); border-radius: inherit; }
+.xp-bar__label { font-size: 0.8rem; color: var(--text-muted); }
+
+.level-slot { border: 1px solid var(--border); border-radius: 12px; padding: 0.5rem 0.6rem 0.6rem; margin: 0; min-width: 0; }
+.level-slot legend { padding: 0 0.3rem; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); }
+.level-slot__items { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.look-chip {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  min-width: var(--tap-min); min-height: var(--tap-min); padding: 0.3rem 0.65rem;
+  border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+  font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer;
+}
+.look-chip[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / 0.45); }
+.look-chip:disabled { cursor: default; background: none; }
+.look-chip:disabled > :not(.look-chip__lock) { opacity: 0.45; }
+.look-chip__lock { font-size: 0.75rem; color: var(--text-muted); }
+.look-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--surface-3); margin: 6px; }
+
+.level-road, .level-recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.level-road li { display: flex; align-items: center; gap: 0.5rem; }
+.level-recent li { display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.3rem 0; border-bottom: 1px solid var(--border); }
+.level-rules summary { cursor: pointer; font-weight: 700; min-height: var(--tap-min); display: flex; align-items: center; }
+.level-rules ul { margin: 0.2rem 0 0; padding-inline-start: 1.1rem; color: var(--text-muted); }
+
+/* ── end screen ── */
+.xp-gain {
+  display: flex; flex-direction: column; gap: 0.5rem; width: 100%; max-width: 420px; margin: 0.6rem auto 0;
+  padding: 0.7rem 0.8rem; border-radius: 14px; background: var(--panel); border: 1px solid var(--border); text-align: start;
+}
+.xp-gain__head { display: flex; align-items: center; gap: 0.7rem; }
+.xp-gain__text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.xp-gain__parts { font-size: 0.82rem; color: var(--text-muted); }
+.xp-gain__up { margin: 0; font-weight: 700; }

@@ -9,6 +9,19 @@ also reported at `GET /health/diagnostics` (`version` field).
 
 ## [Unreleased]
 
+### Added
+- **Profile levels (Stage 45).** XP for finished online matches (with people: taking part 50, win 50,
+  a minute 1; with bots less), verified solitaire wins and table-game achievements; at most 600 a day.
+  XP is derived from results the server already stores (`src/progress/levels.ts`, `server/db/levels.ts`),
+  so past games count and nothing can be credited twice. Level N starts at 100 × N^1.5.
+- Levels open cosmetic rewards only (avatar frames, name colours, badges, up to level 40); no gameplay perks.
+  Profile → Level, the account bar, the lobby and an XP card on every online end screen.
+- Migration `0017_user_looks.sql` (the worn look).
+
+### Fixed
+- Backups now include `solitaire_results` (it was missing) and `user_looks`.
+- Guest → account merge also moves online match results.
+
 ## [0.8.0] — 2026-12-01 — Solitaire and Hearts, admin panel, reports from the table
 
 Minor release. Database migrations `0015_admin.sql` and `0016_solitaire.sql` (both already applied in

@@ -17,7 +17,7 @@
 // read here; nothing logs cookies/tokens.
 // ---------------------------------------------------------------------------
 
-import type { Lang } from '../i18n';
+import type { Lang } from './userSettings';
 import { parseTrackerPayload, type OnlineTracker as OnlineTrackerView } from './onlineTracker';
 
 /** Per-mode aggregate: rounds played under the mode + summed/avg score. */

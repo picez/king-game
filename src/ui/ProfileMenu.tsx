@@ -16,6 +16,10 @@ import {
   type PokerLeaderboardEntry, type Loadable,
 } from '../net/statsApi';
 import ProfilePanel from './menu/ProfilePanel';
+import LevelPanel from './components/LevelPanel';
+import type { LevelResult } from '../progress/levelApi';
+import type { Looks } from '../progress/levels';
+import { sanitizeAvatar } from '../core/avatars';
 import FriendsPanel from './components/FriendsPanel';
 import AchievementsPanel from './components/AchievementsPanel';
 import AchievementToast from './components/AchievementToast';
@@ -43,6 +47,9 @@ import PokerLeaderboardPanel from './components/PokerLeaderboardPanel';
 
 interface Props {
   account: Account;
+  /** Own level (Stage 45), read once by the menu. */
+  level: LevelResult | null;
+  onLooks: (l: Looks) => void;
   name: string;
   onName: (v: string) => void;
   avatar: string;
@@ -62,7 +69,7 @@ interface Props {
   onFriendsChanged?: () => void;
 }
 
-type Tab = 'profile' | 'friends' | 'stats' | 'achievements' | 'leaderboard';
+type Tab = 'profile' | 'level' | 'friends' | 'stats' | 'achievements' | 'leaderboard';
 type GameKey = 'king' | 'durak' | 'deberc' | 'tarneeb' | 'preferans' | 'fifty-one' | 'poker';
 
 // 51 (Stage 30.7) is a fully released game: stats + leaderboard sub-tabs AND part
@@ -81,7 +88,7 @@ const GAMES: readonly GameKey[] = ['king', 'durak', 'deberc', 'tarneeb', 'prefer
  * Each game's data loads lazily on first view (a `once` ref) and re-fetches on ↻.
  */
 export default function ProfileMenu({
-  account, name, onName, avatar, onAvatar, defaultTimer, onDefaultTimer, favoriteGame, onFavoriteGame,
+  account, level, onLooks, name, onName, avatar, onAvatar, defaultTimer, onDefaultTimer, favoriteGame, onFavoriteGame,
   customServer, onCustomServer, friendsIncoming = 0, friendsRefreshNonce = 0, onFriendsChanged,
 }: Props) {
   const { t } = useI18n();
@@ -317,6 +324,7 @@ export default function ProfileMenu({
   // one horizontal tab row that overflows on narrow phones. Order + labels unchanged.
   const tabs: Array<{ key: Tab; label: string; icon: string; sub: string }> = [
     { key: 'profile', label: t('account.title'), icon: '⚙️', sub: t('menu.profileSub') },
+    { key: 'level', label: t('level.title'), icon: '🎖️', sub: t('level.sub') },
     { key: 'friends', label: t('friends.title'), icon: '👥', sub: t('profile.friendsSub') },
     { key: 'stats', label: t('stats.myStats'), icon: '📊', sub: t('profile.statsSub') },
     { key: 'achievements', label: t('profile.achievements'), icon: '🏆', sub: t('profile.achievementsSub') },
@@ -418,6 +426,10 @@ export default function ProfileMenu({
             defaultTimer={defaultTimer} onDefaultTimer={onDefaultTimer}
             favoriteGame={favoriteGame} onFavoriteGame={onFavoriteGame}
             customServer={customServer} onCustomServer={onCustomServer} />
+        )}
+        {tab === 'level' && (
+          <LevelPanel base={account.base} result={level} name={account.displayName ?? name}
+            avatar={sanitizeAvatar(avatar, name)} imageUrl={account.avatarImageUrl} onLooks={onLooks} />
         )}
         {tab === 'friends' && (
           <FriendsPanel base={account.base} signedIn={account.signedIn}

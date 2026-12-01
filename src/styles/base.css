@@ -59,6 +59,9 @@
   --on-accent-light:  #0d1424;  /* text on accent-light / pale badges */
   --accent-highlight: #dce8ff;
   --focus-ring:       rgba(76, 141, 255, 0.5);
+  /* Name colours a level opens (Stage 45). */
+  --look-sky: #6fb6ff; --look-mint: #6fe0b4; --look-sun: #ffd95e; --look-coral: #ff8f85;
+  --look-violet: #b99bff; --look-gold: #f0c23a; --look-ice: #a8ecff;
   --btn-text-shadow:  0 1px 0 rgba(0, 0, 0, 0.25);
   /* Stage 12.2 art (single source; graceful fallback if a file 404s). */
   --felt-tile:    none; /* the green felt texture belongs to the classic theme */
@@ -159,6 +162,8 @@
   --on-accent-light:  #10230f;
   --accent-highlight: #ffe88a;
   --focus-ring:       rgba(245, 197, 24, 0.45);
+  --look-sky: #8cc6ff; --look-mint: #8ff0c4; --look-sun: #ffe48a; --look-coral: #ffa79e;
+  --look-violet: #cdb6ff; --look-gold: #ffd75a; --look-ice: #bff2ff;
   --btn-text-shadow:  0 1px 0 rgba(255, 255, 255, 0.3);
   --felt-tile:    url('/visual/felt-tile.png');
   --text:         #eef3ef;

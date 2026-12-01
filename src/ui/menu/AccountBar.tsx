@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { useI18n } from '../../i18n';
 import type { Account } from '../../hooks/useAccount';
+import { LookFrame, LookName } from '../components/LevelBadge';
+import type { PublicLevel } from '../../progress/levels';
 import MyAvatar from '../components/MyAvatar';
 
 interface Props {
@@ -8,6 +10,8 @@ interface Props {
   /** Local nickname + avatar (shown until the server provides its own). */
   name: string;
   avatar: string;
+  /** Own level + look (Stage 45); null without an account. */
+  level?: PublicLevel | null;
 }
 
 /**
@@ -16,7 +20,7 @@ interface Props {
  * No language selector (that moved to Profile). Degrades to a plain "Guest" view
  * when the API/DB is unreachable.
  */
-export default function AccountBar({ account, name, avatar }: Props) {
+export default function AccountBar({ account, name, avatar, level = null }: Props) {
   const { t } = useI18n();
   const display = account.displayName ?? name ?? t('account.guestShort');
 
@@ -30,9 +34,9 @@ export default function AccountBar({ account, name, avatar }: Props) {
     <div className="account-bar-wrap">
       <div className="account-bar">
         <div className="account-bar__id">
-          <MyAvatar emoji={avatar} imageUrl={account.avatarImageUrl} className="account-bar__avatar" />
+          <LookFrame look={level}><MyAvatar emoji={avatar} imageUrl={account.avatarImageUrl} className="account-bar__avatar" /></LookFrame>
           <span className="account-bar__meta">
-            <span className="account-bar__name">{display}</span>
+            <span className="account-bar__name"><LookName look={level}>{display}</LookName></span>
             <span className="account-bar__sub">
               {account.loading
                 ? t('account.checking')

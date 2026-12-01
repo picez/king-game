@@ -39,6 +39,7 @@ import {
   type OnlineMatchMeta,
 } from '../src/net/onlineMatch';
 import { seatOutcomesFor } from '../src/net/onlineMatchOutcome';
+import { samePublicLevel, type PublicLevel } from '../src/progress/levels';
 import type { AnyGameState } from '../src/games/anyGame';
 import { runPermanentLeave, type PermanentLeaveDeps } from './permanentLeave';
 import { hashReconnectToken } from './reconnectToken';
@@ -572,12 +573,30 @@ function recordOnlineMatchOutcome(room: ServerRoom, meta: OnlineMatchMeta, state
   void (async () => {
     try {
       const { recordOnlineMatchFinish } = await import('./db/onlineMatches');
-      await recordOnlineMatchFinish(matchId, outcomes, new Date());
+      const { settled } = await recordOnlineMatchFinish(matchId, outcomes, new Date());
+      if (settled > 0) await refreshMemberLevels(room);
     } catch (err) {
       console.error('[King] online match outcome not recorded for room', room.code, '→',
         String((err as Error)?.message ?? err).split('\n')[0].slice(0, 200));
     }
   })();
+}
+
+/** The public level card of an account, or null (no DB, no account, a DB hiccup). Cosmetic: never throws. */
+async function resolvePublicLevel(userId: string | null): Promise<PublicLevel | null> {
+  if (!userId || !isDbEnabled()) return null;
+  try { return await (await import('./db/levels')).getPublicLevel(userId); } catch { return null; }
+}
+
+/** After a finished match: re-read the levels of the people here; broadcast only a real change. */
+async function refreshMemberLevels(room: ServerRoom): Promise<void> {
+  let changed = false;
+  for (const m of [...room.members.values()]) {
+    if (m.type !== 'human' || !m.userId) continue;
+    const level = await resolvePublicLevel(m.userId);
+    if (level && !samePublicLevel(level, m.level)) { m.level = level; changed = true; }
+  }
+  if (changed && rooms.get(room.code) === room) { persistRoom(room); broadcastRoom(room); }
 }
 
 /** The confirmed-stats recorder deps (37.7.8/37.7.9) — shared by the finish flow AND the sweep. */
@@ -636,7 +655,8 @@ function maybeRecordFinished(room: ServerRoom): void {
   // deferred to the settlement sweep; `invalid` → permanent operator freeze. Bankroll poker NEVER
   // falls through to the generic (pre-payout) stats path below.
   if (isBankrollRoom(room) && room.gameType === 'poker') {
-    void withRoomLock(room.code, () => settleAndRecordBankrollPokerFinish(room, state as PokerState, bankrollFinishDeps())).catch(() => {});
+    void withRoomLock(room.code, () => settleAndRecordBankrollPokerFinish(room, state as PokerState, bankrollFinishDeps()))
+      .then((r) => (r.stats === 'recorded' ? refreshMemberLevels(room) : undefined)).catch(() => {});
     return;
   }
 
@@ -1302,6 +1322,8 @@ wss.on('connection', (socket: WebSocket, request: IncomingMessage) => {
   // the seated member so other players' seats show the image. A stale value (avatar
   // deleted after this fetch) 404s on the client → emoji; a fresh connect re-fetches.
   let resolvedAvatarImageUrl: string | null = null;
+  // Stage 45: the same lifecycle for the public level card.
+  let resolvedLevel: PublicLevel | null = null;
   const attachIdentity = (): void => {
     if (!sessionRef.value || !resolvedUserId) return;
     const m = sessionRef.value.room.members.get(sessionRef.value.clientId);
@@ -1310,6 +1332,8 @@ wss.on('connection', (socket: WebSocket, request: IncomingMessage) => {
       if (resolvedAvatarImageUrl && m.avatarImageUrl !== resolvedAvatarImageUrl) {
         m.avatarImageUrl = resolvedAvatarImageUrl;
       }
+      // Only when missing: after a finished match `refreshMemberLevels` holds the newer card.
+      if (resolvedLevel && !m.level) m.level = resolvedLevel;
     }
   };
   // Stage 37.7.2 (FAIL 3): per-connection navigation lifecycle. A monotonic revision +
@@ -1344,8 +1368,11 @@ wss.on('connection', (socket: WebSocket, request: IncomingMessage) => {
     attachIdentity();
     // Then fetch the avatar URL (DB, once) and, if present, stamp + re-broadcast so
     // seats that were already rendered pick up the image a beat later.
-    resolvedAvatarImageUrl = await resolveAvatarImageUrl(uid);
-    if (resolvedAvatarImageUrl && sessionRef.value) {
+    [resolvedAvatarImageUrl, resolvedLevel] = await Promise.all([resolveAvatarImageUrl(uid), resolvePublicLevel(uid)]);
+    if ((resolvedAvatarImageUrl || resolvedLevel) && sessionRef.value) {
+      // A fresh connection carries the current look, whatever the room had stored.
+      const me = sessionRef.value.room.members.get(sessionRef.value.clientId);
+      if (me && resolvedLevel) me.level = resolvedLevel;
       attachIdentity();
       broadcastRoom(sessionRef.value.room);
     }

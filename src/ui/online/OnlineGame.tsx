@@ -11,6 +11,7 @@ import FriendsPanel from '../components/FriendsPanel';
 import VoiceControl from '../components/VoiceControl';
 import { useRoomVoice } from '../../voice/useRoomVoice';
 import type { ErrorCode } from '../../net/messages';
+import { clearGain, loadGain } from '../../progress/gain';
 import { clearSession } from '../../net/session';
 import { isSafeAvatarImageUrl } from '../../net/avatarImage';
 import { useI18n } from '../../i18n';
@@ -171,6 +172,13 @@ export default function OnlineGame({ url, intent, onExit, signedIn = false, onJo
   const turnDef = net.room?.gameType && net.state ? getGameDefinition(net.room.gameType) : null;
   const actingId = turnDef ? turnDef.getActingPlayerId(net.state as never) : null;
   useMyTurnAlert(actingId != null && actingId === net.myPlayerId);
+  // Level XP of the match that just finished (Stage 45) — shown by MatchResult.
+  const xpGame = net.room?.gameType && net.state && getGameDefinition(net.room.gameType)?.isFinished(net.state as never) ? net.room.gameType : null;
+  useEffect(() => {
+    if (!xpGame) return;
+    void loadGain(friendsBase, xpGame);
+    return clearGain;
+  }, [xpGame, friendsBase]);
   // The viewer's seat + table size (Stage 27.1) so RoomSocial floats a reaction over the sender's
   // seat. Derived from the room snapshot (public); null/0 for a spectator → reactions stay centred.
   const myMember = net.room?.members.find((m) => m.clientId === net.myClientId);

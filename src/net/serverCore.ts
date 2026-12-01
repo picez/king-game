@@ -15,6 +15,7 @@ import type { GameAction } from '../core/gameEngine';
 import { gameReducer } from '../core/gameEngine';
 import { sanitizeAvatar } from '../core/avatars';
 import { isSafeAvatarImageUrl } from './avatarImage';
+import { parsePublicLevel, type PublicLevel } from '../progress/levels';
 import { nextBotIdentity } from '../games/botIdentities';
 import { makeRng, randomSeed, hashString } from '../core/rng';
 import { DEFAULT_GAME_TYPE, getGameCatalogEntry, isGameType, type GameType } from '../games/catalog';
@@ -101,6 +102,8 @@ export interface ServerMember {
    * safe to include in snapshots + persistence.
    */
   avatarImageUrl?: string | null;
+  /** Public level + worn look (Stage 45), stamped by the I/O layer — never client-sent. */
+  level?: PublicLevel | null;
 }
 
 /** One debited seat in a bankroll poker match (for payout/refund reconciliation). */
@@ -1482,6 +1485,7 @@ export function snapshot(room: ServerRoom): RoomSnapshot {
       // Public same-origin URL only; emitted when a valid one is stamped (else omitted
       // so legacy/guest/bot members are unchanged and the client shows the emoji).
       ...(isSafeAvatarImageUrl(m.avatarImageUrl) ? { avatarImageUrl: m.avatarImageUrl } : {}),
+      ...(m.level ? { level: m.level } : {}),
     })),
     gameType: room.gameType ?? DEFAULT_GAME_TYPE,
     variant: room.variant,
@@ -1909,6 +1913,7 @@ export function deserializeRoom(data: unknown): ServerRoom | null {
       // URL (avatar since deleted) simply 404s on the client → emoji fallback, and a
       // fresh reconnect re-stamps the current value.
       avatarImageUrl: isSafeAvatarImageUrl(m.avatarImageUrl) ? m.avatarImageUrl : null,
+      level: m.type === 'ai' ? null : parsePublicLevel(m.level),
     });
   }
 

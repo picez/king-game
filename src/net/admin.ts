@@ -351,4 +351,5 @@ export const BACKUP_TABLES = [
   'user_stats', 'friendships', 'poker_wallets', 'poker_ledger', 'poker_matches', 'poker_match_settlements',
   'online_matches', 'online_match_participants', 'user_bans', 'admin_actions', 'player_feedback',
   'server_errors', 'announcements', 'admin_broadcasts', 'inbox_items', 'activity_days',
+  'solitaire_results', 'user_looks',
 ] as const;

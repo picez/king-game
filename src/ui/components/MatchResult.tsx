@@ -16,6 +16,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { GAME_CATALOG, type GameType } from '../../games/catalog';
 import { useI18n } from '../../i18n';
 import GameIcon from './GameIcon';
+import XpGain from './XpGain';
 import WinnerCelebration from './WinnerCelebration';
 import { splitPodium, type ResultOutcome, type ResultSeat, type ResultTeam } from './matchResultModel';
 
@@ -96,6 +97,7 @@ export default function MatchResult({ game, outcome, title, subtitle, seats = []
         )}
 
         {children && <div className="result__details">{children}</div>}
+        <XpGain />
         <div className="result__actions">{actions}</div>
       </section>
     </div>

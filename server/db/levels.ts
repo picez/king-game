@@ -1,0 +1,127 @@
+// ---------------------------------------------------------------------------
+// Profile level repository (Stage 45). READS the results the server already
+// stores and folds them with the pure rules of src/progress/levels.ts — there is
+// no XP ledger, so nothing here can double-credit. The only table it owns is
+// `user_looks` (migration 0017).
+//
+// Sources, all server-authoritative:
+//   online_matches      — every finished online table game except Poker;
+//   games/game_players  — Poker, and table games from before migration 0014. A
+//                         rated match is written to BOTH models, so a `games` row
+//                         with an online match of the same account, room and game
+//                         finished next to it is skipped;
+//   solitaire_results   — wins the server replayed;
+//   user_stats          — the badges (the solitaire ones are per device, so they
+//                         are excluded).
+// Local games and Hearts vs bots are invisible to the server and give no XP.
+// ---------------------------------------------------------------------------
+
+import type { Sql } from 'postgres';
+import { getDb } from './client';
+import { ACHIEVEMENT_XP, allowedLooks, foldXp, levelOf, levelProgress, type Looks, type MyLevel, type PublicLevel, type XpEvent } from '../../src/progress/levels';
+import { evaluateAchievements, type AllStats } from '../../src/stats/achievements';
+
+async function sql(): Promise<Sql> {
+  const conn = await getDb();
+  if (!conn) throw new Error('levels require DATABASE_URL');
+  return conn.sql as unknown as Sql;
+}
+
+const ms = (v: unknown): number => Math.round(Number(v));
+const OUTCOMES = new Set(['win', 'loss', 'draw']);
+
+export async function loadXpEvents(userId: string): Promise<XpEvent[]> {
+  const s = await sql();
+  const matches = await s`
+    SELECT m.game_type, m.category, p.outcome,
+      extract(epoch FROM m.started_at) * 1000 AS started, extract(epoch FROM m.finished_at) * 1000 AS finished,
+      (SELECT count(DISTINCT x.user_id)::int FROM online_match_participants x WHERE x.match_id = m.match_id) AS accounts
+    FROM online_match_participants p JOIN online_matches m ON m.match_id = p.match_id
+    WHERE p.user_id = ${userId} AND p.member_type = 'human' AND NOT p.forfeited
+      AND m.status = 'finished' AND p.outcome IN ('win', 'loss', 'draw')`;
+  // Every row here is human-only by the rating policy. A win-less game is a draw.
+  const rated = await s`
+    SELECT g.game_type, gp.is_winner, extract(epoch FROM g.finished_at) * 1000 AS finished,
+      EXISTS (SELECT 1 FROM game_players w WHERE w.game_id = g.id AND w.is_winner) AS decided,
+      (SELECT count(DISTINCT x.user_id)::int FROM game_players x WHERE x.game_id = g.id) AS accounts
+    FROM game_players gp JOIN games g ON g.id = gp.game_id
+    WHERE gp.user_id = ${userId} AND NOT EXISTS (
+      SELECT 1 FROM online_match_participants p JOIN online_matches m ON m.match_id = p.match_id
+      WHERE p.user_id = gp.user_id AND m.room_code = g.room_code
+        AND (m.game_type = g.game_type OR (m.game_type = 'tarneeb' AND g.game_type = 'tarneeb-solo'))
+        AND m.finished_at BETWEEN g.finished_at - interval '2 minutes' AND g.finished_at + interval '2 minutes')`;
+  const solitaire = await s`
+    SELECT variant, daily IS NOT NULL AS daily, extract(epoch FROM created_at) * 1000 AS at
+    FROM solitaire_results WHERE user_id = ${userId}`;
+  return [
+    ...matches.filter((r) => OUTCOMES.has(String(r.outcome))).map((r): XpEvent => ({
+      kind: 'match', game: String(r.game_type), outcome: r.outcome as 'win' | 'loss' | 'draw',
+      withBots: r.category === 'with_bots', accounts: Number(r.accounts) || 0, startedAt: ms(r.started), at: ms(r.finished),
+    })),
+    ...rated.map((r): XpEvent => ({
+      kind: 'match', game: r.game_type === 'tarneeb-solo' ? 'tarneeb' : String(r.game_type),
+      outcome: r.is_winner ? 'win' : r.decided ? 'loss' : 'draw',
+      withBots: false, accounts: Number(r.accounts) || 0, startedAt: null, at: ms(r.finished),
+    })),
+    ...solitaire.map((r): XpEvent => ({ kind: 'solitaire', game: String(r.variant), daily: r.daily === true, at: ms(r.at) })),
+  ];
+}
+
+/** XP of the earned badges (the same predicates the Profile shows). */
+async function achievementXp(userId: string): Promise<number> {
+  const [king, durak, deberc, tarneeb, tarneebSolo, preferans, fiftyOne, poker] = await Promise.all([
+    import('./stats').then((m) => m.getUserStats(userId)),
+    import('./durakStats').then((m) => m.getDurakStats(userId)),
+    import('./debercStats').then((m) => m.getDebercStats(userId)),
+    import('./tarneebStats').then((m) => m.getTarneebStats(userId, 'pairs')),
+    import('./tarneebStats').then((m) => m.getTarneebStats(userId, 'solo')),
+    import('./preferansStats').then((m) => m.getPreferansStats(userId)),
+    import('./fiftyOneStats').then((m) => m.getFiftyOneStats(userId)),
+    import('./pokerStats').then((m) => m.getPokerStats(userId)),
+  ]);
+  // Through the client's own parsers, so both sides evaluate the very same shapes.
+  const p = await import('../../src/net/statsApi');
+  const all: AllStats = {
+    king: p.parseKingStats({ stats: king }), durak: p.parseDurakStats({ stats: durak }), deberc: p.parseDebercStats({ stats: deberc }),
+    tarneeb: p.parseTarneebStats({ stats: tarneeb }), tarneebSolo: p.parseTarneebStats({ stats: tarneebSolo }),
+    preferans: p.parsePreferansStats({ stats: preferans }), fiftyOne: p.parseFiftyOneStats({ stats: fiftyOne }),
+    poker: p.parsePokerStats({ stats: poker }), solitaire: null,
+  };
+  return evaluateAchievements(all).reduce((n, r) => n + (r.earned ? ACHIEVEMENT_XP[r.achievement.rarity] : 0), 0);
+}
+
+/** The stored look, unfiltered. Before migration 0017 nobody wears anything. */
+async function storedLooks(userId: string): Promise<unknown> {
+  const s = await sql();
+  const [has] = await s`SELECT to_regclass('public.user_looks') IS NOT NULL AS ok`;
+  if (!has?.ok) return null;
+  return (await s`SELECT frame, color, badge FROM user_looks WHERE user_id = ${userId}`)[0] ?? null;
+}
+
+const RECENT = 15;
+
+export async function getMyLevel(userId: string, now = Date.now()): Promise<MyLevel> {
+  const [events, fromAchievements, looks] = await Promise.all([loadXpEvents(userId), achievementXp(userId), storedLooks(userId)]);
+  const { earned, today, awards } = foldXp(events, now);
+  const p = levelProgress(earned + fromAchievements);
+  return {
+    ...p, today, fromAchievements, looks: allowedLooks(looks, p.level),
+    recent: awards.slice(-RECENT).reverse().map(({ at, ...a }) => ({ ...a, ageMs: Math.max(0, now - at) })),
+  };
+}
+
+export async function getPublicLevel(userId: string): Promise<PublicLevel> {
+  const { level, looks } = await getMyLevel(userId);
+  return { level, ...looks };
+}
+
+/** Wears what the account's level has opened (anything else is dropped). */
+export async function saveLooks(userId: string, raw: unknown): Promise<Looks> {
+  const [events, fromAchievements] = await Promise.all([loadXpEvents(userId), achievementXp(userId)]);
+  const l = allowedLooks(raw, levelOf(foldXp(events, Date.now()).earned + fromAchievements));
+  const s = await sql();
+  await s`
+    INSERT INTO user_looks (user_id, frame, color, badge) VALUES (${userId}, ${l.frame}, ${l.color}, ${l.badge})
+    ON CONFLICT (user_id) DO UPDATE SET frame = EXCLUDED.frame, color = EXCLUDED.color, badge = EXCLUDED.badge, updated_at = now()`;
+  return l;
+}
