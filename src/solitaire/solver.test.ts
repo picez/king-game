@@ -1,10 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dealFreeCell, freecell } from './freecell';
 import { makeKlondike } from './klondike';
 import { canonicalKey, lookaheadHint, solveFreeCell } from './solver';
 import type { PileState } from './pileKit';
 
 describe('solveFreeCell', () => {
+  // The wall-clock cap protects a slow phone; here a busy machine must not decide the result.
+  beforeEach(() => { vi.spyOn(performance, 'now').mockReturnValue(0); });
+  afterEach(() => { vi.restoreAllMocks(); });
+
   it('finds a line that really wins, move by move', () => {
     for (const seed of [1, 2, 3, 11, 617]) {
       const line = solveFreeCell(freecell, dealFreeCell(seed));

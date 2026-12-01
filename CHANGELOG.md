@@ -9,6 +9,19 @@ also reported at `GET /health/diagnostics` (`version` field).
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-01 — Solitaire and Hearts, admin panel, reports from the table
+
+Minor release. Database migrations `0015_admin.sql` and `0016_solitaire.sql` (both already applied in
+production); no dependency change.
+
+### Changed — Player feedback 2026-11-30 / 12-01
+
+- **Hearts:** the bots' cards land one at a time and a finished trick stays on the table for two
+  seconds, so it is clear who played what; the result card waits for the last trick.
+- **51:** tapping the draw pile no longer draws a card (accidental taps); the "Draw" button does.
+- **Report a problem without leaving the game:** the ✍️ button in the top bar of every game and
+  solitaire opens Complaints & ideas over the table; the game (and the room code) is filled in.
+
 ### Fixed — Cards flashing as "other" cards when they turn up
 
 - A card drawn from the stock (most visible in Klondike draw-3) showed its plain text face under or

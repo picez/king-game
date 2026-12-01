@@ -16,6 +16,7 @@ import type { TriPeaksState } from '../../solitaire/triPeaks';
 import PileBoard from './PileBoard';
 import { PyramidBoard, TriPeaksBoard } from './PeakBoards';
 import HeartsBoard from './HeartsBoard';
+import ReportButton from '../components/ReportButton';
 import type { HeartsState } from '../../solitaire/hearts';
 import type { HeartsMove } from '../../solitaire/engine';
 import { formatClock } from './format';
@@ -66,6 +67,7 @@ export default function SolitaireGame({ session, stats, ranked, badges = [], onC
   const state = current(session);
   const [hint, setHint] = useState<Move | null>(null);
   const [shake, setShake] = useState(false);
+  const [busy, setBusy] = useState(false); // Hearts: the bots' cards are being shown
   const box = useBoxSize<HTMLDivElement>();
   const latest = useRef(session);
   latest.current = session;
@@ -141,13 +143,14 @@ export default function SolitaireGame({ session, stats, ranked, badges = [], onC
           <span className="sol-bar__name">{info.icon} {labelOf(t, session.key)}</span>
           {session.daily && <span className="sol-bar__daily">📅 {t('sol.daily')} · {session.daily}</span>}
         </div>
+        <ReportButton game={info.id} />
         <span className="sol-bar__stat" aria-label={t('sol.time')}>⏱ {formatClock(session.elapsedMs)}</span>
         <span className="sol-bar__stat" aria-label={t('sol.moves')}>↔ {session.moves.length}</span>
       </header>
 
       <div className={`sol-table${shake ? ' sol-table--shake' : ''}`} ref={box.ref}>
         {box.w > 0 && (info.id === 'hearts'
-          ? <HeartsBoard state={state as HeartsState} hint={hint as HeartsMove | null} input={input} onPass={(ids) => commit({ t: 'pass', ids })} width={box.w} height={box.h} />
+          ? <HeartsBoard state={state as HeartsState} hint={hint as HeartsMove | null} input={input} onPass={(ids) => commit({ t: 'pass', ids })} onBusy={setBusy} width={box.w} height={box.h} />
           : info.id === 'pyramid'
           ? <PyramidBoard state={state as PyramidState} hint={hint as PairMove | null} input={input} width={box.w} height={box.h} />
           : info.id === 'tripeaks'
@@ -160,7 +163,7 @@ export default function SolitaireGame({ session, stats, ranked, badges = [], onC
       <nav className={`sol-actions${isHearts ? ' sol-actions--two' : ''}`} aria-label={t('sol.actions')}>
         {!isHearts && <button type="button" className="btn btn--outline btn--small" disabled={!session.moves.length || won}
           onClick={() => onChange(undo(session))}><span className="sol-act__icon" aria-hidden="true">↶</span><span className="sol-act__label">{t('sol.undo')}</span></button>}
-        <button type="button" className="btn btn--outline btn--small" disabled={won || lost}
+        <button type="button" className="btn btn--outline btn--small" disabled={won || lost || busy}
           onClick={() => { const h = hintOf(session); setHint(h.move); if (h.move) onChange(h.session); else setShake(true); }}><span className="sol-act__icon" aria-hidden="true">💡</span><span className="sol-act__label">{t('sol.hint')}</span></button>
         {canFinish
           ? <button type="button" className="btn btn--primary btn--small" onClick={() => onChange(autoFinish(session))}><span className="sol-act__icon" aria-hidden="true">⚡</span><span className="sol-act__label">{t('sol.finish')}</span></button>
@@ -169,7 +172,7 @@ export default function SolitaireGame({ session, stats, ranked, badges = [], onC
         <button type="button" className="btn btn--outline btn--small" onClick={onNewDeal}><span className="sol-act__icon" aria-hidden="true">🂠</span><span className="sol-act__label">{t('sol.new')}</span></button>
       </nav>
 
-      {isHearts && (won || lost) && (
+      {isHearts && (won || lost) && !busy && (
         <div className="sol-modal" role="dialog" aria-modal="true" aria-label={t('hearts.over')}>
           <div className="sol-modal__box sol-win">
             <div className="sol-win__burst" aria-hidden="true">{won ? '🎉' : '♥️'}</div>

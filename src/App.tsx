@@ -1,10 +1,12 @@
-import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { OnlineIntent } from './hooks/useNetworkGame';
 import type { ErrorCode } from './net/messages';
 import type { GameType } from './games/catalog';
 import StartMenu from './ui/StartMenu';
 import { usePwa } from './pwa/usePwa';
 import PwaBanners from './ui/components/PwaBanners';
+import { closeFeedbackSheet, feedbackSheet, subscribeFeedbackSheet } from './ui/feedbackSheet';
+import { loadCustomServer, resolveServerUrl } from './net/connection';
 import { prefetchGameScreens, screenLoaders } from './gameScreens';
 import ScreenLoadBoundary from './ui/components/ScreenLoadBoundary';
 
@@ -19,7 +21,10 @@ const PreferansLocalGame = lazy(screenLoaders.preferans);
 const FiftyOneLocalGame = lazy(screenLoaders.fiftyOne);
 const PokerLocalGame = lazy(screenLoaders.poker);
 const OnlineGame = lazy(screenLoaders.online);
+const FeedbackSheet = lazy(() => import('./ui/menu/FeedbackSheet'));
 const SolitaireApp = lazy(screenLoaders.solitaire);
+
+const ENV_WS_URL = (import.meta.env as Record<string, string | undefined>).VITE_WS_URL;
 
 type Mode =
   | { kind: 'menu' }
@@ -43,6 +48,10 @@ export default function App() {
   const pwa = usePwa();
   const toMenu = () => setMode({ kind: 'menu' });
   useEffect(() => prefetchGameScreens(), []);
+  // A report written over a running game; leaving the game closes it.
+  const report = useSyncExternalStore(subscribeFeedbackSheet, feedbackSheet);
+  useEffect(() => { if (mode.kind === 'menu') closeFeedbackSheet(); }, [mode.kind]);
+  const customServer = loadCustomServer();
 
   let content: ReactNode;
   if (mode.kind === 'local') {
@@ -86,6 +95,12 @@ export default function App() {
       <ScreenLoadBoundary key={mode.kind === 'local' ? `l:${mode.gameType}` : mode.kind}>
         <Suspense fallback={<div className="screen-loading" role="status" aria-busy="true" />}>{content}</Suspense>
       </ScreenLoadBoundary>
+      {report && mode.kind !== 'menu' && (
+        <Suspense fallback={null}>
+          <FeedbackSheet url={mode.kind === 'online' ? mode.url : resolveServerUrl(customServer, ENV_WS_URL)}
+            customServer={customServer} online={mode.kind === 'online'} ctx={report} />
+        </Suspense>
+      )}
       {/* Install card is suppressed in a game; the thin update/offline strips stay. */}
       <PwaBanners pwa={pwa} inGame={mode.kind !== 'menu'} />
     </>

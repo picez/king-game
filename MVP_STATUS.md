@@ -1,7 +1,7 @@
 # Card Majlis — MVP Status
 
 > **Current state of `main`:** **7 games** (King, Durak, Deberc, Tarneeb, Preferans, 51, **Poker**) ·
-> **70 achievements** · latest migration **`0016_solitaire.sql`** · version **`0.7.1`**.
+> **70 achievements** · latest migration **`0016_solitaire.sql`** · version **`0.8.0`**.
 > The stage-by-stage narrative below is a running log: entries describe what was true **at that
 > stage**, so their counts are historical. Where a stage entry disagrees with this block, this
 > block is current.
@@ -11,7 +11,7 @@
 > app. Internal ids stay legacy: package `king-card-game`, `king.*` localStorage
 > keys, `game_type='king'`, `king-game` repo — no rename/migration.
 
-**Status: stable MVP — release `v0.7.1`** (2026-10-22: card backs follow the theme, the installed app and Android TWA wear the Midnight colours, real finishing places in Durak and Poker, tutorial ✓ progress + Practice with bots, translated tutorial scene labels); on the `v0.7.0` release (2026-10-22: the **Midnight** navy theme by default with green kept as Classic, one dealt-cards end-of-match screen for all seven games, Preferans misère/распасы and Tarneeb Kaboot/No-Trump host options with tutorials and achievements 52→56, Durak up to 6 players with «Погоны», the poker table redesigned for phones, a your-turn sound, per-IP HTTP rate limits; owner-checked on a phone, owner runs manual checks live daily); on the `v0.6.1` release (2026-10-14: the chat floats over the table instead of opening below it, every top bar names its game and key facts, emoji go into the message text, voice recovers after a reconnect, the invite card is opaque, plus Stage 40.0–40.1); on the `v0.6.0` release (the table redesign, Stages 39.0–39.6: **every game table fits one screen** — the hand and the action buttons are pinned and the table takes the rest, on phones in both orientations; one shared layout for all seven games; hands are overlapped fans; Fifty-One folds away closed melds; a card-rendering bug that drew a card's text fallback over its artwork is fixed); on the `v0.5.0` release (Stages 37.3–38.0.19: **Poker** as the 7th game with a chip **bankroll economy**, the **authoritative turn timer**, **permanent leave**, the **online participation tracker**, **one non-modal room chat** for all seven games, and the achievement catalog **34→52**; latest migration `0014`); on the `v0.4.8` release (achievement grouping and badge expansion — Stages 37.0–37.1:
+**Status: stable MVP — release `v0.8.0`** (2026-12-01: the 🃏 Solitaire section — seven solitaires + Hearts vs bots with verified leaderboards and guides, the admin panel + player feedback, 51 for 2–6 players with places by elimination order, database backups, a much lighter first load, reports from inside a game); on the `v0.7.1` release (2026-10-22: card backs follow the theme, the installed app and Android TWA wear the Midnight colours, real finishing places in Durak and Poker, tutorial ✓ progress + Practice with bots, translated tutorial scene labels); on the `v0.7.0` release (2026-10-22: the **Midnight** navy theme by default with green kept as Classic, one dealt-cards end-of-match screen for all seven games, Preferans misère/распасы and Tarneeb Kaboot/No-Trump host options with tutorials and achievements 52→56, Durak up to 6 players with «Погоны», the poker table redesigned for phones, a your-turn sound, per-IP HTTP rate limits; owner-checked on a phone, owner runs manual checks live daily); on the `v0.6.1` release (2026-10-14: the chat floats over the table instead of opening below it, every top bar names its game and key facts, emoji go into the message text, voice recovers after a reconnect, the invite card is opaque, plus Stage 40.0–40.1); on the `v0.6.0` release (the table redesign, Stages 39.0–39.6: **every game table fits one screen** — the hand and the action buttons are pinned and the table takes the rest, on phones in both orientations; one shared layout for all seven games; hands are overlapped fans; Fifty-One folds away closed melds; a card-rendering bug that drew a card's text fallback over its artwork is fixed); on the `v0.5.0` release (Stages 37.3–38.0.19: **Poker** as the 7th game with a chip **bankroll economy**, the **authoritative turn timer**, **permanent leave**, the **online participation tracker**, **one non-modal room chat** for all seven games, and the achievement catalog **34→52**; latest migration `0014`); on the `v0.4.8` release (achievement grouping and badge expansion — Stages 37.0–37.1:
 the Profile **Achievements** grid is browsed **per game** — a styled filter chip strip (**Global** + each
 game, with earned/total), **no "All" tab**, opens on Global — and the catalog grows **29→34** with five new
 stats-derived badges (King *Nothing Went Right*, Deberc *Paltina Hunter* / *Double Declaration*, Tarneeb
@@ -462,6 +462,10 @@ npm run e2e              # full online flow over WS (spawns + restarts a server)
 
 ## Recommended next steps (after manual LAN/mobile QA)
 
+> **Closed 2026-12-01 at the owner's request** — long-unanswered items 1 (manual phone checklist), 5 (Redis),
+> 6 (deal commitment) and 7 (TURN relay), plus the Google Play signing key and the R2 cloud backup,
+> are no longer tracked as open. The text stays as reference; reopen one only on a real need.
+
 1. Run the manual [`QA_CHECKLIST.md`](QA_CHECKLIST.md) on real phones (LAN + PWA install).
 2. ~~Add join/create **rate limiting**~~ — done (WS per connection + per IP; HTTP per IP, Stage 41.2). Set `TRUST_PROXY=true` on Render.
    - **Social (Stage 25.0–25.9 — DONE, see "What works" above):** Friends + room invites +
@@ -498,20 +502,4 @@ npm run e2e              # full online flow over WS (spawns + restarts a server)
    `VOICE_ICE_SERVERS`. Steps: [`RENDER_DEPLOY.md`](RENDER_DEPLOY.md) "Voice relay" and
    [`DEPLOYMENT.md`](DEPLOYMENT.md) §5. Done when `/health/diagnostics` shows
    `voice.ice: turn_configured`.
-8. (Backlog, owner idea 2026-11-27) **Solitaire section (Пасьянси)** — a separate single-player
-   section next to the seven table games, with its own infrastructure rather than a one-off game:
-   - **Games:** start with Klondike (draw 1 / draw 3), then Spider (1/2/4 suits), FreeCell,
-     Pyramid, Golf/TriPeaks; each a pure engine in `src/solitaire/<id>/` (deal from a seed,
-     legal moves, undo stack, win check, auto-finish) on the existing card faces/themes.
-   - **Seeds and fairness:** a seeded deal (`src/core/rng.ts`), a "deal of the day" with the same
-     seed for everyone, and solvable-only deals for FreeCell/Klondike where feasible.
-   - **Leaderboards:** per game/variant — best time, fewest moves, win streak, daily deal ranking;
-     results are submitted as seed + move list and replayed on the server before they count
-     (no trust in client-reported times).
-   - **Stats and achievements:** a `solitaire_stats` area (played/won/streak/best time per variant)
-     and a new achievement group (first win, streaks, no-undo win, speed runs, all variants won).
-   - **Guides:** rules page per variant in the help hub + a tutorial per variant in the existing
-     `TutorialPlayer`; hints ("show a move") as an optional, stats-neutral helper.
-   - **Infrastructure:** a catalog/registry entry type `kind: 'solitaire'` (no rooms, no WS,
-     offline-first in the PWA), a DB migration for results/daily seeds, i18n ×4, the admin panel
-     (results moderation, daily-seed overview) and layout gates for 360/390 + RTL.
+8. ~~Solitaire section~~ — released in v0.8.0 ([`SOLITAIRE_PLAN.md`](SOLITAIRE_PLAN.md)).

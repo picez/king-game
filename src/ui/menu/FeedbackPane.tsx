@@ -14,6 +14,11 @@ interface Props {
   hasSession: boolean;
   initialTab?: Tab;
   onClose: () => void;
+  /** Over a running game: "Close" instead of "Back to menu", and where it was written. */
+  closeLabel?: string;
+  screen?: string;
+  gameType?: string;
+  initialRoom?: string;
   /** The unread count changed (the menu badge follows it). */
   onUnread?: (n: number) => void;
 }
@@ -26,13 +31,13 @@ const KIND_ICON: Record<FeedbackKind, string> = { complaint: '⚠️', suggestio
  * "Complaints & suggestions" (Stage 44.0): write to the admins, see your own items and
  * their replies, and read admin messages (the inbox). Text-only, no attachments.
  */
-export default function FeedbackPane({ base, hasSession, initialTab = 'write', onClose, onUnread }: Props) {
+export default function FeedbackPane({ base, hasSession, initialTab = 'write', onClose, onUnread, closeLabel, screen = 'menu', gameType, initialRoom = '' }: Props) {
   const { t, lang } = useI18n();
   const [tab, setTab] = useState<Tab>(initialTab);
   const [kind, setKind] = useState<FeedbackKind>('suggestion');
   const [text, setText] = useState('');
   const [about, setAbout] = useState('');
-  const [room, setRoom] = useState('');
+  const [room, setRoom] = useState(initialRoom);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<SendFeedbackResult | null>(null);
   const [mine, setMine] = useState<MyFeedbackItem[] | null>(null);
@@ -57,8 +62,9 @@ export default function FeedbackPane({ base, hasSession, initialTab = 'write', o
       kind, text: text.trim(),
       ...(kind === 'complaint' && about.trim() ? { aboutPlayer: about.trim() } : {}),
       ...(room.trim() ? { roomCode: room.trim().toUpperCase() } : {}),
+      ...(gameType ? { gameType } : {}),
       context: {
-        screen: 'menu', lang,
+        screen, lang,
         ua: navigator.userAgent.slice(0, 200),
         size: `${window.innerWidth}x${window.innerHeight}`,
       },
@@ -74,7 +80,7 @@ export default function FeedbackPane({ base, hasSession, initialTab = 'write', o
     <div className="sheet feedback-pane">
       <div className="sheet__head">
         <h2 className="sheet__title">💬 {t('feedback.title')}</h2>
-        <button className="btn btn--ghost btn--small" onClick={onClose}>{t('btn.backToMenu')}</button>
+        <button className="btn btn--ghost btn--small" onClick={onClose}>{closeLabel ?? t('btn.backToMenu')}</button>
       </div>
 
       {!hasSession ? (

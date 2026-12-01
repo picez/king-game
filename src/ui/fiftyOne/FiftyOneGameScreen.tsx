@@ -529,15 +529,15 @@ export default function FiftyOneGameScreen({ state, humanSeat, apply, onExit, on
       <div className="fiftyone-dock">
         <div className="fiftyone-desk">
           {/* Piles: face-down draw + face-up discard top, right above the hand. The draw
-              pile is itself the draw control on the draw step. */}
+              pile is display only. */}
           <div className="fiftyone-piles">
             <div className="fiftyone-pile">
-              <button
-                type="button"
-                className={`card card--table card--back fiftyone-drawpile ${drawStep ? 'fiftyone-drawpile--live' : ''}`}
-                onClick={drawStep ? () => apply({ type: 'DRAW_FROM_DECK' }) : undefined}
-                disabled={!drawStep}
-                aria-label={`${t('fiftyOne.drawFromDeck')} · ${state.drawPile.length}`}
+              {/* Not a control: an accidental tap used to draw a card (player feedback
+                  2026-11-30). The "Draw" button in the action bar does it. */}
+              <div
+                className="card card--table card--back fiftyone-drawpile"
+                role="img"
+                aria-label={`${t('fiftyOne.drawPile')} · ${state.drawPile.length}`}
               />
               <span className="fiftyone-pile__label" title={t('fiftyOne.drawPile')}>{state.drawPile.length}</span>
             </div>

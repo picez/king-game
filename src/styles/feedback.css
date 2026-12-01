@@ -37,3 +37,23 @@
   font-size: 1.2rem; line-height: 1; cursor: pointer; min-width: var(--tap-min); min-height: var(--tap-min); margin: -0.5rem -0.5rem -0.5rem 0;
 }
 .tile--admin { text-decoration: none; color: inherit; }
+
+/* The same pane over a running game (the table stays mounted underneath). */
+.feedback-sheet {
+  position: fixed; inset: 0; z-index: 500; display: grid; place-items: center; padding: 0.75rem;
+  background: var(--overlay);
+}
+.feedback-sheet__box {
+  width: min(100%, 480px); max-height: calc(100dvh - 1.5rem); overflow-y: auto; border-radius: 16px;
+  background: var(--panel-solid); color: var(--text);
+}
+.feedback-sheet__box .sheet { margin: 0; }
+.feedback-sheet__box .btn { min-height: 44px; }
+.report-btn {
+  flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 10px;
+  background: transparent; color: var(--text); font-size: 1.05rem; line-height: 1; cursor: pointer;
+}
+.report-btn:focus-visible { outline: 2px solid var(--accent-light); outline-offset: -2px; }
+/* In a game's top bar the 44px touch box must not make the pinned bar any taller. */
+.game-info { align-self: stretch; }
+.game-info__title .report-btn { margin-block: -12px; }

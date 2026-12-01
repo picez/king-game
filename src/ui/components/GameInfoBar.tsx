@@ -2,12 +2,14 @@ import type { ReactNode } from 'react';
 import { useI18n } from '../../i18n';
 import { GAME_CATALOG, type GameType } from '../../games/catalog';
 import GameIcon from './GameIcon';
+import ReportButton from './ReportButton';
 
-/** The game's emblem + its display name — the first thing in every game's top bar. */
+/** Report button + the game's emblem and name — the first thing in every game's top bar. */
 export function GameTitle({ game }: { game: GameType }) {
   const { t } = useI18n();
   return (
     <span className="game-info__title">
+      <ReportButton game={game} />
       <GameIcon game={game} size="sm" />
       <span className="game-info__name">{t(GAME_CATALOG[game].titleKey)}</span>
     </span>

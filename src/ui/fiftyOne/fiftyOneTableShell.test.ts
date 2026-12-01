@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fanRowCapacity, fanRows } from '../components/HandReorderTray';
 
-const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
+const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8').replace(/\r\n/g, '\n');
 const css = read('src/styles/fiftyone.css');
 const src = read('src/ui/fiftyOne/FiftyOneGameScreen.tsx');
 
@@ -87,10 +87,12 @@ describe('the hand and the action bar are pinned OUTSIDE the scroller', () => {
     }
   });
 
-  it('the piles sit in the dock, and the draw pile is itself the draw control', () => {
+  it('the piles sit in the dock, and the draw pile is display only (no accidental draw)', () => {
     const dockSrc = src.slice(dock, hand);
     expect(dockSrc).toContain('fiftyone-piles');
-    expect(dockSrc).toMatch(/fiftyone-drawpile[\s\S]{0,200}onClick=\{drawStep \? \(\) => apply\(\{ type: 'DRAW_FROM_DECK' \}\) : undefined\}/);
+    expect(dockSrc).toContain('fiftyone-drawpile');
+    expect(dockSrc).not.toContain('DRAW_FROM_DECK');
+    expect(src.slice(actions)).toMatch(/drawStep && \([\s\S]{0,200}DRAW_FROM_DECK/); // the button always offers it
   });
 
   it('the hand is the shared tray in FAN layout', () => {

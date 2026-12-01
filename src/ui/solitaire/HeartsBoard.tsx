@@ -1,12 +1,13 @@
 // Hearts table (S5): three bots around a trick, your hand at the bottom.
 // Pass phase: tap to choose three cards, then "Pass". Play: tap a legal card.
 
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { useI18n } from '../../i18n';
 import CardView from '../components/CardView';
 import { toViewCard, type SCard } from '../../solitaire/cards';
 import type { HeartsMove } from '../../solitaire/engine';
 import { legalCards, passDirOf, type HeartsState, type TrickPlay } from '../../solitaire/hearts';
+import { heartsFrames, type HeartsFrame } from '../../solitaire/heartsPlayback';
 import { DROP_TRICK } from '../../solitaire/tap';
 import { HIDDEN } from './PileBoard';
 import { useCardDrag, type BoardInput } from './useCardDrag';
@@ -18,18 +19,39 @@ interface Props {
   input: BoardInput;
   /** Pass phase: the three chosen cards. */
   onPass?: (ids: number[]) => void;
+  /** The bots' cards are still being shown (the result card waits for it). */
+  onBusy?: (busy: boolean) => void;
   width: number;
   height: number;
 }
 
 const SEAT_KEYS = ['hearts.seat.you', 'hearts.seat.1', 'hearts.seat.2', 'hearts.seat.3'];
 
-export default function HeartsBoard({ state, hint, input, onPass, width, height }: Props) {
+export default function HeartsBoard({ state: real, hint, input, onPass, onBusy, width, height }: Props) {
   const { t } = useI18n();
+  // The engine answers your card with every bot card up to your next turn at once; they
+  // are played out one by one here, and a finished trick stays on the table for a while.
+  const [frames, setFrames] = useState<HeartsFrame[]>([]);
+  const shown = useRef(real);
+  useLayoutEffect(() => {
+    const prev = shown.current;
+    shown.current = real;
+    if (prev !== real) setFrames(heartsFrames(prev, real));
+  }, [real]);
+  const busy = frames.length > 0;
+  const state = busy ? frames[0].state : real;
+  useEffect(() => {
+    if (!busy) return;
+    const id = window.setTimeout(() => setFrames((f) => f.slice(1)), frames[0].ms);
+    return () => window.clearTimeout(id);
+  }, [busy, frames]);
+  useLayoutEffect(() => { onBusy?.(busy); }, [busy, onBusy]);
+  useEffect(() => () => onBusy?.(false), [onBusy]);
   const [chosen, setChosen] = useState<number[]>([]);
   const drag = useCardDrag({
-    onDrop: (from, target) => { if (state.phase === 'play') input.onDrop(from, target); },
+    onDrop: (from, target) => { if (!busy && state.phase === 'play') input.onDrop(from, target); },
     onTap: (from, double) => {
+      if (busy) return;
       if (state.phase === 'pass') { const c = state.hands[0].find((x) => from.kind === 'card' && x.id === from.id); if (c) toggle(c); }
       else input.onTap(from, double);
     },
@@ -43,9 +65,9 @@ export default function HeartsBoard({ state, hint, input, onPass, width, height 
   const tw = Math.max(34, Math.min(70, Math.floor(cw * 0.9)));
   const th = Math.round(tw * 1.59);
 
-  const legal = new Set(legalCards(state, 0).map((c) => c.id));
-  const myTurn = state.phase === 'play' && state.turn === 0;
-  const passing = state.phase === 'pass';
+  const legal = new Set((busy ? [] : legalCards(state, 0)).map((c) => c.id));
+  const myTurn = !busy && state.phase === 'play' && state.turn === 0;
+  const passing = !busy && state.phase === 'pass';
   const hintIds = new Set(hint ? (hint.t === 'play' ? [hint.id] : hint.ids) : []);
   const received = new Set(state.trickNo === 0 ? state.received : []);
 
@@ -72,7 +94,8 @@ export default function HeartsBoard({ state, hint, input, onPass, width, height 
 
   let status = '';
   if (passing) status = t(`hearts.pass.${passDirOf(state.hand)}`);
-  else if (fadedTrick && state.lastTrick) status = t('hearts.took').replace('{name}', t(SEAT_KEYS[state.lastTrick.winner]));
+  else if (state.trick.length === 4) status = t('hearts.took').replace('{name}', t(SEAT_KEYS[state.turn]));
+  else if (!busy && fadedTrick && state.lastTrick) status = t('hearts.took').replace('{name}', t(SEAT_KEYS[state.lastTrick.winner]));
   else if (myTurn) status = t('hearts.yourTurn');
 
   return (
