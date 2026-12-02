@@ -561,6 +561,21 @@ already attached, set **`ROOM_STORAGE=pg`** in the service's Environment (and ma
 `pg`. With `ROOM_STORAGE=pg` the server refuses to start if `DATABASE_URL` is missing, by
 design — a misconfigured deploy is obvious instead of silently losing rooms.
 
+## Voice relay via Cloudflare TURN (Stage 45.1, recommended)
+
+Cloudflare dashboard → **Realtime → TURN Server → Create** gives a **Turn Token ID** and an
+**API Token**. Set both on Render (Environment), never in the client:
+
+| Variable | Value |
+| --- | --- |
+| `VOICE_CF_TURN_KEY_ID` | the Turn Token ID |
+| `VOICE_CF_TURN_API_TOKEN` | its API token (server-only) |
+
+The server asks Cloudflare for a short-lived credential (lifetime `VOICE_TURN_TTL_SECONDS`, default
+4h), caches it, and serves it at `/api/voice/ice-config`. Check: `/health/diagnostics` →
+`voice.ice: turn_configured`, and `/api/voice/ice-config` lists `turn:turn.cloudflare.com` URLs
+(none listed = the key or token is wrong; it retries every 60s).
+
 ## Voice relay with short-lived credentials (Stage 40.1)
 
 Voice is STUN-only until a TURN server exists (`/health/diagnostics` → `voice.ice`). Once you

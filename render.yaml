@@ -68,7 +68,12 @@ services:
 
       # --- Voice relay (OPTIONAL) --------------------------------------------
       # Without TURN, voice fails between players behind strict NAT (mobile data).
-      # Preferred: SHORT-LIVED credentials minted per request from a shared secret
+      # Easiest: Cloudflare Realtime TURN (dashboard → Realtime → TURN Server):
+      # - key: VOICE_CF_TURN_KEY_ID
+      #   sync: false
+      # - key: VOICE_CF_TURN_API_TOKEN   # server-only, never sent to the browser
+      #   sync: false
+      # Own coturn: SHORT-LIVED credentials minted per request from a shared secret
       # (coturn `use-auth-secret`). The secret never reaches the browser.
       # - key: VOICE_TURN_URLS          # e.g. turn:turn.example.com:3478,turns:turn.example.com:5349
       #   sync: false

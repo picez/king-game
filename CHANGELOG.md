@@ -10,6 +10,9 @@ also reported at `GET /health/diagnostics` (`version` field).
 ## [Unreleased]
 
 ### Added
+- **Voice relay via Cloudflare TURN (Stage 45.1).** With `VOICE_CF_TURN_KEY_ID` + `VOICE_CF_TURN_API_TOKEN`
+  the server fetches and caches short-lived TURN credentials from Cloudflare, so voice connects on
+  mobile data and behind strict NAT. The API token never reaches the browser.
 - **Profile levels (Stage 45).** XP for finished online matches (with people: taking part 50, win 50,
   a minute 1; with bots less), verified solitaire wins and table-game achievements; at most 600 a day.
   XP is derived from results the server already stores (`src/progress/levels.ts`, `server/db/levels.ts`),

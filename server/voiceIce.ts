@@ -118,13 +118,117 @@ export function configuredIceServers(nowMs: number = Date.now()): IceServer[] {
   return turn ? [...servers, mintTurnCredential(turn, nowMs)] : servers;
 }
 
+// ── Cloudflare Realtime TURN (Stage 45.1) ────────────────────────────────────
+// Cloudflare does not use the shared-secret HMAC scheme: the server asks its API for a
+// short-lived username/credential with a TURN Key ID + that key's API token:
+//   VOICE_CF_TURN_KEY_ID     the TURN key id (Cloudflare dashboard → Realtime → TURN Server)
+//   VOICE_CF_TURN_API_TOKEN  that key's API token — SERVER ONLY, never sent to the browser
+//   VOICE_TURN_TTL_SECONDS   reused for the credential lifetime (default 4h)
+// One credential is cached and shared by every request until a quarter of its lifetime is
+// left; a failed call falls back to the other servers (STUN) and retries after 60s.
+
+export interface CloudflareTurnConfig { keyId: string; apiToken: string; ttlSeconds: number; }
+
+export function cloudflareTurnConfig(
+  env: { VOICE_CF_TURN_KEY_ID?: string; VOICE_CF_TURN_API_TOKEN?: string; VOICE_TURN_TTL_SECONDS?: string } = process.env,
+): CloudflareTurnConfig | null {
+  const keyId = env.VOICE_CF_TURN_KEY_ID?.trim();
+  const apiToken = env.VOICE_CF_TURN_API_TOKEN?.trim();
+  if (!keyId || !apiToken || !/^[A-Za-z0-9_-]+$/.test(keyId)) return null;
+  const ttl = Number(env.VOICE_TURN_TTL_SECONDS);
+  const ttlSeconds = Number.isFinite(ttl) && ttl > 0
+    ? Math.min(TURN_TTL_MAX_SECONDS, Math.max(TURN_TTL_MIN_SECONDS, Math.floor(ttl)))
+    : TURN_TTL_DEFAULT_SECONDS;
+  return { keyId, apiToken, ttlSeconds };
+}
+
+/** Port 53 TURN URLs are blocked by browsers and only add a timeout (Cloudflare's own note). */
+function dropPort53(urls: string | string[]): string[] {
+  return (Array.isArray(urls) ? urls : [urls]).filter((u) => !/:53(\?|$)/.test(u));
+}
+
+/** Parse Cloudflare's response (array form, or the older single-object form). Never throws. */
+export function parseCloudflareIceServers(body: unknown): IceServer[] {
+  if (!body || typeof body !== 'object') return [];
+  const raw = (body as { iceServers?: unknown }).iceServers;
+  const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  const out: IceServer[] = [];
+  for (const item of list) {
+    const s = sanitizeIceServer(item);
+    if (!s) continue;
+    const urls = dropPort53(s.urls);
+    if (urls.length > 0) out.push({ ...s, urls });
+  }
+  return out;
+}
+
+type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) =>
+  Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+
+const CF_RETRY_MS = 60_000;
+const CF_TIMEOUT_MS = 5_000;
+let cfCache: { servers: IceServer[]; refreshAt: number } | null = null;
+let cfFailedAt: number | null = null;
+let cfInFlight: Promise<IceServer[]> | null = null;
+
+/** Test hook. */
+export function resetCloudflareTurnCache(): void { cfCache = null; cfFailedAt = null; cfInFlight = null; }
+
+/** Cached Cloudflare TURN entries ([] when unavailable). Never throws, never logs. */
+export async function cloudflareIceServers(
+  cfg: CloudflareTurnConfig,
+  nowMs: number = Date.now(),
+  fetchImpl: FetchLike = fetch as unknown as FetchLike,
+): Promise<IceServer[]> {
+  if (cfCache && nowMs < cfCache.refreshAt) return cfCache.servers;
+  if (!cfCache && cfFailedAt !== null && nowMs - cfFailedAt < CF_RETRY_MS) return [];
+  if (!cfInFlight) {
+    cfInFlight = (async () => {
+      try {
+        const res = await fetchImpl(
+          `https://rtc.live.cloudflare.com/v1/turn/keys/${cfg.keyId}/credentials/generate-ice-servers`,
+          {
+            method: 'POST',
+            headers: { authorization: `Bearer ${cfg.apiToken}`, 'content-type': 'application/json' },
+            body: JSON.stringify({ ttl: cfg.ttlSeconds }),
+            signal: AbortSignal.timeout(CF_TIMEOUT_MS),
+          },
+        );
+        if (!res.ok) throw new Error(`status ${res.status}`);
+        const servers = parseCloudflareIceServers(await res.json());
+        if (!servers.some((s) => dropPort53(s.urls).some((u) => /^turns?:/i.test(u)))) throw new Error('no TURN urls');
+        cfCache = { servers, refreshAt: nowMs + cfg.ttlSeconds * 750 };
+        cfFailedAt = null;
+        return servers;
+      } catch {
+        // No logging here (guarded): a failure shows as no turn: URL in /api/voice/ice-config.
+        cfFailedAt = nowMs;
+        // Keep serving a still-valid older credential rather than nothing.
+        return cfCache && nowMs < cfCache.refreshAt + cfg.ttlSeconds * 250 ? cfCache.servers : [];
+      } finally {
+        cfInFlight = null;
+      }
+    })();
+  }
+  return cfInFlight;
+}
+
 /**
  * The body served at GET /api/voice/ice-config. Includes the TURN credential BY DESIGN (the
- * browser must authenticate to the TURN server) — a static one from VOICE_ICE_SERVERS and/or
- * a short-lived one minted for this request. Cheap, no I/O, never throws.
+ * browser must authenticate to the TURN server) — a static one from VOICE_ICE_SERVERS, a
+ * short-lived one minted for this request, and/or a cached Cloudflare one. Never throws.
  */
-export function iceConfigPayload(): { iceServers: IceServer[] } {
-  return { iceServers: configuredIceServers() };
+export async function iceConfigPayload(nowMs: number = Date.now()): Promise<{ iceServers: IceServer[] }> {
+  const servers = configuredIceServers(nowMs);
+  const cf = cloudflareTurnConfig();
+  if (!cf) return { iceServers: servers };
+  const cfServers = await cloudflareIceServers(cf, nowMs);
+  return { iceServers: [...servers, ...cfServers] };
+}
+
+/** Diagnostics mode: TURN counts as configured when a Cloudflare key is set. */
+export function voiceIceMode(): 'stun_only' | 'turn_configured' {
+  return cloudflareTurnConfig() ? 'turn_configured' : iceMode(configuredIceServers());
 }
 
 /** LOG-safe view: urls + a hasCredential flag — NEVER the secret. Use this if you must log. */

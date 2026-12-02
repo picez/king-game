@@ -62,7 +62,7 @@ import { ffmpegAvailable } from './avatarProcess';
 import { serveStatic, handleHealth, handleDiagnostics, SERVE_STATIC, DIST } from './httpStatic';
 import { assetLinksPayload } from './assetLinks';
 import { setFfmpegReady, getFfmpegReady, serverVersion, gitCommit, type DbState } from './diagnostics';
-import { iceMode, configuredIceServers, iceConfigPayload } from './voiceIce';
+import { voiceIceMode, iceConfigPayload } from './voiceIce';
 import { RoomSocialStore } from './roomSocial';
 import { finishSignature } from './finishSignature';
 import { handleClientMessage, type WsContext, type SessionRef } from './wsHandlers';
@@ -1150,7 +1150,7 @@ const httpServer = createServer((req, res) => {
       ffmpegReady: getFfmpegReady(),
       rooms: { total: rooms.size, open, inGame },
       connections: sockets.size,
-      voiceIce: iceMode(configuredIceServers()), // secret-free MODE only
+      voiceIce: voiceIceMode(), // secret-free MODE only
       migrations,
       roomStorage: resolveStorageKind(process.env.ROOM_STORAGE),
     });
@@ -1178,8 +1178,10 @@ const httpServer = createServer((req, res) => {
     // Public, no DB/session: serve the runtime ICE servers to the browser (Stage 25.6). Any
     // STATIC TURN credential is client-visible by design (the browser authenticates to TURN);
     // it is returned here but NEVER logged and NEVER in /health/diagnostics. STUN-only by default.
-    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-    res.end(JSON.stringify(iceConfigPayload()));
+    void iceConfigPayload().then((payload) => {
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      res.end(JSON.stringify(payload));
+    });
     return;
   }
   // Profiles/settings/auth API (Stage 4). Shares this port; never touches /ws,

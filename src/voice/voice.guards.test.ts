@@ -99,8 +99,8 @@ describe('runtime ICE config endpoint (Stage 25.6) — no secrets in logs/diagno
     const diagCode = stripComments(read('server/diagnostics.ts'));
     expect(diagCode).toMatch(/voice:\s*\{\s*ice:\s*input\.voiceIce\s*\}/);
     expect(diagCode).not.toMatch(/credential|username/);
-    // index.ts feeds it the secret-free `iceMode(...)`, not the raw servers.
-    expect(read('server/index.ts')).toContain('voiceIce: iceMode(configuredIceServers())');
+    // index.ts feeds it the secret-free `voiceIceMode()` (an enum), not the raw servers.
+    expect(read('server/index.ts')).toContain('voiceIce: voiceIceMode()');
   });
 
   it('the ice-config endpoint / client fetch never log the credential', () => {
