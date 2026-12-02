@@ -51,6 +51,17 @@ export type SeatUsers = Map<number, string | null>;
  * finished King game has a fixed score table, so the same game always produces
  * the same key — that is what makes recording idempotent across restarts.
  */
+/**
+ * (Stage 48.2) Scope a game key to ONE match. The legacy keys are outcome fingerprints per room
+ * (Durak: room + fool + winners), so a rematch in the same room that ended the same way was
+ * silently dropped by ON CONFLICT DO NOTHING — no history row, no stats. The match id is
+ * minted per match (rematches included) and persisted with the room, so a restart still
+ * dedupes the SAME match. Without an id (legacy rooms) the old key is kept.
+ */
+export function matchScoped(key: string, matchId: string | null | undefined): string {
+  return matchId ? createHash('sha256').update(`${key}|match|${matchId}`).digest('hex') : key;
+}
+
 function gameKey(roomCode: string, totalsBySeat: Array<{ seatIndex: number; finalTotal: number }>): string {
   const fingerprint = totalsBySeat
     .slice()
@@ -220,6 +231,8 @@ export async function recordFinishedGame(
   roomCode: string,
   state: GameState,
   seatUsers: SeatUsers,
+  /** (Stage 48.2) The room's per-match id: a rematch in the same room with the same outcome is a NEW row. */
+  matchId: string | null = null,
 ): Promise<RecordResult> {
   if (!isFinishedGame(state)) return { recorded: false };
 
@@ -228,7 +241,7 @@ export async function recordFinishedGame(
 
   const deltas = computeStatDeltas(summary);
   const deltaByPlayer = new Map(deltas.map((d) => [d.playerId, d]));
-  const key = gameKey(roomCode, summary.players.map((p) => ({ seatIndex: p.seatIndex, finalTotal: p.finalTotal })));
+  const key = matchScoped(gameKey(roomCode, summary.players.map((p) => ({ seatIndex: p.seatIndex, finalTotal: p.finalTotal }))), matchId);
 
   // Sole winner → resolve to a user (null on a tie or if the winner is a bot).
   const soleWinnerSeat = summary.winners.length === 1

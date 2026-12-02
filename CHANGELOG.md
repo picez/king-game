@@ -10,6 +10,11 @@ also reported at `GET /health/diagnostics` (`version` field).
 ## [Unreleased]
 
 ### Fixed
+- **A rematch was sometimes not counted (Stage 48.2).** The stats/history key was the room code plus the
+  outcome (Durak: the fool and the winners), so a rematch in the same room that ended the same way was
+  silently dropped — no history row, no rating, no XP from it. Every game's key is now scoped to the
+  per-match id (`matchScoped`, minted per match, rematches included; a restart still dedupes the same
+  match). Poker already keyed by its escrow match.
 - **51 never-ending round (Stage 48.1).** With 2 players a round could deadlock (each keeps one Joker
   while every table meld is a full set: nothing to lay off, no 3-card meld possible) and loop forever
   (~3% of 2-player bot rounds). On the 10th draw-pile exhaustion of a round it now ends **blocked**:

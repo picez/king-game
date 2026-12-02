@@ -25,6 +25,7 @@ import {
 import { games, gamePlayers, userStats, users, userSettings } from './schema';
 import { getDb } from './client';
 import type { SeatUsers, RecordResult } from './stats';
+import { matchScoped } from './stats';
 
 const FIFTY_ONE = 'fifty-one';
 const FIFTY_ONE_RULESET = 'fifty-one-v1';
@@ -92,6 +93,8 @@ export async function recordFinishedFiftyOneGame(
   roomCode: string,
   state: FiftyOneState,
   seatUsers: SeatUsers,
+  /** (Stage 48.2) The room's per-match id: a rematch in the same room with the same outcome is a NEW row. */
+  matchId: string | null = null,
 ): Promise<RecordResult> {
   if (!isFinishedFiftyOneGame(state)) return { recorded: false };
 
@@ -100,7 +103,7 @@ export async function recordFinishedFiftyOneGame(
 
   const deltas = computeFiftyOneStatDeltas(summary);
   const deltaByPlayer = new Map(deltas.map((d) => [d.playerId, d]));
-  const key = gameKey(roomCode, summary);
+  const key = matchScoped(gameKey(roomCode, summary), matchId);
   // The unique winner's user id for the games row (null on a bot winner).
   const winnerUserId = summary.winnerSeat != null ? (seatUsers.get(summary.winnerSeat) ?? null) : null;
 

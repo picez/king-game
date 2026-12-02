@@ -23,6 +23,7 @@ import {
 import { games, gamePlayers, rounds, userStats, users, userSettings } from './schema';
 import { getDb } from './client';
 import type { SeatUsers, RecordResult } from './stats';
+import { matchScoped } from './stats';
 
 const PREFERANS = 'preferans';
 const PREFERANS_RULESET = 'preferans-v1';
@@ -96,6 +97,8 @@ export async function recordFinishedPreferansGame(
   roomCode: string,
   state: PreferansState,
   seatUsers: SeatUsers,
+  /** (Stage 48.2) The room's per-match id: a rematch in the same room with the same outcome is a NEW row. */
+  matchId: string | null = null,
 ): Promise<RecordResult> {
   if (!isFinishedPreferansGame(state)) return { recorded: false };
 
@@ -104,7 +107,7 @@ export async function recordFinishedPreferansGame(
 
   const deltas = computePreferansStatDeltas(summary);
   const deltaByPlayer = new Map(deltas.map((d) => [d.playerId, d]));
-  const key = gameKey(roomCode, summary);
+  const key = matchScoped(gameKey(roomCode, summary), matchId);
   // The unique winner's user id for the games row (null on a draw / bot winner).
   const winnerUserId = summary.winnerSeat != null ? (seatUsers.get(summary.winnerSeat) ?? null) : null;
 

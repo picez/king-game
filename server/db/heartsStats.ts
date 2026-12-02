@@ -22,6 +22,7 @@ import {
 import { games, gamePlayers, userStats, users, userSettings } from './schema';
 import { getDb } from './client';
 import type { SeatUsers, RecordResult } from './stats';
+import { matchScoped } from './stats';
 
 const HEARTS = 'hearts';
 const HEARTS_RULESET = 'hearts-v1';
@@ -87,6 +88,8 @@ export async function recordFinishedHeartsGame(
   roomCode: string,
   state: HeartsState,
   seatUsers: SeatUsers,
+  /** (Stage 48.2) The room's per-match id: a rematch in the same room with the same outcome is a NEW row. */
+  matchId: string | null = null,
 ): Promise<RecordResult> {
   if (!isFinishedHeartsGame(state)) return { recorded: false };
   const summary = summarizeFinishedHeartsGame(state);
@@ -94,7 +97,7 @@ export async function recordFinishedHeartsGame(
 
   const deltas = computeHeartsStatDeltas(summary);
   const deltaByPlayer = new Map(deltas.map((d) => [d.playerId, d]));
-  const key = gameKey(roomCode, summary);
+  const key = matchScoped(gameKey(roomCode, summary), matchId);
   // A sole winner's user id for the games row; a shared first place → null.
   const winnerUserId = summary.winnerSeats.length === 1 ? (seatUsers.get(summary.winnerSeats[0]) ?? null) : null;
 

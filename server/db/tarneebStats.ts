@@ -22,6 +22,7 @@ import {
 import { games, gamePlayers, rounds, userStats, users, userSettings } from './schema';
 import { getDb } from './client';
 import type { SeatUsers, RecordResult } from './stats';
+import { matchScoped } from './stats';
 
 const TARNEEB = 'tarneeb';
 /** Solo cutthroat is stored under a SEPARATE game_type so it never merges into the
@@ -110,6 +111,8 @@ export async function recordFinishedTarneebGame(
   roomCode: string,
   state: TarneebState,
   seatUsers: SeatUsers,
+  /** (Stage 48.2) The room's per-match id: a rematch in the same room with the same outcome is a NEW row. */
+  matchId: string | null = null,
 ): Promise<RecordResult> {
   if (!isFinishedTarneebGame(state)) return { recorded: false };
 
@@ -120,7 +123,7 @@ export async function recordFinishedTarneebGame(
   const gameType = tarneebStatsGameType(state);
   const deltas = computeTarneebStatDeltas(summary);
   const deltaByPlayer = new Map(deltas.map((d) => [d.playerId, d]));
-  const key = gameKey(roomCode, summary, gameType);
+  const key = matchScoped(gameKey(roomCode, summary, gameType), matchId);
 
   // The winning "seat" for the games row is ambiguous for a pair → leave the
   // sole-winner user null (both partners are marked winners on game_players).

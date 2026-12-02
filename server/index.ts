@@ -731,21 +731,22 @@ function maybeRecordFinished(room: ServerRoom): void {
 
   void (async () => {
     try {
+      const matchId = meta?.matchId ?? null; // (Stage 48.2) one row per match, rematches included
       const res = gt === 'durak'
-        ? await (await import('./db/durakStats')).recordFinishedDurakGame(room.code, state as DurakState, seatUsers)
+        ? await (await import('./db/durakStats')).recordFinishedDurakGame(room.code, state as DurakState, seatUsers, matchId)
         : gt === 'deberc'
-          ? await (await import('./db/debercStats')).recordFinishedDebercGame(room.code, state as DebercState, seatUsers)
+          ? await (await import('./db/debercStats')).recordFinishedDebercGame(room.code, state as DebercState, seatUsers, matchId)
           : gt === 'tarneeb'
-            ? await (await import('./db/tarneebStats')).recordFinishedTarneebGame(room.code, state as TarneebState, seatUsers)
+            ? await (await import('./db/tarneebStats')).recordFinishedTarneebGame(room.code, state as TarneebState, seatUsers, matchId)
             : gt === 'preferans'
-              ? await (await import('./db/preferansStats')).recordFinishedPreferansGame(room.code, state as PreferansState, seatUsers)
+              ? await (await import('./db/preferansStats')).recordFinishedPreferansGame(room.code, state as PreferansState, seatUsers, matchId)
               : gt === 'fifty-one'
-                ? await (await import('./db/fiftyOneStats')).recordFinishedFiftyOneGame(room.code, state as FiftyOneState, seatUsers)
+                ? await (await import('./db/fiftyOneStats')).recordFinishedFiftyOneGame(room.code, state as FiftyOneState, seatUsers, matchId)
                 : gt === 'poker'
                   ? await (await import('./db/pokerStats')).recordFinishedPokerGame(room.code, state as PokerState, seatUsers)
                   : gt === 'hearts'
-                    ? await (await import('./db/heartsStats')).recordFinishedHeartsGame(room.code, state as HeartsState, seatUsers)
-                    : await (await import('./db/stats')).recordFinishedGame(room.code, state as GameState, seatUsers);
+                    ? await (await import('./db/heartsStats')).recordFinishedHeartsGame(room.code, state as HeartsState, seatUsers, matchId)
+                    : await (await import('./db/stats')).recordFinishedGame(room.code, state as GameState, seatUsers, matchId);
       if (res.recorded) {
         console.log(`[King] room ${room.code} ${room.gameType} stats recorded (${res.humanPlayers ?? 0} player(s))`);
       }

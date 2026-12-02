@@ -21,6 +21,7 @@ import {
 import { games, gamePlayers, userStats, users, userSettings } from './schema';
 import { getDb } from './client';
 import type { SeatUsers, RecordResult } from './stats';
+import { matchScoped } from './stats';
 import type { DurakStatsView } from '../../src/net/durakStats';
 
 const DURAK = 'durak';
@@ -72,6 +73,8 @@ export async function recordFinishedDurakGame(
   roomCode: string,
   state: DurakState,
   seatUsers: SeatUsers,
+  /** (Stage 48.2) The room's per-match id: a rematch in the same room with the same outcome is a NEW row. */
+  matchId: string | null = null,
 ): Promise<RecordResult> {
   if (!isFinishedDurakGame(state)) return { recorded: false };
 
@@ -80,7 +83,7 @@ export async function recordFinishedDurakGame(
 
   const deltas = computeDurakStatDeltas(summary);
   const deltaByPlayer = new Map(deltas.map((d) => [d.playerId, d]));
-  const key = gameKey(roomCode, summary);
+  const key = matchScoped(gameKey(roomCode, summary), matchId);
 
   // A sole winner is rare in Durak (usually several) — resolve one only then.
   const soleWinnerSeat = summary.winners.length === 1
