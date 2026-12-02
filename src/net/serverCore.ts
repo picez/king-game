@@ -180,6 +180,8 @@ export interface ServerRoom {
   heartsTargetScore?: number;
   /** Bot difficulty (Stage 46.0) for every game; undefined (→ 'normal') for legacy rooms. */
   botLevel?: BotLevel;
+  /** When the current match was dealt (server ms) — the in-game «time played» clock (47.1). */
+  matchStartedAt?: number;
   /** Poker online bankroll config (§16): host-chosen base blinds, server-derived buy-in
    *  (100 BB), and blind growth (0 = off). Undefined for local/other games/legacy. */
   pokerSmallBlind?: number;
@@ -1047,6 +1049,7 @@ export function startGame(room: ServerRoom, deal: DealContext = {}): OpResult {
   const seed = deal.seed ?? randomSeed();
   room.gameState = def.reducer(null, def.buildStartAction(snapshot(room)), { rng: makeRng(seed) });
   room.started = true;
+  room.matchStartedAt = deal.now ?? Date.now(); // the «time played» clock (47.1)
   recordDeal(room, seed, deal.now ?? 0);
   return { ok: true };
 }
@@ -1554,6 +1557,7 @@ export function snapshot(room: ServerRoom): RoomSnapshot {
     fiftyOneEliminationScore: room.fiftyOneEliminationScore,
     ...(room.heartsTargetScore ? { heartsTargetScore: room.heartsTargetScore } : {}),
     ...(room.botLevel ? { botLevel: room.botLevel } : {}),
+    ...(room.started && room.matchStartedAt ? { matchStartedAt: room.matchStartedAt } : {}),
     // Poker bankroll stakes (§16): PUBLIC blinds/buy-in/growth only — never escrow
     // internals (match id, seat→user map, wallet balances).
     ...(room.pokerSmallBlind ? { pokerSmallBlind: room.pokerSmallBlind } : {}),
@@ -1750,6 +1754,8 @@ export interface PersistedRoom {
   heartsTargetScore?: number;
   /** Bot difficulty (Stage 46.0) for every game; undefined (→ 'normal') for legacy rooms. */
   botLevel?: BotLevel;
+  /** When the current match was dealt (server ms) — the in-game «time played» clock (47.1). */
+  matchStartedAt?: number;
   /** Poker bankroll config + escrow (§16). Legacy/local/other-game saves lack these. */
   pokerSmallBlind?: number;
   pokerBigBlind?: number;
@@ -1810,6 +1816,7 @@ export function serializeRoom(room: ServerRoom): PersistedRoom {
     fiftyOneEliminationScore: room.fiftyOneEliminationScore,
     ...(room.heartsTargetScore ? { heartsTargetScore: room.heartsTargetScore } : {}),
     ...(room.botLevel ? { botLevel: room.botLevel } : {}),
+    ...(room.started && room.matchStartedAt ? { matchStartedAt: room.matchStartedAt } : {}),
     pokerSmallBlind: room.pokerSmallBlind,
     pokerBigBlind: room.pokerBigBlind,
     pokerBuyIn: room.pokerBuyIn,
@@ -2014,6 +2021,7 @@ export function deserializeRoom(data: unknown): ServerRoom | null {
     ...(o.heartsTargetScore != null ? { heartsTargetScore: normalizeHeartsTargetScore(o.heartsTargetScore) } : {}),
     // Bot difficulty (Stage 46.0): anything but easy/hard restores as the default (omitted).
     ...(normalizeBotLevel(o.botLevel) !== 'normal' ? { botLevel: normalizeBotLevel(o.botLevel) } : {}),
+    ...(typeof o.matchStartedAt === 'number' && Number.isFinite(o.matchStartedAt) && o.matchStartedAt > 0 ? { matchStartedAt: o.matchStartedAt } : {}),
     // Poker bankroll config + escrow (§16): restore verbatim (validated), so a restart
     // can settle/refund without re-deriving. blindGrowth 0 (off) is meaningful → keep it.
     pokerSmallBlind: posIntOrUndef(o.pokerSmallBlind),

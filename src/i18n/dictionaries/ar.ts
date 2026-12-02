@@ -1698,6 +1698,7 @@ export const AR: Record<string, string> = {
   'level.signIn': "سجّل الدخول لتكسب الخبرة والمستويات من ألعابك.",
   'level.unavailable': "المستويات غير متاحة الآن. حاول لاحقًا.",
   'level.looks': "مظهرك",
+  'game.timePlayed': "مدة اللعب",
   'level.slot.frame': "إطار الصورة",
   'level.slot.title': "اللقب",
   'level.slot.avatar': "صورة المستوى",

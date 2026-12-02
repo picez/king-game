@@ -1698,6 +1698,7 @@ export const EN: Record<string, string> = {
   'level.signIn': "Sign in to earn XP and levels for the games you play.",
   'level.unavailable': "Levels are unavailable right now. Try again later.",
   'level.looks': "Your look",
+  'game.timePlayed': "Time played",
   'level.slot.frame': "Avatar frame",
   'level.slot.title': "Title",
   'level.slot.avatar': "Level avatar",

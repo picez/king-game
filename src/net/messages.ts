@@ -97,6 +97,8 @@ export interface RoomSnapshot {
   heartsTargetScore?: number;
   /** Bot difficulty (Stage 46.0) for every game; undefined (→ 'normal') for legacy rooms. */
   botLevel?: BotLevel;
+  /** When the current match was dealt (server ms) — the in-game «time played» clock (47.1). */
+  matchStartedAt?: number;
   /** Poker recovery public status (§16, 37.7.6): 'settlement_pending' added — the previous
    *  match's refund is not yet confirmed (temporarily unavailable, retries automatically). */
   /** Poker online bankroll base blinds + derived buy-in + growth (§16); undefined for

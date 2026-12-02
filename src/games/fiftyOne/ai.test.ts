@@ -121,3 +121,30 @@ describe('51 bot', () => {
     expect(roundsCompleted).toBeGreaterThanOrEqual(1);
   }, 20_000);
 });
+
+describe('51 bot takes a table joker back (Stage 47.1, player wish)', () => {
+  const joker: FiftyOneCard = { id: 'jk-0', joker: true, suit: null, rank: null } as unknown as FiftyOneCard;
+  const meld = {
+    id: 'm-1-1-0', ownerSeat: 1, type: 'set' as const,
+    cards: [c('K', 'clubs'), c('K', 'diamonds'), joker],
+    jokerRepresents: { 2: { suit: 'hearts' as Suit, rank: 'K' as Rank } }, value: 30,
+  };
+
+  it('an opened bot holding the represented K♥ swaps it in instead of discarding it', () => {
+    const s = baseState([[c('K', 'hearts'), c('2', 'clubs'), c('7', 'spades')], [c('3', 'clubs')]], {
+      openedBySeat: [true, true], publicMelds: [meld],
+    });
+    const a = fiftyOneBotAction(s, 0);
+    expect(a).toEqual({ type: 'REPLACE_JOKER', meldId: 'm-1-1-0', jokerCardId: 'jk-0', card: c('K', 'hearts') });
+    const next = fiftyOneReducer(s, a) as FiftyOneState;
+    expect(next).not.toBe(s);
+    expect(next.handsBySeat[0].some((x) => x.joker)).toBe(true);
+  });
+
+  it('an unopened bot may not touch the table (open-gated)', () => {
+    const s = baseState([[c('K', 'hearts'), c('2', 'clubs')], [c('3', 'clubs')]], {
+      openedBySeat: [false, true], publicMelds: [meld],
+    });
+    expect(fiftyOneBotAction(s, 0).type).not.toBe('REPLACE_JOKER');
+  });
+});

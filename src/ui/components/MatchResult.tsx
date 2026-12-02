@@ -12,6 +12,7 @@
 // honours <html data-motion-effective> (reduced → fade only, off → static).
 // ---------------------------------------------------------------------------
 
+import { MatchDuration } from './matchClock';
 import type { CSSProperties, ReactNode } from 'react';
 import { GAME_CATALOG, type GameType } from '../../games/catalog';
 import { useI18n } from '../../i18n';
@@ -60,6 +61,7 @@ export default function MatchResult({ game, outcome, title, subtitle, seats = []
         <div className="result__medallion" aria-hidden="true">{MEDALLION[outcome]}</div>
         <h1 id="result-title" className="result__title">{title}</h1>
         {subtitle && <p className="result__subtitle">{subtitle}</p>}
+        <MatchDuration />
 
         {teams ? (
           <div className="result__teams">

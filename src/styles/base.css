@@ -478,3 +478,9 @@ body {
 .modal-card__sub { color: var(--text-muted); font-size: 0.9rem; }
 .modal-card__desc { font-size: 0.95rem; line-height: 1.5; }
 
+
+/* Stage 47.1 — «time played» chip: tabular digits so the width never jitters each second. */
+.game-info__clock-n { font-variant-numeric: tabular-nums; }
+.result__duration { margin: 0.15rem 0 0; font-size: 0.85rem; color: var(--text-muted); text-align: center; }
+/* King's header wraps on a short landscape phone — the clock yields there (fold budget). */
+@media (max-height: 480px) { .game-header__info .game-info__clock { display: none; } }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { MatchStartProvider } from '../components/matchClock';
 import { SeatLooksProvider } from '../components/seatLooks';
 import { GameContext } from '../../hooks/useGame';
 import { useNetworkGame } from '../../hooks/useNetworkGame';
@@ -265,12 +266,12 @@ export default function OnlineGame({ url, intent, onExit, signedIn = false, onJo
     .filter((m) => m.role === 'player' && m.seatIndex != null && m.level)
     .map((m) => [m.seatIndex as number, m.level!]));
   const roomLayout = (screen: ReactNode) => (
-    <SeatLooksProvider looks={seatLooks}>
+    <SeatLooksProvider looks={seatLooks}><MatchStartProvider startedAt={net.room?.matchStartedAt}>
       <div className={roomLayoutClass(net.room?.gameType)}>
         <div className="game-stage">{screen}</div>
         <div className="social-region" id={SOCIAL_REGION_ID} />
       </div>
-    </SeatLooksProvider>
+    </MatchStartProvider></SeatLooksProvider>
   );
 
   if (net.status === 'connecting') {

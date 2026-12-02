@@ -3,6 +3,7 @@ import { useI18n } from '../../i18n';
 import { GAME_CATALOG, type GameType } from '../../games/catalog';
 import GameIcon from './GameIcon';
 import ReportButton from './ReportButton';
+import { MatchClock } from './matchClock';
 
 /** Report button + the game's emblem and name — the first thing in every game's top bar. */
 export function GameTitle({ game }: { game: GameType }) {
@@ -28,6 +29,7 @@ export default function GameInfoBar({ game, children }: { game: GameType; childr
     <div className="game-info" role="group" aria-label={t(GAME_CATALOG[game].titleKey)}>
       <GameTitle game={game} />
       {children}
+      <MatchClock />
     </div>
   );
 }

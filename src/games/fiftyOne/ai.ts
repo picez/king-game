@@ -171,6 +171,25 @@ function chooseLayoff(
   return null;
 }
 
+/**
+ * (Stage 47.1, player wish) Take a joker back from the table: an opened seat holding the
+ * EXACT card a public joker stands for swaps it in (REPLACE_JOKER, §9a) — the joker is
+ * worth far more in hand than that card, and the bot used to discard it instead.
+ */
+function chooseJokerSwap(
+  hand: FiftyOneCard[], melds: FiftyOneMeld[],
+): { meldId: string; jokerCardId: string; card: FiftyOneCard } | null {
+  for (const m of melds) {
+    for (let i = 0; i < m.cards.length; i++) {
+      const rep = m.jokerRepresents[i];
+      if (!m.cards[i].joker || !rep) continue;
+      const card = hand.find((c) => !c.joker && c.suit === rep.suit && c.rank === rep.rank);
+      if (card) return { meldId: m.id, jokerCardId: m.cards[i].id, card };
+    }
+  }
+  return null;
+}
+
 /** The highest-value deadweight card to discard (keeps meld-useful cards). */
 function chooseDiscard(hand: FiftyOneCard[]): FiftyOneCard {
   const nonJokers = hand.filter((c) => !c.joker);
@@ -216,7 +235,10 @@ export function fiftyOneBotAction(state: FiftyOneState, seat: number): FiftyOneA
     const opening = chooseOpening(hand);
     if (opening) return { type: 'OPEN_MELDS', melds: opening };
   } else {
-    // Opened: lay any fresh valid meld (no 51 gate, 30.9), then lay off, then discard.
+    // Opened: take back a table joker first, then lay any fresh valid meld (no 51 gate,
+    // 30.9), then lay off, then discard.
+    const swap = chooseJokerSwap(hand, state.publicMelds);
+    if (swap) return { type: 'REPLACE_JOKER', ...swap };
     const meld = choosePostOpenMeld(hand);
     if (meld) return { type: 'OPEN_MELDS', melds: [meld] };
     const layoff = chooseLayoff(hand, state.publicMelds);

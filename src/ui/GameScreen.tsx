@@ -13,6 +13,7 @@ import ScoreBoard from './components/ScoreBoard';
 import ScoreTrackerButton from './components/ScoreTrackerButton';
 import TurnTimer from './components/TurnTimer';
 import { GameTitle } from './components/GameInfoBar';
+import { MatchClock } from './components/matchClock';
 
 const SUIT_COLOR_CLASS: Record<Suit, string> = {
   hearts:   'trump-suit--red',
@@ -72,6 +73,7 @@ export default function GameScreen({ socialSlot }: Props = {}) {
           <GameTitle game="king" />
           <span className={`mode-badge mode-badge--${modeType}`}>{modeLabel}</span>
           <span className="round-info">{t('common.round')} {roundNum} / {totalRounds}</span>
+          <MatchClock />
 
           <span className="dealer-info">
             <span className="dealer-crown" title="Dealer">👑</span>{dealer?.name}

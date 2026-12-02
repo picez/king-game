@@ -1698,6 +1698,7 @@ export const UK: Record<string, string> = {
   'level.signIn': "Увійдіть, щоб отримувати досвід і рівні за зіграні ігри.",
   'level.unavailable': "Рівні зараз недоступні. Спробуйте пізніше.",
   'level.looks': "Ваш вигляд",
+  'game.timePlayed': "Час гри",
   'level.slot.frame': "Рамка аватара",
   'level.slot.title': "Титул",
   'level.slot.avatar': "Аватар рівня",

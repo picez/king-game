@@ -10,6 +10,11 @@ also reported at `GET /health/diagnostics` (`version` field).
 ## [Unreleased]
 
 ### Added
+- **Player wishes (Stage 47.1).**
+  - The 51 bot now takes a table joker back (REPLACE_JOKER) when it holds the exact card the joker
+    stands for, instead of discarding that card.
+  - «Time played» ⏱: a clock in every game's info bar (online it counts from the server's deal time
+    `room.matchStartedAt`, so a reconnect never restarts it), and the duration on the online finish screen.
 - **Hearts («Черві») as the 8th multiplayer table game (Stage 47).** 4 players,
   pass 3 left/right/across/none, 2♣ leads, no points on the first trick, hearts must be broken, Q♠ = 13,
   shoot the moon; host target 50/100, lowest total wins (ties share first). Pure core in
