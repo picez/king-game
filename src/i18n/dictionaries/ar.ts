@@ -899,6 +899,7 @@ export const AR: Record<string, string> = {
   'fiftyOne.penalty': 'عقوبة',
   'fiftyOne.total': 'المجموع',
   'fiftyOne.wins': '{name} يفوز بالجولة!',
+  'fiftyOne.blocked': 'الجولة مغلقة — لا أحد يستطيع الخروج، تُحسب أوراق اليد',
   'fiftyOne.nextRound': 'الجولة التالية',
   'fiftyOne.matchWinner': '{name} يفوز بالمباراة!',
   'fiftyOne.playAgain': 'العب مجدداً',

@@ -899,6 +899,7 @@ export const UK: Record<string, string> = {
   'fiftyOne.penalty': 'Штраф',
   'fiftyOne.total': 'Разом',
   'fiftyOne.wins': '{name} виграє раунд!',
+  'fiftyOne.blocked': 'Раунд заблоковано — ніхто не може вийти, рахуємо карти в руках',
   'fiftyOne.nextRound': 'Наступний раунд',
   'fiftyOne.matchWinner': '{name} виграє матч!',
   'fiftyOne.playAgain': 'Зіграти ще',

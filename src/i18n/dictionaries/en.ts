@@ -899,6 +899,7 @@ export const EN: Record<string, string> = {
   'fiftyOne.penalty': 'Penalty',
   'fiftyOne.total': 'Total',
   'fiftyOne.wins': '{name} wins the round!',
+  'fiftyOne.blocked': 'Round blocked — nobody can go out, hands are counted',
   'fiftyOne.nextRound': 'Next round',
   'fiftyOne.matchWinner': '{name} wins the match!',
   'fiftyOne.playAgain': 'Play again',

@@ -166,6 +166,7 @@ function dealRound(base: FiftyOneState, dealerSeat: number, rng: Rng, incrementR
   s.turnStep = 'meld_discard';
   s.phase = 'playing';
   s.roundWinnerSeat = null;
+  s.reshufflesThisRound = 0;
   s.turnHasPassed = false; // per-round: no seat has taken a turn after the starter yet
   // Telemetry (game-level): flag any seat dealt ≥2 jokers this round.
   const tel = ensureTelemetry(s);
@@ -182,6 +183,7 @@ function dealRound(base: FiftyOneState, dealerSeat: number, rng: Rng, incrementR
 function ensureDrawable(s: FiftyOneState, rng: Rng): boolean {
   if (s.drawPile.length > 0) return true;
   if (s.discardPile.length <= 1) return false; // only the (kept) top, or empty
+  s.reshufflesThisRound = (s.reshufflesThisRound ?? 0) + 1;
   const top = s.discardPile[s.discardPile.length - 1];
   const rest = s.discardPile.slice(0, -1);
   s.drawPile = shuffleFiftyOne(rest, rng);
@@ -189,16 +191,26 @@ function ensureDrawable(s: FiftyOneState, rng: Rng): boolean {
   return true;
 }
 
+/**
+ * (Stage 48.1) A round can deadlock: e.g. 2 players each keep one card (a joker) while
+ * every meld on the table is a full set — no card can ever be laid off and no new meld
+ * fits in a 2-card hand, so draw→discard repeats forever. A finishing round reshuffles
+ * the discard at most ~5 times (measured over 1600 bot rounds, 2–6 players); deadlocks
+ * reach dozens. When the draw pile would be refilled for this many times, the round ends
+ * BLOCKED: no winner, every active seat scores its hand as a loser (§11).
+ */
+export const FIFTY_ONE_BLOCKED_RESHUFFLES = 10;
+
 // --- Scoring (§11, §12) -----------------------------------------------------
 
-function scoreRound(s: FiftyOneState, roundWinner: number): FiftyOneState {
+function scoreRound(s: FiftyOneState, roundWinner: number | null): FiftyOneState {
   const penaltyBySeat = Array.from({ length: s.playerCount }, () => 0);
   const neverOpenedBySeat = Array.from({ length: s.playerCount }, () => false);
   const tel = ensureTelemetry(s);
 
   // First-move round win: the starter emptied its hand before the turn ever passed
   // to a second seat (`turnHasPassed === false`, only known for post-37.3 rounds).
-  if (s.turnHasPassed === false && roundWinner === s.starterSeat) {
+  if (roundWinner !== null && s.turnHasPassed === false && roundWinner === s.starterSeat) {
     tel.instantRoundWinBySeat[roundWinner] = true;
   }
 
@@ -227,6 +239,7 @@ function scoreRound(s: FiftyOneState, roundWinner: number): FiftyOneState {
   const result: FiftyOneRoundResult = {
     roundNumber: s.roundNumber,
     winnerSeat: roundWinner,
+    ...(roundWinner === null ? { blocked: true } : {}),
     penaltyBySeat,
     neverOpenedBySeat,
     newlyEliminated,
@@ -276,6 +289,9 @@ export function fiftyOneReducer(
     case 'DRAW_FROM_DECK': {
       if (state.phase !== 'playing' || state.turnStep !== 'draw') return state;
       const s = clone(state);
+      if (s.drawPile.length === 0 && (s.reshufflesThisRound ?? 0) + 1 >= FIFTY_ONE_BLOCKED_RESHUFFLES) {
+        return scoreRound(s, null); // a deadlocked round ends blocked (Stage 48.1)
+      }
       if (!ensureDrawable(s, rng)) return state; // no card to draw → illegal no-op
       const card = s.drawPile.pop() as FiftyOneCard;
       s.handsBySeat[seat].push(card);

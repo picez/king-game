@@ -9,6 +9,12 @@ also reported at `GET /health/diagnostics` (`version` field).
 
 ## [Unreleased]
 
+### Fixed
+- **51 never-ending round (Stage 48.1).** With 2 players a round could deadlock (each keeps one Joker
+  while every table meld is a full set: nothing to lay off, no 3-card meld possible) and loop forever
+  (~3% of 2-player bot rounds). On the 10th draw-pile exhaustion of a round it now ends **blocked**:
+  no winner, everyone scores their hand (`51_RULES.md` §11). The round summary says so in 4 languages.
+
 ### Added
 - **Admin: watch a live game (Stage 48).** Admin panel → Live → «👁 Watch» on a started room opens every
   hand face up, the piles (deck, discard, talon…), the trick, Durak's table, 51's melds, the per-seat

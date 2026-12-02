@@ -899,6 +899,7 @@ export const DE: Record<string, string> = {
   'fiftyOne.penalty': 'Strafe',
   'fiftyOne.total': 'Gesamt',
   'fiftyOne.wins': '{name} gewinnt die Runde!',
+  'fiftyOne.blocked': 'Runde blockiert — niemand kann ausmachen, die Handkarten werden gezählt',
   'fiftyOne.nextRound': 'Nächste Runde',
   'fiftyOne.matchWinner': '{name} gewinnt das Spiel!',
   'fiftyOne.playAgain': 'Nochmal spielen',

@@ -726,7 +726,7 @@ function RoundComplete({ state, humanSeat, onNext }: { state: FiftyOneState; hum
   return (
     <div className="fiftyone-roundover-overlay" role="dialog" aria-modal="true">
       <div className="fiftyone-roundover">
-        <h2 className="fiftyone-roundover__title">🏁 {t('fiftyOne.wins').replace('{name}', name(r.winnerSeat))}</h2>
+        <h2 className="fiftyone-roundover__title">🏁 {r.winnerSeat === null ? t('fiftyOne.blocked') : t('fiftyOne.wins').replace('{name}', name(r.winnerSeat))}</h2>
         <table className="fiftyone-roundover__table">
           <thead>
             <tr><th></th><th>+{t('fiftyOne.penalty')}</th><th>{t('fiftyOne.total')}</th></tr>

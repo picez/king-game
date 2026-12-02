@@ -94,7 +94,10 @@ export interface FiftyOneOptions {
 /** Per-seat penalty applied for one round (public; no cards) — for the UI. */
 export interface FiftyOneRoundResult {
   roundNumber: number;
-  winnerSeat: number;
+  /** null = a BLOCKED round (Stage 48.1): nobody could go out, everyone scored their hand. */
+  winnerSeat: number | null;
+  /** True when the round ended blocked (see FIFTY_ONE_BLOCKED_RESHUFFLES). */
+  blocked?: boolean;
   /** Penalty added to each seat this round (length playerCount). Winner = 0. */
   penaltyBySeat: number[];
   /** Whether each seat was "never opened" and so took the flat 100 (§11). */
@@ -166,6 +169,8 @@ export interface FiftyOneState {
   roundNumber: number;
   /** The seat that emptied its hand this round, or null. */
   roundWinnerSeat: number | null;
+  /** (Stage 48.1) Draw-pile reshuffles in the current round; absent on legacy states (= 0). */
+  reshufflesThisRound?: number;
   /** The match winner (last seat standing), or null until finished. */
   winnerSeat: number | null;
   /** The most recently scored round (public; no cards), or null. */

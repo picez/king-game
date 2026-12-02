@@ -266,6 +266,11 @@ Worked notes:
   (recommended MVP: "never laid any meld this round").
 - The source's "**Hand** win" bonus (going out all-at-once for extra penalties against
   others) is **NOT in MVP** — flagged as [§16 Q9](#16-open-questions--confirmations-needed).
+- **Blocked round** *[Stage 48.1]*: a round can deadlock (e.g. 2 players each keep one Joker
+  while every meld on the table is a full set — nothing can be laid off and no 3-card meld fits
+  a 2-card hand). When the draw pile runs out for the **10th time** in a round (a normal round
+  refills it at most ~5 times), the round ends **blocked**: **no winner**, every active player
+  scores their hand as a loser (card values, Joker 25, never opened 100); elimination as usual.
 
 ---
 
@@ -454,3 +459,7 @@ Each has a **recommended MVP default** the build will use unless the owner says 
   same-length change (e.g. `REPLACE_JOKER`) can no longer strand a valid pick — the
   intermittent `6♠ 🃏 8♠` report needed a reload only because of that stale selection, never
   because of the rules (the resolver always accepted it, joker `7♠`, value 21).
+- **Stage 48.1 (2026-12-02):** **blocked round** (§11) — ends the 2-player deadlock found
+  in bot rounds (~3% of 2p rounds looped forever: one Joker each against full sets). On the 10th
+  draw-pile exhaustion of a round it ends with no winner and everyone scores their hand
+  (`FIFTY_ONE_BLOCKED_RESHUFFLES`, `reshufflesThisRound`; round result `winnerSeat: null, blocked: true`).
