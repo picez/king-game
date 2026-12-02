@@ -10,7 +10,7 @@ import type { RoomSnapshot } from '../../net/messages';
 import { GAME_CATALOG } from '../catalog';
 import { playerCountRange, type GameDefinition } from '../definition';
 import { durakReducer, getActingDurakPlayerId, isDurakFinished } from './engine';
-import { durakBotAction } from './ai';
+import { durakBotActionAt } from './botLevel';
 import { durakRedactStateFor } from './redact';
 import type { DurakAction, DurakState } from './types';
 
@@ -38,7 +38,7 @@ export const durakGameDefinition: GameDefinition<DurakState, DurakAction> = {
   reducer: durakReducer,
   getActingPlayerId: getActingDurakPlayerId,
   buildStartAction: buildDurakStartAction,
-  botAction: durakBotAction,
+  botAction: (state, level = 'normal') => durakBotActionAt(state, level),
   redactStateFor: durakRedactStateFor,
   isFinished: isDurakFinished,
   recordsStats: true, // DURAK-1: outcome-only stats (fool/draw) per game_type='durak'

@@ -9,6 +9,7 @@
 // branch does exactly what it did inline.
 // ---------------------------------------------------------------------------
 
+import { normalizeBotLevel } from '../src/games/botSearch';
 import { randomUUID } from 'node:crypto';
 import type { WebSocket } from 'ws';
 import type { ClientMessage, ServerMessage, ErrorCode } from '../src/net/messages';
@@ -205,6 +206,7 @@ export function handleClientMessage(
         const reconnectToken = randomUUID();
         const room = createRoom({
           code, gameType, variant, matchSize, tarneebVariant, tarneebTargetScore, preferansRules, tarneebRules, fiftyOneEliminationScore,
+          botLevel: normalizeBotLevel(msg.botLevel),
           pokerSmallBlind: poker.pokerSmallBlind, pokerBigBlind: poker.pokerBigBlind,
           pokerBuyIn: poker.pokerBuyIn, pokerBlindGrowth: poker.pokerBlindGrowth,
           playerCount,

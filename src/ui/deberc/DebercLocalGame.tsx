@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { debercReducer, getActingDebercPlayerId } from '../../games/deberc/engine';
 import { debercBotAction } from '../../games/deberc/ai';
+import { debercBotActionAt } from '../../games/deberc/botLevel';
+import { loadBotLevel } from '../../games/botLevelPref';
 import type { DebercAction, DebercMatchSize, DebercState } from '../../games/deberc/types';
 import type { PlayerType } from '../../models/types';
 import { localBotNames } from '../../games/botIdentities';
@@ -25,6 +27,8 @@ const HUMAN_SEAT = 0;
  * them. Local re-deals use the reducer's default rng (server play uses a seed).
  */
 export default function DebercLocalGame({ onExit }: { onExit: () => void }) {
+  // Bot difficulty (Stage 46.0), read once from the device preference chosen in the menu.
+  const [botLevel] = useState(loadBotLevel);
   const [state, setState] = useState<DebercState | null>(null);
   const [notice, setNotice] = useState<DebercNotice | null>(null);
   // Apply an action; if the reducer REJECTS it (returns the SAME ref), React does
@@ -62,7 +66,7 @@ export default function DebercLocalGame({ onExit }: { onExit: () => void }) {
     const actingId = getActingDebercPlayerId(state);
     const actor = state.players.find((p) => p.id === actingId);
     if (!actor || actor.type !== 'ai') return;
-    const action = debercBotAction(state); // BID / DECLARE_MELD / PLAY_CARD
+    const action = debercBotActionAt(state, botLevel); // BID / DECLARE_MELD / PLAY_CARD
     if (!action) return;
     const timer = setTimeout(() => apply(action), BOT_DELAY_MS);
     return () => clearTimeout(timer);

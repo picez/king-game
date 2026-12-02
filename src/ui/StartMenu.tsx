@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import BotLevelPicker from './components/BotLevelPicker';
+import { loadBotLevel, saveBotLevel } from '../games/botLevelPref';
+import type { BotLevel } from '../games/botSearch';
 import type { OnlineIntent } from '../hooks/useNetworkGame';
 import { buildCreateIntent } from '../net/online';
 import PokerStakesPicker, { type PokerStakesSelection } from './poker/PokerStakesPicker';
@@ -108,6 +111,9 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
   // 51 elimination score (Stage 30.15): the running-penalty threshold a seat is out at.
   // Default 510 (unchanged); the host may lower it to 410/310/210 for shorter matches.
   const [fiftyOneEliminationScore, setFiftyOneEliminationScore] = useState<number>(DEFAULT_TARGET_PENALTY);
+  // Bot difficulty (Stage 46.0) — one device preference for local games and hosted rooms.
+  const [botLevel, setBotLevelState] = useState<BotLevel>(() => loadBotLevel());
+  const setBotLevel = (lv: BotLevel) => { setBotLevelState(lv); saveBotLevel(lv); };
   // 51 table size (Stage 43.2): 2–6 seats (2 = 1 deck, 3–4 = 2 decks, 5–6 = 3 decks).
   const [fiftyOnePlayers, setFiftyOnePlayers] = useState<2 | 3 | 4 | 5 | 6>(4);
   // Poker online bankroll stakes (Stage 37.7 §16 J): host-chosen stakes + growth +
@@ -284,6 +290,7 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
       gameType, name: name.trim(), modeSelectionType, avatar,
       turnTimerSec: defaultTimer,
       password: pw || undefined,
+      botLevel,
       durakVariant, debercMatchSize, debercPlayers,
       tarneebVariant, tarneebTargetScore, tarneebRules, preferansRules, fiftyOneEliminationScore, fiftyOnePlayers,
       // Poker bankroll stakes (§16): the buy-in is re-derived + validated server-side.
@@ -547,6 +554,7 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
             <span className="sheet__who"><span aria-hidden="true">{avatar}</span> {name}</span>
           </div>
           <GamePicker gameType={gameType} onPick={setGameType} t={t} mode="local" />
+          <BotLevelPicker value={botLevel} onChange={setBotLevel} t={t} />
           <button type="button" className="btn btn--primary sheet__cta" onClick={() => onLocal(gameType)}>
             {t('menu.startLocal')}
           </button>
@@ -699,6 +707,7 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
                   <PokerStakesPicker wallet={pokerWallet} onChange={setPokerStakes} />
                 </>
               )}
+              {pane === 'host' && <BotLevelPicker value={botLevel} onChange={setBotLevel} t={t} />}
               {gameType === 'fifty-one' && (
                 <div className="field">
                   <label className="field__label">👥 {t('fiftyOne.players')}</label>

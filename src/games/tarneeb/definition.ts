@@ -12,7 +12,8 @@ import type { RoomSnapshot } from '../../net/messages';
 import { GAME_CATALOG } from '../catalog';
 import { playerCountRange, type GameDefinition } from '../definition';
 import { tarneebReducer } from './engine';
-import { tarneebBotAction } from './ai';
+import { tarneebBotActionAt } from './botLevel';
+import type { BotLevel } from '../botSearch';
 import { tarneebRedactStateFor } from './redact';
 import { getActingTarneebPlayerId, getActingTarneebSeat, isTarneebFinished, normalizeTargetScore } from './rules';
 import type { TarneebAction, TarneebState } from './types';
@@ -48,9 +49,9 @@ function buildTarneebStartAction(room: RoomSnapshot): TarneebAction {
 }
 
 /** Bot move for the current actor, or null when no seat is acting (between hands). */
-function tarneebDefinitionBotAction(state: TarneebState): TarneebAction | null {
+function tarneebDefinitionBotAction(state: TarneebState, level: BotLevel = 'normal'): TarneebAction | null {
   const seat = getActingTarneebSeat(state);
-  return seat == null ? null : tarneebBotAction(state, seat);
+  return seat == null ? null : tarneebBotActionAt(state, seat, level);
 }
 
 export const tarneebGameDefinition: GameDefinition<TarneebState, TarneebAction> = {

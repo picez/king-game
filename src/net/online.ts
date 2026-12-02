@@ -7,6 +7,7 @@
  *  - the host authorises and applies each forwarded action request.
  */
 
+import type { BotLevel } from '../games/botSearch';
 import type { GameState } from '../models/types';
 import type { GameAction } from '../core/gameEngine';
 import { gameReducer } from '../core/gameEngine';
@@ -42,7 +43,7 @@ export function isJoinError(code: ErrorCode | null | undefined): boolean {
 
 /** What the user chose on the start menu — the single intent for a session. */
 export type OnlineIntent =
-  | { kind: 'create'; name: string; modeSelectionType: 'fixed' | 'dealer_choice'; password?: string; avatar?: string; turnTimerSec?: number; gameType?: GameType; variant?: DurakVariant; matchSize?: DebercMatchSize; playerCount?: 2 | 3 | 4 | 5 | 6; tarneebVariant?: TarneebVariant; tarneebTargetScore?: number; preferansRules?: PreferansRuleOptions; tarneebRules?: TarneebRuleOptions; fiftyOneEliminationScore?: number; pokerSmallBlind?: number; pokerBigBlind?: number; pokerBlindGrowth?: number }
+  | { kind: 'create'; name: string; modeSelectionType: 'fixed' | 'dealer_choice'; password?: string; avatar?: string; turnTimerSec?: number; gameType?: GameType; variant?: DurakVariant; matchSize?: DebercMatchSize; playerCount?: 2 | 3 | 4 | 5 | 6; tarneebVariant?: TarneebVariant; tarneebTargetScore?: number; preferansRules?: PreferansRuleOptions; tarneebRules?: TarneebRuleOptions; fiftyOneEliminationScore?: number; pokerSmallBlind?: number; pokerBigBlind?: number; pokerBlindGrowth?: number; botLevel?: BotLevel }
   | { kind: 'join'; code: string; name: string; password?: string; avatar?: string }
   /** Resume a saved session after a tab reload (sends RECONNECT). */
   | { kind: 'resume'; code: string; reconnectToken: string; name: string }
@@ -81,6 +82,8 @@ export interface CreateIntentParams {
   pokerBigBlind?: number;
   /** 0 = Off; else a safe integer 1..100 (grow blinds every N hands). */
   pokerBlindGrowth?: number;
+  /** Bot difficulty (Stage 46.0), every game; omitted → normal. */
+  botLevel?: BotLevel;
 }
 
 /**
@@ -102,6 +105,7 @@ export function buildCreateIntent(p: CreateIntentParams): CreateIntent {
     gameType: p.gameType, // ← shared: the selected game reaches CREATE_ROOM for ALL 7 games
     ...(p.turnTimerSec && p.turnTimerSec > 0 ? { turnTimerSec: p.turnTimerSec } : {}),
     ...(p.password ? { password: p.password } : {}),
+    ...(p.botLevel && p.botLevel !== 'normal' ? { botLevel: p.botLevel } : {}),
     ...(p.gameType === 'durak' ? { variant: p.durakVariant } : {}),
     ...(p.gameType === 'deberc' ? { matchSize: p.debercMatchSize, playerCount: p.debercPlayers } : {}),
     ...(p.gameType === 'tarneeb' ? { tarneebVariant: p.tarneebVariant, tarneebTargetScore: p.tarneebTargetScore } : {}),
@@ -127,6 +131,7 @@ export function firstConnectMessage(intent: OnlineIntent): ClientMessage {
       // capping the room at the game's catalog maxPlayers exactly as before.
       modeSelectionType: intent.modeSelectionType,
       ...(intent.gameType ? { gameType: intent.gameType } : {}),
+      ...(intent.botLevel ? { botLevel: intent.botLevel } : {}),
       ...(intent.variant ? { variant: intent.variant } : {}),
       ...(intent.matchSize ? { matchSize: intent.matchSize } : {}),
       ...(intent.playerCount ? { playerCount: intent.playerCount } : {}),

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { tarneebReducer } from '../../games/tarneeb/engine';
-import { tarneebBotAction } from '../../games/tarneeb/ai';
+import { tarneebBotActionAt } from '../../games/tarneeb/botLevel';
+import { loadBotLevel } from '../../games/botLevelPref';
 import { getActingTarneebSeat } from '../../games/tarneeb/rules';
 import type { PlayerType } from '../../models/types';
 import type { TarneebAction, TarneebState, TarneebTrick, TarneebVariant } from '../../games/tarneeb/types';
@@ -24,6 +25,8 @@ const HUMAN_SEAT = 0;
  */
 export default function TarneebLocalGame({ onExit }: { onExit: () => void }) {
   const [state, setState] = useState<TarneebState | null>(null);
+  // Bot difficulty (Stage 46.0), read once from the device preference chosen in the menu.
+  const [botLevel] = useState(loadBotLevel);
   const [reviewTrick, setReviewTrick] = useState<TarneebTrick | null>(null);
   const apply = useCallback((action: TarneebAction) => setState((s) => tarneebReducer(s, action)), []);
 
@@ -51,7 +54,7 @@ export default function TarneebLocalGame({ onExit }: { onExit: () => void }) {
     const seat = getActingTarneebSeat(state);
     if (seat == null) return;                 // hand_complete / game_finished
     if (state.players[seat].type !== 'ai') return;
-    const action = tarneebBotAction(state, seat);
+    const action = tarneebBotActionAt(state, seat, botLevel);
     const timer = setTimeout(() => apply(action), BOT_DELAY_MS);
     return () => clearTimeout(timer);
   }, [state, reviewTrick, apply]);

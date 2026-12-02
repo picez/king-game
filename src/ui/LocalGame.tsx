@@ -1,4 +1,7 @@
 import { useReducer, useRef, useState, useLayoutEffect, useEffect, useMemo } from 'react';
+import { easyAction } from '../games/botSearch';
+import { kingBotActionAt, kingSearchSpec } from '../games/king/botLevel';
+import { loadBotLevel } from '../games/botLevelPref';
 import { GameContext } from '../hooks/useGame';
 import { gameReducer, getCurrentPlayer, getActingPlayerId } from '../core/gameEngine';
 import { aiChooseCard, aiChooseKittyDiscards, aiChooseTrump, aiChooseMode } from '../core/ai';
@@ -22,6 +25,8 @@ type PassInfo = { playerId: string; name: string; seatIndex: number };
  */
 export default function LocalGame({ practice }: { practice?: boolean } = {}) {
   const [state, dispatch] = useReducer(gameReducer, null);
+  // Bot difficulty (Stage 46.0), read once from the device preference chosen in the menu.
+  const [botLevel] = useState(loadBotLevel);
   const [passScreen, setPassScreen] = useState<PassInfo | null>(null);
 
   /**
@@ -69,7 +74,13 @@ export default function LocalGame({ practice }: { practice?: boolean } = {}) {
     if (state.status === 'playing') {
       const currentPlayer = getCurrentPlayer(state);
       if (currentPlayer.type !== 'ai') return;
-      const card = aiChooseCard(state);
+      // Bot difficulty (Stage 46.0). Normal = the local bot exactly as before; easy = that
+      // same bot with occasional random legal cards; hard = the stronger online search bot.
+      const staticMove = { type: 'PLAY_CARD' as const, playerId: currentPlayer.id, card: aiChooseCard(state) };
+      const chosen = botLevel === 'easy'
+        ? easyAction(kingSearchSpec, state, state.players.indexOf(currentPlayer), staticMove)
+        : botLevel === 'hard' ? kingBotActionAt(state, 'hard') : staticMove;
+      const card = chosen && chosen.type === 'PLAY_CARD' ? chosen.card : staticMove.card;
       const timer = setTimeout(() => {
         dispatch({ type: 'PLAY_CARD', playerId: currentPlayer.id, card });
       }, AI_DELAY_MS);

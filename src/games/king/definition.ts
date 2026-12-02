@@ -11,7 +11,7 @@ import type { GameState } from '../../models/types';
 import { buildStartAction, seatToPlayerId } from '../../net/online';
 // Import botAction from its own module (NOT serverCore) so this definition does
 // not import serverCore — serverCore imports the registry, which imports this.
-import { botAction } from '../../net/botAction';
+import { kingBotActionAt } from './botLevel';
 import { redactStateFor } from '../../net/messages';
 import { GAME_CATALOG } from '../catalog';
 import { playerCountRange, type GameDefinition } from '../definition';
@@ -26,7 +26,7 @@ export const kingGameDefinition: GameDefinition<GameState, GameAction> = {
   reducer: gameReducer,
   getActingPlayerId,
   buildStartAction,
-  botAction,
+  botAction: (state, level = 'normal') => kingBotActionAt(state, level),
   // King redaction is by player id; bridge the seat the server knows.
   redactStateFor: (state, viewerSeat) =>
     redactStateFor(state, viewerSeat != null ? seatToPlayerId(viewerSeat) : null) as GameState,

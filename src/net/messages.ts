@@ -12,6 +12,7 @@
  * be sent verbatim over a WebSocket (`JSON.stringify` / `JSON.parse`).
  */
 
+import type { BotLevel } from '../games/botSearch';
 import type { GameState } from '../models/types';
 import type { PublicLevel } from '../progress/levels';
 import type { GameAction } from '../core/gameEngine';
@@ -92,6 +93,8 @@ export interface RoomSnapshot {
   tarneebRules?: TarneebRuleOptions;
   /** 51 elimination score (Stage 30.15); undefined (→ 510) for other games / legacy rooms. */
   fiftyOneEliminationScore?: number;
+  /** Bot difficulty (Stage 46.0) for every game; undefined (→ 'normal') for legacy rooms. */
+  botLevel?: BotLevel;
   /** Poker recovery public status (§16, 37.7.6): 'settlement_pending' added — the previous
    *  match's refund is not yet confirmed (temporarily unavailable, retries automatically). */
   /** Poker online bankroll base blinds + derived buy-in + growth (§16); undefined for
@@ -157,6 +160,8 @@ export interface RoomSummary {
   tarneebRules?: TarneebRuleOptions;
   /** 51 elimination score (Stage 30.15); undefined (→ 510) for other games / legacy rooms. */
   fiftyOneEliminationScore?: number;
+  /** Bot difficulty (Stage 46.0) for every game; undefined (→ 'normal') for legacy rooms. */
+  botLevel?: BotLevel;
   /** Poker online bankroll stakes for the browser (§16): PUBLIC blinds + derived
    *  buy-in + growth only — never any wallet balance / userId / match id. */
   pokerSmallBlind?: number;
@@ -208,7 +213,7 @@ export interface ChatMessage {
 // ---------------------------------------------------------------------------
 
 export type ClientMessage =
-  | { t: 'CREATE_ROOM'; name: string; playerCount?: 2 | 3 | 4 | 5 | 6; modeSelectionType: 'fixed' | 'dealer_choice'; password?: string; avatar?: string; turnTimerSec?: number; gameType?: GameType; variant?: DurakVariant; matchSize?: DebercMatchSize; tarneebVariant?: TarneebVariant; tarneebTargetScore?: number; preferansRules?: PreferansRuleOptions; tarneebRules?: TarneebRuleOptions; fiftyOneEliminationScore?: number; pokerSmallBlind?: number; pokerBigBlind?: number; pokerBlindGrowth?: number }
+  | { t: 'CREATE_ROOM'; name: string; playerCount?: 2 | 3 | 4 | 5 | 6; modeSelectionType: 'fixed' | 'dealer_choice'; password?: string; avatar?: string; turnTimerSec?: number; gameType?: GameType; variant?: DurakVariant; matchSize?: DebercMatchSize; tarneebVariant?: TarneebVariant; tarneebTargetScore?: number; preferansRules?: PreferansRuleOptions; tarneebRules?: TarneebRuleOptions; fiftyOneEliminationScore?: number; pokerSmallBlind?: number; pokerBigBlind?: number; pokerBlindGrowth?: number; botLevel?: BotLevel }
   | { t: 'JOIN_ROOM'; code: RoomCode; name: string; role?: SeatRole; password?: string; avatar?: string }
   | { t: 'RECONNECT'; code: RoomCode; reconnectToken: string }
   /**

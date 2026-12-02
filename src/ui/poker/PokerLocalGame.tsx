@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { pokerReducer } from '../../games/poker/engine';
-import { pokerBotAction } from '../../games/poker/ai';
+import { pokerBotActionAt } from '../../games/poker/botLevel';
+import { loadBotLevel } from '../../games/botLevelPref';
 import { getActingPokerSeat } from '../../games/poker/rules';
 import { pokerRedactStateFor } from '../../games/poker/redact';
 import { localBotNames } from '../../games/botIdentities';
@@ -36,6 +37,8 @@ const BOT_DELAY_MS = 750;
  */
 export default function PokerLocalGame({ onExit }: { onExit: () => void }) {
   const { t } = useI18n();
+  // Bot difficulty (Stage 46.0), read once from the device preference chosen in the menu.
+  const [botLevel] = useState(loadBotLevel);
   const [state, setState] = useState<PokerState | null>(null);
   /** The LAST human seat that confirmed the handover (null = nobody holds the device yet). */
   const [confirmedSeat, setConfirmedSeat] = useState<number | null>(null);
@@ -47,7 +50,7 @@ export default function PokerLocalGame({ onExit }: { onExit: () => void }) {
     if (!state || state.phase !== 'betting') return;
     const seat = getActingPokerSeat(state);
     if (seat == null || state.players[seat].type !== 'ai') return;
-    const action = pokerBotAction(state, seat);
+    const action = pokerBotActionAt(state, seat, botLevel);
     botTimer.current = setTimeout(() => apply(action), BOT_DELAY_MS);
     return () => { if (botTimer.current) clearTimeout(botTimer.current); };
   }, [state, apply]);

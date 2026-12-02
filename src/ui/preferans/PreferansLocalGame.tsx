@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { preferansReducer } from '../../games/preferans/engine';
-import { preferansBotAction } from '../../games/preferans/ai';
+import { preferansBotActionAt } from '../../games/preferans/botLevel';
+import { loadBotLevel } from '../../games/botLevelPref';
 import { getActingPreferansSeat } from '../../games/preferans/rules';
 import type { PlayerType } from '../../models/types';
 import type { PreferansAction, PreferansState, PreferansTrick } from '../../games/preferans/types';
@@ -26,6 +27,8 @@ const TARGET_SCORE = 10;
  * state (experimental local prototype, Stage 19.3 — no online, no stats).
  */
 export default function PreferansLocalGame({ onExit }: { onExit: () => void }) {
+  // Bot difficulty (Stage 46.0), read once from the device preference chosen in the menu.
+  const [botLevel] = useState(loadBotLevel);
   const [state, setState] = useState<PreferansState | null>(null);
   const [reviewTrick, setReviewTrick] = useState<PreferansTrick | null>(null);
   const apply = useCallback((action: PreferansAction) => setState((s) => preferansReducer(s, action)), []);
@@ -54,7 +57,7 @@ export default function PreferansLocalGame({ onExit }: { onExit: () => void }) {
     const seat = getActingPreferansSeat(state);
     if (seat == null) return;                 // hand_complete / game_finished
     if (state.players[seat].type !== 'ai') return;
-    const action = preferansBotAction(state, seat);
+    const action = preferansBotActionAt(state, seat, botLevel);
     const timer = setTimeout(() => apply(action), BOT_DELAY_MS);
     return () => clearTimeout(timer);
   }, [state, reviewTrick, apply]);

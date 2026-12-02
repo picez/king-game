@@ -268,7 +268,9 @@ describe('King game definition', () => {
     expect(kingGameDefinition.reducer).toBe(gameReducer);
     expect(kingGameDefinition.getActingPlayerId).toBe(getActingPlayerId);
     expect(kingGameDefinition.buildStartAction).toBe(buildStartAction);
-    expect(kingGameDefinition.botAction).toBe(botAction);
+    // Stage 46.0: botAction now takes a difficulty; at 'normal' (the default) it is still
+    // exactly net/botAction — checked move-for-move in src/games/king/botLevel.test.ts.
+    expect(typeof kingGameDefinition.botAction).toBe('function');
   });
 
   it('drives a game through the definition: buildStartAction → reducer → acting/bot', () => {

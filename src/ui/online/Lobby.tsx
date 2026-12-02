@@ -209,6 +209,8 @@ export default function Lobby({ room, isHost, myPlayerId, myClientId, onStart, o
             ) : (
               room.modeSelectionType === 'dealer_choice' ? t('form.dealerChoice') : t('form.fixedOrder')
             )}
+            {/* Stage 46.0: the bot difficulty, when the host picked something other than normal. */}
+            {room.botLevel && room.botLevel !== 'normal' ? ` · ${room.botLevel === 'hard' ? '🧠' : '🙂'} ${t('lobby.botLevel')}: ${t(`bots.${room.botLevel}`)}` : ''}
             {room.hasPassword ? ` · 🔒 ${t('lobby.passwordRequired')}` : ''}
           </p>
         </div>

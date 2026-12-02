@@ -12,7 +12,8 @@ import type { RoomSnapshot } from '../../net/messages';
 import { GAME_CATALOG } from '../catalog';
 import { playerCountRange, type GameDefinition } from '../definition';
 import { preferansReducer } from './engine';
-import { preferansBotAction } from './ai';
+import { preferansBotActionAt } from './botLevel';
+import type { BotLevel } from '../botSearch';
 import { preferansRedactStateFor } from './redact';
 import { getActingPreferansPlayerId, getActingPreferansSeat, isPreferansFinished } from './rules';
 import type { PreferansAction, PreferansState } from './types';
@@ -40,9 +41,9 @@ function buildPreferansStartAction(room: RoomSnapshot): PreferansAction {
 }
 
 /** Bot move for the current actor, or null when no seat is acting (between hands). */
-function preferansDefinitionBotAction(state: PreferansState): PreferansAction | null {
+function preferansDefinitionBotAction(state: PreferansState, level: BotLevel = 'normal'): PreferansAction | null {
   const seat = getActingPreferansSeat(state);
-  return seat == null ? null : preferansBotAction(state, seat);
+  return seat == null ? null : preferansBotActionAt(state, seat, level);
 }
 
 export const preferansGameDefinition: GameDefinition<PreferansState, PreferansAction> = {

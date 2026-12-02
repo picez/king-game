@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { durakReducer, getActingDurakPlayerId } from '../../games/durak/engine';
-import { durakBotAction } from '../../games/durak/ai';
+import { durakBotActionAt } from '../../games/durak/botLevel';
+import { loadBotLevel } from '../../games/botLevelPref';
 import type { DurakAction, DurakState, DurakVariant } from '../../games/durak/types';
 import type { PlayerType } from '../../models/types';
 import { localBotNames } from '../../games/botIdentities';
@@ -20,6 +21,8 @@ const HUMAN_ID = 'player-0';
  * finished. Entirely separate from King's LocalGame/GameRouter.
  */
 export default function DurakLocalGame({ onExit }: { onExit: () => void }) {
+  // Bot difficulty (Stage 46.0), read once from the device preference chosen in the menu.
+  const [botLevel] = useState(loadBotLevel);
   const [state, setState] = useState<DurakState | null>(null);
   const [notice, setNotice] = useState<DurakNotice | null>(null);
   const apply = useCallback((action: DurakAction) => setState((s) => durakReducer(s, action)), []);
@@ -48,7 +51,7 @@ export default function DurakLocalGame({ onExit }: { onExit: () => void }) {
     const actingId = getActingDurakPlayerId(state);
     const actor = state.players.find((p) => p.id === actingId);
     if (!actor || actor.type !== 'ai') return;
-    const action = durakBotAction(state);
+    const action = durakBotActionAt(state, botLevel);
     if (!action) return;
     const timer = setTimeout(() => apply(action), BOT_DELAY_MS);
     return () => clearTimeout(timer);

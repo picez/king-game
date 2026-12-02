@@ -13,7 +13,8 @@ import type { RoomSnapshot } from '../../net/messages';
 import { GAME_CATALOG } from '../catalog';
 import { playerCountRange, type GameDefinition } from '../definition';
 import { pokerReducer } from './engine';
-import { pokerBotAction } from './ai';
+import { pokerBotActionAt } from './botLevel';
+import type { BotLevel } from '../botSearch';
 import { pokerRedactStateFor } from './redact';
 import { getActingPokerPlayerId, getActingPokerSeat, isPokerFinished } from './rules';
 import type { PokerAction, PokerState } from './types';
@@ -54,9 +55,9 @@ export function buildPokerStartAction(room: RoomSnapshot): PokerAction {
 }
 
 /** Bot move for the current actor, or null when no seat is acting (between hands). */
-function pokerDefinitionBotAction(state: PokerState): PokerAction | null {
+function pokerDefinitionBotAction(state: PokerState, level: BotLevel = 'normal'): PokerAction | null {
   const seat = getActingPokerSeat(state);
-  return seat == null ? null : pokerBotAction(state, seat);
+  return seat == null ? null : pokerBotActionAt(state, seat, level);
 }
 
 export const pokerGameDefinition: GameDefinition<PokerState, PokerAction> = {

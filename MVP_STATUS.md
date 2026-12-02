@@ -462,8 +462,8 @@ npm run e2e              # full online flow over WS (spawns + restarts a server)
 
 ## Owner backlog (2026-12-02, in this order)
 
-1. **Bot difficulty.** Selectable bot strength (e.g. easy / normal / hard) for the table games,
-   local and online; today every game has one bot level.
+1. ~~**Bot difficulty.**~~ — done 2026-12-02 (Stage 46.0): Easy / Normal / Hard for all 7 games,
+   local + online; see CHANGELOG.
 2. **Levels and their rewards, part 2.** Finish the Stage 45 levels and design more cosmetic
    rewards to unlock with them (looks only — never gameplay, ratings or the poker economy).
 3. **Hearts with people.** Hearts is currently a solo game vs 3 bots inside the Solitaire section;

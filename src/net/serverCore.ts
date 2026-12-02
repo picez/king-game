@@ -10,6 +10,7 @@
  * Node, and is tree-shaken out of the client bundle.
  */
 
+import { normalizeBotLevel, type BotLevel } from '../games/botSearch';
 import type { GameModeId, GameState } from '../models/types';
 import type { GameAction } from '../core/gameEngine';
 import { gameReducer } from '../core/gameEngine';
@@ -173,6 +174,8 @@ export interface ServerRoom {
   tarneebRules?: TarneebRuleOptions;
   /** 51 elimination score (Stage 30.15); undefined (→ 510) for other games / legacy rooms. */
   fiftyOneEliminationScore?: number;
+  /** Bot difficulty (Stage 46.0) for every game; undefined (→ 'normal') for legacy rooms. */
+  botLevel?: BotLevel;
   /** Poker online bankroll config (§16): host-chosen base blinds, server-derived buy-in
    *  (100 BB), and blind growth (0 = off). Undefined for local/other games/legacy. */
   pokerSmallBlind?: number;
@@ -381,6 +384,8 @@ export function createRoom(opts: {
   tarneebRules?: TarneebRuleOptions;
   /** 51 elimination score (Stage 30.15); ignored for other games. */
   fiftyOneEliminationScore?: number;
+  /** Bot difficulty (Stage 46.0); missing → normal. */
+  botLevel?: BotLevel;
   /** Poker online bankroll (§16): base blinds + server-derived buy-in + growth. The
    *  caller (wsHandlers) validates the stakes preset + growth and derives the buy-in. */
   pokerSmallBlind?: number;
@@ -412,6 +417,7 @@ export function createRoom(opts: {
     preferansRules: opts.preferansRules,
     tarneebRules: opts.tarneebRules,
     fiftyOneEliminationScore: opts.fiftyOneEliminationScore,
+    ...(opts.botLevel && opts.botLevel !== 'normal' ? { botLevel: opts.botLevel } : {}),
     pokerSmallBlind: opts.pokerSmallBlind,
     pokerBigBlind: opts.pokerBigBlind,
     pokerBuyIn: opts.pokerBuyIn,
@@ -1413,7 +1419,8 @@ export function applyBotTurn(room: ServerRoom): { acted: boolean } {
   if (!bot || !room.gameState) return { acted: false };
   const def = getGameDefinition(room.gameType ?? DEFAULT_GAME_TYPE);
   if (!def) return { acted: false }; // unknown game → fail gracefully (bot can't act)
-  const action = def.botAction(room.gameState);
+  // (Stage 46.0) The room's bot difficulty; a timed-out HUMAN (applyTimeoutAction) keeps 'normal'.
+  const action = def.botAction(room.gameState, normalizeBotLevel(room.botLevel));
   if (!action) return { acted: false };
   const res = applyActionRequest(room, bot.clientId, action);
   return { acted: res.ok };
@@ -1495,6 +1502,7 @@ export function snapshot(room: ServerRoom): RoomSnapshot {
     preferansRules: room.preferansRules,
     tarneebRules: room.tarneebRules,
     fiftyOneEliminationScore: room.fiftyOneEliminationScore,
+    ...(room.botLevel ? { botLevel: room.botLevel } : {}),
     // Poker bankroll stakes (§16): PUBLIC blinds/buy-in/growth only — never escrow
     // internals (match id, seat→user map, wallet balances).
     ...(room.pokerSmallBlind ? { pokerSmallBlind: room.pokerSmallBlind } : {}),
@@ -1583,6 +1591,7 @@ export function roomSummary(room: ServerRoom): RoomSummary {
     ...(room.tarneebRules ? { tarneebRules: room.tarneebRules } : {}),
     // Only present for 51 → other games' summaries are unchanged.
     ...(room.fiftyOneEliminationScore ? { fiftyOneEliminationScore: room.fiftyOneEliminationScore } : {}),
+    ...(room.botLevel ? { botLevel: room.botLevel } : {}),
     // Poker bankroll: PUBLIC stakes only (blinds/buy-in/growth) — never escrow/wallet data.
     ...(room.pokerSmallBlind ? { pokerSmallBlind: room.pokerSmallBlind } : {}),
     ...(room.pokerBigBlind ? { pokerBigBlind: room.pokerBigBlind } : {}),
@@ -1684,6 +1693,8 @@ export interface PersistedRoom {
   tarneebRules?: TarneebRuleOptions;
   /** 51 elimination score (Stage 30.15); undefined (→ 510) for other games / legacy rooms. */
   fiftyOneEliminationScore?: number;
+  /** Bot difficulty (Stage 46.0) for every game; undefined (→ 'normal') for legacy rooms. */
+  botLevel?: BotLevel;
   /** Poker bankroll config + escrow (§16). Legacy/local/other-game saves lack these. */
   pokerSmallBlind?: number;
   pokerBigBlind?: number;
@@ -1742,6 +1753,7 @@ export function serializeRoom(room: ServerRoom): PersistedRoom {
     preferansRules: room.preferansRules,
     tarneebRules: room.tarneebRules,
     fiftyOneEliminationScore: room.fiftyOneEliminationScore,
+    ...(room.botLevel ? { botLevel: room.botLevel } : {}),
     pokerSmallBlind: room.pokerSmallBlind,
     pokerBigBlind: room.pokerBigBlind,
     pokerBuyIn: room.pokerBuyIn,
@@ -1942,6 +1954,8 @@ export function deserializeRoom(data: unknown): ServerRoom | null {
     // 51 elimination score (Stage 30.15): re-normalise on restore; a missing/legacy value stays
     // undefined (buildStartAction then applies the default 510), a bad value snaps to a preset.
     fiftyOneEliminationScore: o.fiftyOneEliminationScore != null ? normalizeEliminationScore(o.fiftyOneEliminationScore as number) : undefined,
+    // Bot difficulty (Stage 46.0): anything but easy/hard restores as the default (omitted).
+    ...(normalizeBotLevel(o.botLevel) !== 'normal' ? { botLevel: normalizeBotLevel(o.botLevel) } : {}),
     // Poker bankroll config + escrow (§16): restore verbatim (validated), so a restart
     // can settle/refund without re-deriving. blindGrowth 0 (off) is meaningful → keep it.
     pokerSmallBlind: posIntOrUndef(o.pokerSmallBlind),

@@ -14,7 +14,8 @@ import type { RoomSnapshot } from '../../net/messages';
 import { GAME_CATALOG } from '../catalog';
 import { playerCountRange, type GameDefinition } from '../definition';
 import { fiftyOneReducer } from './engine';
-import { fiftyOneBotAction } from './ai';
+import { fiftyOneBotActionAt } from './botLevel';
+import type { BotLevel } from '../botSearch';
 import { fiftyOneRedactStateFor } from './redact';
 import { getActingFiftyOnePlayerId, getActingFiftyOneSeat, isFiftyOneFinished, normalizeEliminationScore } from './rules';
 import type { FiftyOneAction, FiftyOneState } from './types';
@@ -43,9 +44,9 @@ function buildFiftyOneStartAction(room: RoomSnapshot): FiftyOneAction {
 }
 
 /** Bot move for the current actor, or null when no seat is acting (between rounds). */
-function fiftyOneDefinitionBotAction(state: FiftyOneState): FiftyOneAction | null {
+function fiftyOneDefinitionBotAction(state: FiftyOneState, level: BotLevel = 'normal'): FiftyOneAction | null {
   const seat = getActingFiftyOneSeat(state);
-  return seat == null ? null : fiftyOneBotAction(state, seat);
+  return seat == null ? null : fiftyOneBotActionAt(state, seat, level);
 }
 
 export const fiftyOneGameDefinition: GameDefinition<FiftyOneState, FiftyOneAction> = {

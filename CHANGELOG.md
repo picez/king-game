@@ -10,6 +10,13 @@ also reported at `GET /health/diagnostics` (`version` field).
 ## [Unreleased]
 
 ### Added
+- **Bot difficulty (Stage 46.0).** «Bots: Easy / Normal / Hard» in the local setup and the host sheet
+  (remembered on the device; the lobby shows it). Normal = the bots as before. Easy sometimes plays a
+  plausible mistake. Hard searches sampled deals (`src/games/botSearch.ts` + each game's `botLevel.ts`):
+  it re-deals only the cards its seat cannot see, so it never peeks — except King, whose normal bot
+  already reads every hand, so King's hard adds search on top of that. Measured in duplicate arenas
+  (`scripts/arena/<game>.mjs`): hard beats normal and easy loses to it in every game; King 3p hard ≈
+  normal. A hard move takes up to ~150ms (King's existing lookahead up to ~500ms).
 - **Who is talking (Stage 45.2).** In voice chat a green «🎙️ Name» chip pulses over the seat of each
   player who is speaking, and your own mic button glows while it picks you up. Measured locally from
   the audio each player already receives (`src/voice/speaking.ts`); nothing extra is sent.

@@ -14,7 +14,7 @@ import type { RoomSnapshot } from '../../net/messages';
 import { GAME_CATALOG } from '../catalog';
 import { playerCountRange, type GameDefinition } from '../definition';
 import { debercReducer, getActingDebercPlayerId, isDebercFinished } from './engine';
-import { debercBotAction } from './ai';
+import { debercBotActionAt } from './botLevel';
 import { debercRedactStateFor } from './redact';
 import type { DebercAction, DebercMatchSize, DebercState } from './types';
 
@@ -43,7 +43,7 @@ export const debercGameDefinition: GameDefinition<DebercState, DebercAction> = {
   reducer: debercReducer,
   getActingPlayerId: getActingDebercPlayerId,
   buildStartAction: buildDebercStartAction,
-  botAction: debercBotAction,
+  botAction: (state, level = 'normal') => debercBotActionAt(state, level),
   redactStateFor: debercRedactStateFor,
   isFinished: isDebercFinished,
   recordsStats: true, // DEBERC-STATS-1: outcome-only stats (win/jackpot) per game_type='deberc'

@@ -14,6 +14,7 @@
 import type { ReducerContext } from '../core/gameEngine';
 import type { RoomSnapshot } from '../net/messages';
 import type { GameType, GameCatalogEntry } from './catalog';
+import type { BotLevel } from './botSearch';
 
 /**
  * Placeholder for future per-game UI registration (screens/routes). Empty today:
@@ -45,8 +46,9 @@ export interface GameDefinition<TState = unknown, TAction = unknown> {
   getActingPlayerId: (state: TState) => string | null;
   /** Build the start action from a room snapshot (online start seam). */
   buildStartAction: (room: RoomSnapshot) => TAction;
-  /** The AI move for the current actor, or null on screens AI does not drive. */
-  botAction: (state: TState) => TAction | null;
+  /** The AI move for the current actor, or null on screens AI does not drive. `level`
+   *  (Stage 46.0) defaults to 'normal' = the game's original heuristic. */
+  botAction: (state: TState, level?: BotLevel) => TAction | null;
   /**
    * The state a viewer at `viewerSeat` is allowed to see — own hand only, every
    * opponent hand (and the face-down draw pile) replaced with hidden cards. Pure;

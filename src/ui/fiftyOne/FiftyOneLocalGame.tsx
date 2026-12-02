@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fiftyOneReducer } from '../../games/fiftyOne/engine';
-import { fiftyOneBotAction } from '../../games/fiftyOne/ai';
+import { fiftyOneBotActionAt } from '../../games/fiftyOne/botLevel';
+import { loadBotLevel } from '../../games/botLevelPref';
 import { getActingFiftyOneSeat } from '../../games/fiftyOne/rules';
 import type { PlayerType } from '../../models/types';
 import type { FiftyOneAction, FiftyOneState } from '../../games/fiftyOne/types';
@@ -21,6 +22,8 @@ const HUMAN_SEAT = 0;
  * online state — the local mode of the released 51 game (Stage 30.3; released 30.7).
  */
 export default function FiftyOneLocalGame({ onExit }: { onExit: () => void }) {
+  // Bot difficulty (Stage 46.0), read once from the device preference chosen in the menu.
+  const [botLevel] = useState(loadBotLevel);
   const [state, setState] = useState<FiftyOneState | null>(null);
   const apply = useCallback((action: FiftyOneAction) => setState((s) => fiftyOneReducer(s, action)), []);
 
@@ -32,7 +35,7 @@ export default function FiftyOneLocalGame({ onExit }: { onExit: () => void }) {
     if (!state || state.phase !== 'playing') return;
     const seat = getActingFiftyOneSeat(state);
     if (seat == null || state.players[seat].type !== 'ai') return;
-    const action = fiftyOneBotAction(state, seat);
+    const action = fiftyOneBotActionAt(state, seat, botLevel);
     botTimer.current = setTimeout(() => apply(action), BOT_DELAY_MS);
     return () => { if (botTimer.current) clearTimeout(botTimer.current); };
   }, [state, apply]);
