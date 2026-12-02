@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
-// Stage 45 — profile levels on a REAL PostgreSQL (migrated through 0017).
+// Stage 45 — profile levels on a REAL PostgreSQL (migrated through 0018).
 // SKIPPED unless TEST_DATABASE_URL is set (see onlineMatches.integration.test.ts).
 // ---------------------------------------------------------------------------
+import { NO_LOOKS } from '../progress/levels';
 import { describe, it, expect } from 'vitest';
 import { buildOnlineMatchMeta } from './onlineMatch';
 import type { GameType } from '../games/catalog';
@@ -82,8 +83,11 @@ describe.skipIf(!TEST_DATABASE_URL)('levels repository (real PostgreSQL)', () =>
   it('stores only the looks the level has opened', async () => {
     const { levels, account } = await setup();
     const A = await account('LV-F');
-    expect(await levels.saveLooks(A, { frame: 'joker', color: 'gold', badge: '♠️' })).toEqual({ frame: null, color: null, badge: '♠️' });
-    expect(await levels.getPublicLevel(A)).toEqual({ level: 1, frame: null, color: null, badge: '♠️' });
+    expect(await levels.saveLooks(A, { frame: 'joker', color: 'gold', badge: '♠️', title: 'rookie', winTune: 'jazz' }))
+      .toEqual({ ...NO_LOOKS, badge: '♠️', title: 'rookie' });
+    // Stage 46.1: the newer slots round-trip through user_looks.more.
+    expect((await levels.getMyLevel(A)).looks.title).toBe('rookie');
+    expect(await levels.getPublicLevel(A)).toEqual({ level: 1, frame: null, color: null, badge: '♠️', title: 'rookie', avatar: null });
     await levels.saveLooks(A, { badge: null });
     expect((await levels.getMyLevel(A)).looks.badge).toBeNull();
   });

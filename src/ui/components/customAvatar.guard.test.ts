@@ -101,7 +101,7 @@ describe('MyAvatar is for the local user only', () => {
     expect(my).toContain('{emoji}');
   });
   it('is used on the AccountBar (a "me" surface), not on opponent seats', () => {
-    expect(read('src/ui/menu/AccountBar.tsx')).toContain('<MyAvatar emoji={avatar}');
+    expect(read('src/ui/menu/AccountBar.tsx')).toContain('<MyAvatar emoji={level?.avatar ?? avatar}'); // Stage 46.1: worn level avatar
     // Opponent/seat renderers must NOT import MyAvatar.
     for (const f of ['src/ui/durak/DurakGameScreen.tsx', 'src/ui/online/Lobby.tsx']) {
       expect(read(f), f).not.toContain('MyAvatar');

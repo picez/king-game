@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { SeatLooksProvider } from '../components/seatLooks';
 import { GameContext } from '../../hooks/useGame';
 import { useNetworkGame } from '../../hooks/useNetworkGame';
 import type { OnlineIntent, ClientTimer } from '../../hooks/useNetworkGame';
@@ -257,11 +258,17 @@ export default function OnlineGame({ url, intent, onExit, signedIn = false, onJo
    * The region is always in the DOM so `RoomSocial`'s portal has a home from the first
    * paint, and it is EMPTY when nothing is open — an empty region has no size.
    */
+  // (Stage 46.1) Each seat's server-checked public level card → worn looks at the table.
+  const seatLooks = new Map((net.room?.members ?? [])
+    .filter((m) => m.role === 'player' && m.seatIndex != null && m.level)
+    .map((m) => [m.seatIndex as number, m.level!]));
   const roomLayout = (screen: ReactNode) => (
-    <div className={roomLayoutClass(net.room?.gameType)}>
-      <div className="game-stage">{screen}</div>
-      <div className="social-region" id={SOCIAL_REGION_ID} />
-    </div>
+    <SeatLooksProvider looks={seatLooks}>
+      <div className={roomLayoutClass(net.room?.gameType)}>
+        <div className="game-stage">{screen}</div>
+        <div className="social-region" id={SOCIAL_REGION_ID} />
+      </div>
+    </SeatLooksProvider>
   );
 
   if (net.status === 'connecting') {

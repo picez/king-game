@@ -63,7 +63,7 @@ describe('the finished screens render the celebration (Stage 42.1: via MatchResu
   it('MatchResult mounts <WinnerCelebration>, team results as a team win', () => {
     const src = read('src/ui/components/MatchResult.tsx');
     expect(src).toMatch(/import WinnerCelebration from '\.\/WinnerCelebration'/);
-    expect(src).toContain('<WinnerCelebration kind={celebrate} />');
+    expect(src).toContain('<WinnerCelebration kind={celebrate}'); // Stage 46.1: + resultKey (tune once per result)
     expect(src).toContain("outcome === 'win' ? (teams ? 'teamWin' : 'win')");
   });
 

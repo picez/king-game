@@ -34,7 +34,7 @@ export default function AccountBar({ account, name, avatar, level = null }: Prop
     <div className="account-bar-wrap">
       <div className="account-bar">
         <div className="account-bar__id">
-          <LookFrame look={level}><MyAvatar emoji={avatar} imageUrl={account.avatarImageUrl} className="account-bar__avatar" /></LookFrame>
+          <LookFrame look={level}><MyAvatar emoji={level?.avatar ?? avatar} imageUrl={account.avatarImageUrl} className="account-bar__avatar" /></LookFrame>
           <span className="account-bar__meta">
             <span className="account-bar__name"><LookName look={level}>{display}</LookName></span>
             <span className="account-bar__sub">

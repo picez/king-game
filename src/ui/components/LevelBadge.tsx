@@ -28,6 +28,13 @@ export function LookName({ look, children }: { look?: PublicLevel | null; childr
       <span className={look.color ? `look-name look-name--${look.color}` : 'look-name'}>{children}</span>
       {look.badge && <span className="look-badge" aria-hidden="true">{look.badge}</span>}
       <LevelBadge level={look.level} />
+      {look.title && <LookTitle id={look.title} />}
     </>
   );
+}
+
+/** The worn title (Stage 46.1) — a small chip after the level, in the lobby, lists and profile. */
+export function LookTitle({ id }: { id: string }) {
+  const { t } = useI18n();
+  return <span className="look-title-chip">{t(`level.title.${id}`)}</span>;
 }

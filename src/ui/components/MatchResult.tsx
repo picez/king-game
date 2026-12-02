@@ -54,7 +54,8 @@ export default function MatchResult({ game, outcome, title, subtitle, seats = []
   return (
     <div className={`screen result-screen result-screen--${outcome}`}>
       <section className="result" aria-labelledby="result-title">
-        <WinnerCelebration kind={celebrate} />
+        <WinnerCelebration kind={celebrate}
+          resultKey={`${game}|${title}|${JSON.stringify(teams ?? seats.map((x) => [x.key, x.place, x.value]))}`} />
         <div className="result__game"><GameIcon game={game} size="sm" /><span>{t(GAME_CATALOG[game].titleKey)}</span></div>
         <div className="result__medallion" aria-hidden="true">{MEDALLION[outcome]}</div>
         <h1 id="result-title" className="result__title">{title}</h1>

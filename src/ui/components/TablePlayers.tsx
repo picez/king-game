@@ -1,4 +1,5 @@
 import { useGame } from '../../hooks/useGame';
+import { SeatName, SeatLookAvatar } from './seatLooks';
 import CardView from './CardView';
 import SeatAvatar from './SeatAvatar';
 
@@ -71,8 +72,8 @@ export default function TablePlayers({ viewerId }: Props) {
           >
             <div className="tseat__name">
               {isDealer && <span title="Dealer">👑</span>}
-              <SeatAvatar emoji={p.avatar} imageUrl={seatAvatarImages?.[p.seatIndex]} />
-              {p.name}
+              <SeatLookAvatar seat={p.seatIndex} emoji={p.avatar} imageUrl={seatAvatarImages?.[p.seatIndex]} />
+              <SeatName seat={p.seatIndex}>{p.name}</SeatName>
               {p.type === 'ai' && <span className="ai-badge" title="AI">🤖</span>}
               {isOffline && <span className="tseat__offline" title="Offline">📴</span>}
               {isActive && <span className="tseat__turn"> ▶</span>}

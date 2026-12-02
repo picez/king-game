@@ -18,7 +18,7 @@
 
 import type { Sql } from 'postgres';
 import { getDb } from './client';
-import { ACHIEVEMENT_XP, allowedLooks, foldXp, levelOf, levelProgress, type Looks, type MyLevel, type PublicLevel, type XpEvent } from '../../src/progress/levels';
+import { ACHIEVEMENT_XP, allowedLooks, foldXp, levelOf, levelProgress, MORE_SLOTS, publicLooks, type Looks, type MyLevel, type PublicLevel, type XpEvent } from '../../src/progress/levels';
 import { evaluateAchievements, type AllStats } from '../../src/stats/achievements';
 
 async function sql(): Promise<Sql> {
@@ -95,7 +95,14 @@ async function storedLooks(userId: string): Promise<unknown> {
   const s = await sql();
   const [has] = await s`SELECT to_regclass('public.user_looks') IS NOT NULL AS ok`;
   if (!has?.ok) return null;
-  return (await s`SELECT frame, color, badge FROM user_looks WHERE user_id = ${userId}`)[0] ?? null;
+  const [hasMore] = await s`SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'user_looks' AND column_name = 'more') AS ok`;
+  const row = hasMore?.ok
+    ? (await s`SELECT frame, color, badge, more FROM user_looks WHERE user_id = ${userId}`)[0]
+    : (await s`SELECT frame, color, badge FROM user_looks WHERE user_id = ${userId}`)[0];
+  if (!row) return null;
+  // Stage 46.1: the newer slots live in `more` (migration 0018); the columns win on a clash.
+  const more = row.more && typeof row.more === 'object' ? row.more as Record<string, unknown> : {};
+  return { ...more, frame: row.frame, color: row.color, badge: row.badge };
 }
 
 const RECENT = 15;
@@ -112,7 +119,7 @@ export async function getMyLevel(userId: string, now = Date.now()): Promise<MyLe
 
 export async function getPublicLevel(userId: string): Promise<PublicLevel> {
   const { level, looks } = await getMyLevel(userId);
-  return { level, ...looks };
+  return { level, ...publicLooks(looks) };
 }
 
 /** Wears what the account's level has opened (anything else is dropped). */
@@ -120,8 +127,9 @@ export async function saveLooks(userId: string, raw: unknown): Promise<Looks> {
   const [events, fromAchievements] = await Promise.all([loadXpEvents(userId), achievementXp(userId)]);
   const l = allowedLooks(raw, levelOf(foldXp(events, Date.now()).earned + fromAchievements));
   const s = await sql();
+  const more = Object.fromEntries(MORE_SLOTS.map((k) => [k, l[k]]));
   await s`
-    INSERT INTO user_looks (user_id, frame, color, badge) VALUES (${userId}, ${l.frame}, ${l.color}, ${l.badge})
-    ON CONFLICT (user_id) DO UPDATE SET frame = EXCLUDED.frame, color = EXCLUDED.color, badge = EXCLUDED.badge, updated_at = now()`;
+    INSERT INTO user_looks (user_id, frame, color, badge, more) VALUES (${userId}, ${l.frame}, ${l.color}, ${l.badge}, ${JSON.stringify(more)}::jsonb)
+    ON CONFLICT (user_id) DO UPDATE SET frame = EXCLUDED.frame, color = EXCLUDED.color, badge = EXCLUDED.badge, more = EXCLUDED.more, updated_at = now()`;
   return l;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { SeatName } from '../components/seatLooks';
 import { useI18n } from '../../i18n';
 import CardView, { SUIT_SYMBOL } from '../components/CardView';
 import type { Card, Suit } from '../../models/types';
@@ -295,7 +296,7 @@ export default function DebercGameScreen({ state, humanId, apply, onExit, notice
           return (
             <div key={p.id} className={`durak-seat durak-seat--${pos} ${isOffline ? 'durak-seat--offline' : ''} ${isActing ? 'durak-seat--acting' : ''}`}>
               <span className="durak-seat__name">
-                {isOffline && <span className="durak-seat__off" aria-label={t('common.offline')}>📴 </span>}{p.name}
+                {isOffline && <span className="durak-seat__off" aria-label={t('common.offline')}>📴 </span>}<SeatName seat={p.seatIndex}>{p.name}</SeatName>
               </span>
               <span className="durak-seat__count">🂠 {p.hand.length} · 🃏 {tricksOf(p.seatIndex)}</span>
               <span className="durak-seat__roles">

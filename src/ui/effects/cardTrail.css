@@ -1,0 +1,204 @@
+/* ---------------------------------------------------------------------------
+   Card trails (Stage 46.1) — the viewer's own card-play flourish.
+   Transform + opacity only; every element is removed by CardTrail.tsx after
+   ~0.9s. data-motion-effective: reduced → .ct-soft glow only (JS picks it),
+   off → nothing is rendered (and the CSS below hides it as a safety net).
+   --------------------------------------------------------------------------- */
+.card-trail-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+
+.ct-burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  transform: scale(var(--scale, 1));
+}
+.ct-burst > i,
+.ct-burst > svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation-fill-mode: both;
+  animation-delay: var(--delay, 0ms);
+}
+
+/* ---- sparkle: gold flash, a ring and star glints flung outwards ------------ */
+.ct-flash {
+  width: 64px; height: 64px; margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffbe8 0%, rgba(255, 216, 102, 0.85) 28%, rgba(255, 190, 60, 0) 68%);
+  animation: ct-flash 420ms ease-out;
+}
+.ct-ring {
+  width: 60px; height: 60px; margin: -30px 0 0 -30px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 226, 140, 0.9);
+  animation: ct-ring 560ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.ct-glint {
+  width: 16px; height: 16px; margin: -8px 0 0 -8px;
+  background: radial-gradient(circle, #fff 0 18%, #ffe27a 30%, #f5b83a 70%);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  animation: ct-glint 640ms cubic-bezier(0.15, 0.75, 0.35, 1);
+}
+@keyframes ct-flash {
+  0% { opacity: 0; transform: scale(0.3); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+@keyframes ct-ring {
+  0% { opacity: 0.95; transform: scale(0.2); }
+  100% { opacity: 0; transform: scale(2); }
+}
+@keyframes ct-glint {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(0); }
+  20% { opacity: 1; transform: translate(calc(var(--dx) * 0.45), calc(var(--dy) * 0.45)) rotate(calc(var(--rot) * 0.4)) scale(var(--s)); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.1); }
+}
+
+/* ---- flame: rising, swaying flame tongues + embers ------------------------- */
+.ct-heat {
+  width: 80px; height: 80px; margin: -40px 0 0 -40px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 190, 80, 0.75) 0%, rgba(255, 110, 30, 0.35) 40%, rgba(220, 50, 10, 0) 70%);
+  animation: ct-flash 620ms ease-out;
+}
+.ct-wisp {
+  width: 26px; height: 44px; margin: -34px 0 0 -13px;
+  /* A soft tongue: bright core low, fading to nothing at the tip and edges. */
+  background:
+    radial-gradient(ellipse 34% 30% at 50% 74%, #fffbe0 0%, rgba(255, 228, 120, 0.9) 60%, rgba(255, 200, 80, 0) 100%),
+    radial-gradient(ellipse 50% 62% at 50% 66%, rgba(255, 150, 40, 0.95) 0%, rgba(240, 80, 20, 0.7) 52%, rgba(200, 30, 0, 0) 100%);
+  border-radius: 50% 50% 46% 46% / 70% 70% 30% 30%;
+  transform-origin: 50% 85%;
+  animation: ct-wisp var(--dur, 680ms) cubic-bezier(0.3, 0.6, 0.4, 1);
+}
+.ct-ember {
+  width: 4px; height: 4px; margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: #ffd27a;
+  animation: ct-ember 620ms ease-out;
+}
+@keyframes ct-wisp {
+  0% { opacity: 0; transform: translate(var(--x0), 6px) scale(calc(var(--s) * 0.4), calc(var(--s) * 0.3)); }
+  18% { opacity: 1; transform: translate(var(--x0), -4px) scale(var(--s), calc(var(--s) * 1.15)); }
+  55% { opacity: 0.85; transform: translate(calc(var(--x0) + var(--dx) * 0.6 + 4px), calc(var(--dy) * 0.55)) scale(calc(var(--s) * 0.8), var(--s)) rotate(8deg); }
+  100% { opacity: 0; transform: translate(calc(var(--x0) + var(--dx)), var(--dy)) scale(calc(var(--s) * 0.25), calc(var(--s) * 0.5)) rotate(-10deg); }
+}
+@keyframes ct-ember {
+  0% { opacity: 0; transform: translate(var(--x0), 0) scale(1); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--x0) + var(--dx)), var(--dy)) scale(0.4); }
+}
+
+/* ---- stardust: a comet rising from the card, leaving twinkling dust -------- */
+.ct-comet {
+  width: 34px; height: 34px; margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 20%, #d9c8ff 34%, rgba(150, 120, 255, 0.55) 52%, rgba(110, 90, 255, 0) 72%);
+  animation: ct-comet 560ms cubic-bezier(0.25, 0.6, 0.35, 1);
+}
+.ct-mote {
+  width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px;
+  background: radial-gradient(circle, #fff 0 22%, var(--mote, #c9b6ff) 45%, rgba(160, 140, 255, 0) 72%);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: ct-mote 600ms ease-out;
+}
+.ct-mote--h1 { --mote: #8fe3ff; }
+.ct-mote--h2 { --mote: #ffd9f2; }
+@keyframes ct-comet {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+  12% { opacity: 1; transform: translate(4px, -14px) scale(1.1); }
+  50% { opacity: 1; transform: translate(22px, -65px) scale(1); }
+  100% { opacity: 0; transform: translate(0, -130px) scale(0.5); }
+}
+@keyframes ct-mote {
+  0% { opacity: 0; transform: translate(var(--x0), var(--y0)) scale(0); }
+  25% { opacity: 1; transform: translate(var(--x0), var(--y0)) scale(var(--s)) rotate(20deg); }
+  100% { opacity: 0; transform: translate(calc(var(--x0) + var(--dx)), calc(var(--y0) + var(--dy))) scale(0.2) rotate(90deg); }
+}
+
+/* ---- lightning: forked bolts crackling out of the card + sparks ------------ */
+.ct-zap-flash {
+  width: 90px; height: 90px; margin: -45px 0 0 -45px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(240, 250, 255, 0.95) 0%, rgba(140, 200, 255, 0.55) 26%, rgba(80, 140, 255, 0) 66%);
+  animation: ct-zap-flash 480ms steps(1, end), ct-zap-fade 520ms ease-out;
+}
+.ct-bolt {
+  margin: -60px 0 0 -14px;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  transform: rotate(var(--rot));
+  animation: ct-bolt 460ms linear;
+}
+.ct-bolt polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ct-bolt__glow { stroke: rgba(120, 180, 255, 0.55); stroke-width: 6; }
+.ct-bolt__core { stroke: #f4fbff; stroke-width: 2; }
+.ct-spark {
+  width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+  background: #dff1ff;
+  animation: ct-spark 380ms ease-out;
+}
+@keyframes ct-zap-flash {
+  0% { opacity: 1; } 12% { opacity: 0.35; } 22% { opacity: 1; } 40% { opacity: 0.6; } 100% { opacity: 0; }
+}
+@keyframes ct-zap-fade { from { transform: scale(0.6); } to { transform: scale(1.3); } }
+@keyframes ct-bolt {
+  0% { opacity: 0; transform: rotate(var(--rot)) scale(0.4, 0.3); }
+  8% { opacity: 1; transform: rotate(var(--rot)) scale(1, 1); }
+  22% { opacity: 0.25; }
+  32% { opacity: 1; transform: rotate(var(--rot)) scale(1.05, 1.1); }
+  55% { opacity: 0.9; }
+  100% { opacity: 0; transform: rotate(var(--rot)) scale(1.1, 1.2); }
+}
+@keyframes ct-spark {
+  0% { opacity: 1; transform: translate(0, 0); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+}
+
+/* ---- reduced motion: one soft glow, no travel ------------------------------ */
+.ct-soft {
+  width: 70px; height: 70px; margin: -35px 0 0 -35px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ct-tint) 0%, transparent 68%);
+  animation: ct-soft 420ms ease-out;
+}
+.ct-burst--sparkle { --ct-tint: rgba(255, 216, 102, 0.6); }
+.ct-burst--flame { --ct-tint: rgba(255, 130, 40, 0.55); }
+.ct-burst--stardust { --ct-tint: rgba(180, 160, 255, 0.55); }
+.ct-burst--lightning { --ct-tint: rgba(150, 200, 255, 0.6); }
+@keyframes ct-soft { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+
+[data-motion-effective='off'] .ct-burst { display: none; }
+
+/* ---- picker preview ---------------------------------------------------------- */
+.ct-preview {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  cursor: pointer;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 60%, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.18));
+  overflow: hidden; /* stays inside its picker cell */
+}
+.ct-preview__card {
+  width: 38%;
+  height: 54%;
+  border-radius: 3px;
+  background: linear-gradient(160deg, #fdfbf4, #e9e2cf);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.ct-preview .ct-burst { z-index: 1; }

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
+import { AVATARS } from '../core/avatars';
 import {
   XP, LEVEL_REWARDS, REWARDS_TOP, allowedLooks, foldXp, levelOf, levelProgress, levelRank, parseMyLevel,
-  parsePublicLevel, rewardsBetween, xpForLevel, type XpEvent,
+  parsePublicLevel, rewardsBetween, NO_LOOKS, xpForLevel, type XpEvent,
 } from './levels';
 
 const T0 = Date.UTC(2026, 11, 1, 10);
@@ -75,15 +76,20 @@ describe('rewards', () => {
     expect(Math.max(...LEVEL_REWARDS.map((r) => r.level))).toBe(REWARDS_TOP);
   });
   it('a look above the level, an unknown one or garbage is dropped', () => {
-    expect(allowedLooks({ frame: 'gold', color: 'sky', badge: '♠️' }, 2)).toEqual({ frame: null, color: 'sky', badge: '♠️' });
-    expect(allowedLooks({ frame: '"><script>', color: 5, badge: 'x' }, 99)).toEqual({ frame: null, color: null, badge: null });
-    expect(allowedLooks(null, 5)).toEqual({ frame: null, color: null, badge: null });
+    expect(allowedLooks({ frame: 'gold', color: 'sky', badge: '♠️' }, 2)).toEqual({ ...NO_LOOKS, color: 'sky', badge: '♠️' });
+    expect(allowedLooks({ frame: '"><script>', color: 5, badge: 'x', title: 'king', cardBack: 1 }, 99)).toEqual({ ...NO_LOOKS, title: 'king' });
+    expect(allowedLooks(null, 5)).toEqual(NO_LOOKS);
+    expect(allowedLooks({ title: 'king', felt: 'onyx', winTune: 'fanfare' }, 30)).toEqual({ ...NO_LOOKS, felt: 'onyx', winTune: 'fanfare' });
+  });
+  it('the level-only avatars are never in the free avatar list', () => {
+    for (const r of LEVEL_REWARDS.filter((x) => x.slot === 'avatar')) expect(AVATARS).not.toContain(r.id);
   });
 });
 
 describe('wire parsing', () => {
   it('a public level card is strict', () => {
-    expect(parsePublicLevel({ level: 3, frame: 'bronze', color: 'gold', userId: 'x' })).toEqual({ level: 3, frame: 'bronze', color: null, badge: null });
+    expect(parsePublicLevel({ level: 3, frame: 'bronze', color: 'gold', userId: 'x', avatar: '🐨', cardBack: 'starry' }))
+      .toEqual({ level: 3, frame: 'bronze', color: null, badge: null, title: null, avatar: '🐨' });
     for (const bad of [null, {}, { level: 0 }, { level: 1.5 }, { level: '7' }, { level: 1e9 }]) expect(parsePublicLevel(bad)).toBeNull();
   });
   it('my level recomputes the progress and drops broken rows', () => {

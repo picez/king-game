@@ -144,8 +144,17 @@ export function levelRank(level: number): string {
 
 // ── rewards (cosmetic only) ─────────────────────────────────────────────────
 
-export const LOOK_SLOTS = ['frame', 'color', 'badge'] as const;
+/**
+ * Stage 45 opened three slots (frame, colour, badge); Stage 46.1 adds seven. PUBLIC slots
+ * travel with the player's level card (lobby, table seats, leaderboards) and are checked
+ * by the server; PERSONAL ones only change what the player sees on their own device.
+ */
+export const LOOK_SLOTS = ['frame', 'color', 'badge', 'title', 'avatar', 'cardBack', 'felt', 'winEffect', 'winTune', 'trail'] as const;
 export type LookSlot = typeof LOOK_SLOTS[number];
+export const PUBLIC_SLOTS = ['frame', 'color', 'badge', 'title', 'avatar'] as const satisfies readonly LookSlot[];
+export type PublicSlot = typeof PUBLIC_SLOTS[number];
+/** Stored in `user_looks.more` (migration 0018); the first three have their own columns. */
+export const MORE_SLOTS = ['title', 'avatar', 'cardBack', 'felt', 'winEffect', 'winTune', 'trail'] as const satisfies readonly LookSlot[];
 
 export interface LevelReward { level: number; slot: LookSlot; id: string }
 
@@ -162,17 +171,27 @@ export const LEVEL_REWARDS: readonly LevelReward[] = [
   ]),
   ...at('color', [[2, 'sky'], [5, 'mint'], [9, 'sun'], [13, 'coral'], [18, 'violet'], [24, 'gold'], [29, 'ice'], [36, 'rainbow']]),
   ...at('frame', [[3, 'bronze'], [8, 'silver'], [14, 'gold'], [20, 'emerald'], [26, 'ruby'], [33, 'royal'], [40, 'joker']]),
+  // Stage 46.1 — titles under the name (public).
+  ...at('title', [[1, 'rookie'], [5, 'player'], [10, 'regular'], [15, 'expert'], [20, 'master'], [25, 'ace'], [30, 'grandmaster'], [35, 'legend'], [40, 'king']]),
+  // Avatars only a level opens (never in the free list core/avatars.ts). Public.
+  ...at('avatar', [[3, '🐨'], [6, '🦩'], [9, '🦚'], [12, '🦈'], [16, '🧙'], [21, '🧛'], [27, '🤴'], [32, '🐉'], [38, '👽']]),
+  // Personal looks (own device only).
+  ...at('cardBack', [[4, 'starry'], [11, 'damask'], [17, 'gilded'], [23, 'peacock'], [31, 'neon'], [39, 'royal']]),
+  ...at('felt', [[6, 'burgundy'], [12, 'ocean'], [19, 'emerald'], [26, 'onyx'], [34, 'royal']]),
+  ...at('winEffect', [[5, 'confetti'], [13, 'fireworks'], [22, 'goldRain'], [30, 'cardStorm'], [37, 'aurora']]),
+  ...at('winTune', [[7, 'fanfare'], [15, 'jazz'], [24, 'oriental'], [33, 'orchestra']]),
+  ...at('trail', [[9, 'sparkle'], [18, 'flame'], [28, 'stardust'], [36, 'lightning']]),
 ].sort((a, b) => a.level - b.level);
 
-export interface Looks { frame: string | null; color: string | null; badge: string | null }
-export const NO_LOOKS: Looks = { frame: null, color: null, badge: null };
+export type Looks = Record<LookSlot, string | null>;
+export const NO_LOOKS: Looks = Object.fromEntries(LOOK_SLOTS.map((k) => [k, null])) as Looks;
 
 /** Keeps only known looks this level has opened; anything else becomes null. */
 export function allowedLooks(raw: unknown, level: number): Looks {
   const o = (raw && typeof raw === 'object') ? raw as Record<string, unknown> : {};
   const pick = (slot: LookSlot): string | null =>
     LEVEL_REWARDS.find((r) => r.slot === slot && r.id === o[slot] && r.level <= level)?.id ?? null;
-  return { frame: pick('frame'), color: pick('color'), badge: pick('badge') };
+  return Object.fromEntries(LOOK_SLOTS.map((k) => [k, pick(k)])) as Looks;
 }
 
 export function rewardsBetween(from: number, to: number): LevelReward[] {
@@ -181,19 +200,23 @@ export function rewardsBetween(from: number, to: number): LevelReward[] {
 
 // ── what other players see ──────────────────────────────────────────────────
 
-export interface PublicLevel extends Looks { level: number }
+export type PublicLooks = Record<PublicSlot, string | null>;
+export interface PublicLevel extends PublicLooks { level: number }
+
+export function publicLooks(l: Looks): PublicLooks {
+  return Object.fromEntries(PUBLIC_SLOTS.map((k) => [k, l[k]])) as PublicLooks;
+}
 
 /** Strict read of a level card from the wire / a stored room; null when unusable. */
 export function parsePublicLevel(raw: unknown): PublicLevel | null {
   if (!raw || typeof raw !== 'object') return null;
   const n = (raw as Record<string, unknown>).level;
   if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > 9999) return null;
-  return { level: n, ...allowedLooks(raw, n) };
+  return { level: n, ...publicLooks(allowedLooks(raw, n)) };
 }
 
 export function samePublicLevel(a: PublicLevel | null | undefined, b: PublicLevel | null | undefined): boolean {
-  return (a?.level === b?.level) && (a?.frame ?? null) === (b?.frame ?? null)
-    && (a?.color ?? null) === (b?.color ?? null) && (a?.badge ?? null) === (b?.badge ?? null);
+  return (a?.level === b?.level) && PUBLIC_SLOTS.every((k) => (a?.[k] ?? null) === (b?.[k] ?? null));
 }
 
 // ── GET /api/me/level ───────────────────────────────────────────────────────

@@ -9,6 +9,7 @@ import { closeFeedbackSheet, feedbackSheet, subscribeFeedbackSheet } from './ui/
 import { loadCustomServer, resolveServerUrl } from './net/connection';
 import { prefetchGameScreens, screenLoaders } from './gameScreens';
 import ScreenLoadBoundary from './ui/components/ScreenLoadBoundary';
+import CardTrailLayer from './ui/effects/CardTrail';
 
 // Stage 44.2: each game screen is its own chunk (the menu no longer downloads all
 // seven tables up front). `prefetchGameScreens` warms them after the menu is idle,
@@ -103,6 +104,7 @@ export default function App() {
       )}
       {/* Install card is suppressed in a game; the thin update/offline strips stay. */}
       <PwaBanners pwa={pwa} inGame={mode.kind !== 'menu'} />
+      {mode.kind !== 'menu' && <CardTrailLayer />}
     </>
   );
 }

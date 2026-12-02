@@ -1,5 +1,8 @@
 // Profile → Level (Stage 45): progress, the looks to wear, the road of rewards.
 
+import { WinEffectPreview, WinTunePreviewButton } from './WinLookPreview';
+import { TrailPreview } from '../effects/CardTrail';
+import { CardBackSwatch, FeltSwatch } from './LookPreview';
 import { useState } from 'react';
 import { useI18n } from '../../i18n';
 import { fmt } from '../../progress/fmt';
@@ -14,7 +17,22 @@ import MyAvatar from './MyAvatar';
 type T = ReturnType<typeof useI18n>['t'];
 
 export function rewardText(r: Pick<LevelReward, 'slot' | 'id'>, t: T): string {
-  return r.slot === 'badge' ? r.id : t(`level.${r.slot}.${r.id}`);
+  return r.slot === 'badge' || r.slot === 'avatar' ? r.id : t(`level.${r.slot}.${r.id}`);
+}
+
+/** What a reward chip shows (Stage 46.1: swatches / previews for the newer slots). */
+function LookChipVisual({ slot, id, text }: { slot: LookSlot; id: string; text: string }) {
+  switch (slot) {
+    case 'color': return <span className={`look-name look-name--${id}`} aria-hidden="true">{text}</span>;
+    case 'frame': return <><span className={`look-dot look-frame--${id}`} aria-hidden="true" /><span aria-hidden="true">{text}</span></>;
+    case 'badge': case 'avatar': return <span className="look-badge" aria-hidden="true">{text}</span>;
+    case 'cardBack': return <><CardBackSwatch id={id} size={26} /><span aria-hidden="true">{text}</span></>;
+    case 'felt': return <><FeltSwatch id={id} size={30} /><span aria-hidden="true">{text}</span></>;
+    case 'winEffect': return <><WinEffectPreview id={id} size={30} /><span aria-hidden="true">{text}</span></>;
+    case 'winTune': return <><WinTunePreviewButton id={id} /><span aria-hidden="true">{text}</span></>;
+    case 'trail': return <><TrailPreview id={id} size={30} /><span aria-hidden="true">{text}</span></>;
+    default: return <span aria-hidden="true">{text}</span>;
+  }
 }
 
 export function XpBar({ level }: { level: MyLevel }) {
@@ -70,7 +88,7 @@ export default function LevelPanel({ base, result, name, avatar, imageUrl, onLoo
   return (
     <div className="level-panel">
       <div className="level-hero">
-        <LookFrame look={look}><MyAvatar emoji={avatar} imageUrl={imageUrl} className="level-hero__avatar" /></LookFrame>
+        <LookFrame look={look}><MyAvatar emoji={lv.looks.avatar ?? avatar} imageUrl={imageUrl} className="level-hero__avatar" /></LookFrame>
         <div className="level-hero__meta">
           <span className="level-hero__name"><LookName look={look}>{name}</LookName></span>
           <span className="field__hint">{fmt(t('level.total'), { n: lv.xp })}</span>
@@ -94,9 +112,7 @@ export default function LevelPanel({ base, result, name, avatar, imageUrl, onLoo
               return (
                 <button key={r.id} type="button" className="look-chip" disabled={!open} aria-pressed={lv.looks[slot] === r.id}
                   aria-label={open ? text : `${text}, ${fmt(t('level.from'), { n: r.level })}`} onClick={() => void wear(slot, r.id)}>
-                  <span className={slot === 'color' ? `look-name look-name--${r.id}` : slot === 'frame' ? `look-dot look-frame--${r.id}` : 'look-badge'} aria-hidden="true">
-                    {slot === 'frame' ? '' : text}</span>
-                  {slot === 'frame' && <span aria-hidden="true">{text}</span>}
+                  <LookChipVisual slot={slot} id={r.id} text={text} />
                   {!open && <span className="look-chip__lock" aria-hidden="true">🔒 {r.level}</span>}
                 </button>
               );

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { SeatName } from '../components/seatLooks';
 import { useI18n } from '../../i18n';
 import CardView, { SUIT_SYMBOL } from '../components/CardView';
 import type { Card, Suit } from '../../models/types';
@@ -244,7 +245,7 @@ export default function TarneebGameScreen({ state, humanSeat, apply, onExit, rev
               </span>
               <span className="tarneeb-seat__name">
                 {isOffline && <span className="tarneeb-seat__off" aria-label={t('common.offline')}>📴 </span>}
-                {p.seatIndex === humanSeat ? t('tarneeb.you') : p.name}
+                {p.seatIndex === humanSeat ? t('tarneeb.you') : <SeatName seat={p.seatIndex}>{p.name}</SeatName>}
               </span>
               <span className="tarneeb-seat__meta">
                 {p.seatIndex === humanSeat && !solo

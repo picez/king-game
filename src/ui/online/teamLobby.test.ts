@@ -44,7 +44,7 @@ describe('team seats: A = 0&2, B = 1&3, with empty + partner/you markers', () =>
 
 describe('avatars: seats reuse SeatAvatar (uploaded image + emoji fallback)', () => {
   it('team seats + flat list both use SeatAvatar with the same props', () => {
-    const uses = lb.match(/<SeatAvatar emoji=\{m\.avatar\} imageUrl=\{m\.avatarImageUrl\}/g) ?? [];
+    const uses = lb.match(/<SeatAvatar emoji=\{lookAvatar\(m\.avatar, m\.level\)\} imageUrl=\{m\.avatarImageUrl\}/g) ?? []; // Stage 46.1: worn level avatar
     expect(uses.length).toBeGreaterThanOrEqual(2); // team layout + flat list
   });
 });

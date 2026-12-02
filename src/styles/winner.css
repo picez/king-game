@@ -96,3 +96,61 @@
     transform: none;
   }
 }
+
+/* ===== Victory effects (Stage 46.1) =====
+   The worn level-reward effect (WinEffectCanvas) — one full-viewport canvas portalled
+   to <body>, painted by requestAnimationFrame for ~3.8s and then removed. Purely
+   decorative: never intercepts a tap. Reduced motion = a single still frame that only
+   fades (opacity); off = not rendered at all (WinnerCelebration decides). */
+.win-fx {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 40;
+  pointer-events: none;
+}
+.win-fx--still {
+  animation: wfx-still 3.2s ease-in-out both;
+}
+@keyframes wfx-still {
+  0%   { opacity: 0; }
+  20%  { opacity: 0.85; }
+  70%  { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+
+/* Profile picker thumbnails (WinLookPreview). */
+.win-preview {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--win-preview-size, 40px);
+  height: var(--win-preview-size, 40px);
+  padding: 0;
+  border: 1px solid rgb(var(--accent-rgb) / 0.35);
+  border-radius: 10px;
+  background: radial-gradient(120% 100% at 50% 0%, #1b2a52, #0b1226);
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.win-preview canvas { width: 100%; height: 100%; display: block; pointer-events: none; }
+.win-preview:focus-visible { outline: 2px solid var(--accent-light); outline-offset: 2px; }
+.win-tune-btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.45rem;
+  border: 1px solid rgb(var(--accent-rgb) / 0.4);
+  border-radius: 999px;
+  background: rgb(var(--accent-rgb) / 0.1);
+  color: var(--accent-light);
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.win-tune-btn[aria-pressed="true"] { background: rgb(var(--accent-rgb) / 0.28); }
+.win-tune-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.win-tune-btn:focus-visible { outline: 2px solid var(--accent-light); outline-offset: 2px; }

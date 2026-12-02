@@ -195,6 +195,15 @@
   --card-back: url('/cards/back/back-dark.png');
 }
 
+/* Stage 46.1: card backs a profile level opens (worn via myLooksStore, which wins over
+   the picked style in cardBackStore — so the attribute simply carries their id too). */
+:root[data-card-back="starry"] { --card-back: url('/cards/back/back-starry.png'); }
+:root[data-card-back="damask"] { --card-back: url('/cards/back/back-damask.png'); }
+:root[data-card-back="gilded"] { --card-back: url('/cards/back/back-gilded.png'); }
+:root[data-card-back="peacock"] { --card-back: url('/cards/back/back-peacock.png'); }
+:root[data-card-back="neon"] { --card-back: url('/cards/back/back-neon.png'); }
+:root[data-card-back="royal"] { --card-back: url('/cards/back/back-royal.png'); }
+
 /* Stage 12.9: where `image-set()` is supported, prefer the much smaller WebP for
    the big OPAQUE assets; the PNG urls set above stay as the universal fallback
    (both inside image-set AND for browsers that skip this @supports block). */
@@ -213,6 +222,24 @@
   }
   :root[data-card-back="dark"] {
     --card-back: image-set(url('/cards/back/back-dark.webp') type('image/webp'), url('/cards/back/back-dark.png') type('image/png'));
+  }
+  :root[data-card-back="starry"] {
+    --card-back: image-set(url('/cards/back/back-starry.webp') type('image/webp'), url('/cards/back/back-starry.png') type('image/png'));
+  }
+  :root[data-card-back="damask"] {
+    --card-back: image-set(url('/cards/back/back-damask.webp') type('image/webp'), url('/cards/back/back-damask.png') type('image/png'));
+  }
+  :root[data-card-back="gilded"] {
+    --card-back: image-set(url('/cards/back/back-gilded.webp') type('image/webp'), url('/cards/back/back-gilded.png') type('image/png'));
+  }
+  :root[data-card-back="peacock"] {
+    --card-back: image-set(url('/cards/back/back-peacock.webp') type('image/webp'), url('/cards/back/back-peacock.png') type('image/png'));
+  }
+  :root[data-card-back="neon"] {
+    --card-back: image-set(url('/cards/back/back-neon.webp') type('image/webp'), url('/cards/back/back-neon.png') type('image/png'));
+  }
+  :root[data-card-back="royal"] {
+    --card-back: image-set(url('/cards/back/back-royal.webp') type('image/webp'), url('/cards/back/back-royal.png') type('image/png'));
   }
 }
 

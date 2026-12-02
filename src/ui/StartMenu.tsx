@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { setMyLooks } from '../progress/myLooksStore';
 import BotLevelPicker from './components/BotLevelPicker';
 import { loadBotLevel, saveBotLevel } from '../games/botLevelPref';
 import type { BotLevel } from '../games/botSearch';
@@ -139,10 +140,19 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
   useEffect(() => {
     if (account.loading) return;
     let alive = true;
-    void fetchMyLevel(account.base).then((r) => { if (alive) { setMyLevel(r); if (r.state === 'ok') noteLevel(r.data.level); } });
+    void fetchMyLevel(account.base).then((r) => {
+      if (!alive) return;
+      setMyLevel(r);
+      if (r.state === 'ok') { noteLevel(r.data.level); setMyLooks(r.data.looks, r.data.level); }
+      else if (r.state === 'unauthenticated') setMyLooks(null, null); // Stage 46.1: signed out → no looks
+    });
     return () => { alive = false; };
   }, [account.base, account.loading, account.hasSession]);
-  const pushLooks = (looks: Looks) => setMyLevel((r) => (r?.state === 'ok' ? { state: 'ok', data: { ...r.data, looks } } : r));
+  const pushLooks = (looks: Looks) => setMyLevel((r) => {
+    if (r?.state !== 'ok') return r;
+    setMyLooks(looks, r.data.level); // Stage 46.1: personal looks follow the choice at once
+    return { state: 'ok', data: { ...r.data, looks } };
+  });
   // Admin messages / replies waiting in the inbox (Stage 44.0) — the feedback tile badge.
   const [inboxUnread, setInboxUnread] = useState(0);
   useEffect(() => {

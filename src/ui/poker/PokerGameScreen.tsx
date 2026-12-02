@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { SeatName } from '../components/seatLooks';
 import { useI18n } from '../../i18n';
 import { legalActions, smallBlindSeat, bigBlindSeat } from '../../games/poker/rules';
 import type { PokerAction, PokerState } from '../../games/poker/types';
@@ -141,7 +142,7 @@ export default function PokerGameScreen({
             const allIn = state.allInBySeat[seat];
             const bet = state.committedBySeat[seat];
             const cls = `poker-pod${acting ? ' poker-pod--acting' : ''}${folded ? ' poker-pod--folded' : ''}${out ? ' poker-pod--out' : ''}${isMe ? ' poker-pod--me' : ''}`;
-            const name = <span className="poker-pod__name">{isMe ? t('poker.you') : p.name}</span>;
+            const name = <span className="poker-pod__name">{isMe ? t('poker.you') : <SeatName seat={seat}>{p.name}</SeatName>}</span>;
             const stack = allIn
               ? <span className="poker-badge poker-badge--allin">{t('poker.allInShort')}</span>
               : <span className="poker-pod__stack">🪙 {compactChips(state.stacksBySeat[seat])}</span>;

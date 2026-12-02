@@ -92,3 +92,23 @@
 .xp-gain__text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
 .xp-gain__parts { font-size: 0.82rem; color: var(--text-muted); }
 .xp-gain__up { margin: 0; font-weight: 700; }
+
+/* Stage 46.1 — worn looks at the table: the frame becomes a thin ring around the seat's
+   name pill (most seats have no avatar), sized so it never changes the seat's footprint. */
+.seat-look { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; min-width: 0; }
+.seat-look > .look-name, .seat-look > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.seat-look__badge { flex: 0 0 auto; font-size: 0.85em; line-height: 1; }
+.seat-look--frame { border-radius: 999px; padding: 0 5px; }
+.seat-look--bronze  { box-shadow: 0 0 0 1.5px #b4763b; }
+.seat-look--silver  { box-shadow: 0 0 0 1.5px #c3ccd8; }
+.seat-look--gold    { box-shadow: 0 0 0 1.5px #f0c23a; }
+.seat-look--emerald { box-shadow: 0 0 0 1.5px #28b67a; }
+.seat-look--ruby    { box-shadow: 0 0 0 1.5px #e0385a; }
+.seat-look--royal   { box-shadow: 0 0 0 1px #f0c23a, 0 0 0 2.5px #7a4fd0; }
+.seat-look--joker   { box-shadow: 0 0 0 1px #f0c23a, 0 0 0 2px #e0385a, 0 0 0 3px #4c8dff; }
+.look-title { display: block; font-size: 0.72em; letter-spacing: 0.02em; opacity: 0.8; line-height: 1.15; }
+.look-title-chip {
+  display: inline-block; margin-inline-start: 4px; padding: 0 6px; border-radius: 999px;
+  font-size: 0.72em; line-height: 1.5; font-weight: 600; letter-spacing: 0.02em;
+  color: var(--look-gold, #f0c23a); border: 1px solid currentColor; opacity: 0.9; white-space: nowrap;
+}

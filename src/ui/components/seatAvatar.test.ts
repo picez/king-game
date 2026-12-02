@@ -27,11 +27,11 @@ describe('SeatAvatar — same-origin image with an emoji fallback', () => {
 
 describe('seat surfaces render SeatAvatar with the member/seat URL', () => {
   it('Lobby uses the room member avatarImageUrl', () => {
-    expect(lobby).toContain('<SeatAvatar emoji={m.avatar} imageUrl={m.avatarImageUrl}');
+    expect(lobby).toContain('<SeatAvatar emoji={lookAvatar(m.avatar, m.level)} imageUrl={m.avatarImageUrl}'); // Stage 46.1: a worn level avatar wins
   });
   it('the King table uses the seat→URL map from context (not the local store)', () => {
     expect(table).toContain('seatAvatarImages');
-    expect(table).toContain('<SeatAvatar emoji={p.avatar} imageUrl={seatAvatarImages?.[p.seatIndex]}');
+    expect(table).toContain('<SeatLookAvatar seat={p.seatIndex} emoji={p.avatar} imageUrl={seatAvatarImages?.[p.seatIndex]}'); // Stage 46.1: frame + level avatar
     expect(table).not.toMatch(/customAvatar|MyAvatar/);
   });
   it('OnlineGame builds the seat→URL map, validated + provided via context', () => {

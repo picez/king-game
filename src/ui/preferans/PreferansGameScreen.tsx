@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { SeatName } from '../components/seatLooks';
 import { useI18n } from '../../i18n';
 import CardView, { SUIT_SYMBOL } from '../components/CardView';
 import type { Card, Suit } from '../../models/types';
@@ -250,7 +251,7 @@ export default function PreferansGameScreen({ state, humanSeat, apply, onExit, r
               </span>
               <span className="preferans-seat__name">
                 {isOffline && <span className="preferans-seat__off" aria-label={t('common.offline')}>📴 </span>}
-                {p.seatIndex === humanSeat ? t('preferans.you') : p.name}
+                {p.seatIndex === humanSeat ? t('preferans.you') : <SeatName seat={p.seatIndex}>{p.name}</SeatName>}
               </span>
               <span className="preferans-seat__meta">
                 {(phase === 'playing' || phase === 'hand_complete')

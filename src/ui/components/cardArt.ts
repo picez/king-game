@@ -57,6 +57,26 @@ export const ALL_FACE_FILES: string[] = ART_SUITS.flatMap((s) =>
 export type CardBackStyle = 'green' | 'red' | 'blue' | 'dark';
 export const CARD_BACK_STYLES: readonly CardBackStyle[] = ['green', 'red', 'blue', 'dark'];
 
+/**
+ * Card backs a profile LEVEL opens (Stage 46.1) — the `cardBack` rewards in
+ * src/progress/levels.ts. They are NOT a picker choice: the worn one (myLooksStore)
+ * overrides whatever the player picked, and clearing it brings the pick back.
+ * Art: public/cards/back/back-<id>.{png,webp} (scripts/gen-level-card-backs.mjs).
+ */
+export type LevelCardBack = 'starry' | 'damask' | 'gilded' | 'peacock' | 'neon' | 'royal';
+export const LEVEL_CARD_BACKS: readonly LevelCardBack[] = ['starry', 'damask', 'gilded', 'peacock', 'neon', 'royal'];
+/** Any back that can be DRAWN: a stock style or a level reward. */
+export type CardBackArt = CardBackStyle | LevelCardBack;
+
+export function isLevelCardBack(v: unknown): v is LevelCardBack {
+  return (LEVEL_CARD_BACKS as readonly unknown[]).includes(v);
+}
+
+/** The back actually drawn: a worn level back wins; null/unknown → the picked style. */
+export function effectiveCardBack(picked: CardBackStyle, worn: string | null | undefined): CardBackArt {
+  return isLevelCardBack(worn) ? worn : picked;
+}
+
 /** Any input → a valid CardBackStyle. Known styles pass through; else → green. */
 export function normalizeCardBack(v: string | null | undefined): CardBackStyle {
   return (CARD_BACK_STYLES as readonly string[]).includes(v as string)
@@ -102,7 +122,7 @@ export function cardBackToSetting(choice: CardBackChoice): 'classic' | 'green' |
  * card-back if this file fails to load. `style` defaults to the classic green.
  * See public/cards/back/back-{green,red}.png.
  */
-export function cardBackUrl(style: CardBackStyle = 'green'): string {
+export function cardBackUrl(style: CardBackArt = 'green'): string {
   const base = import.meta.env.BASE_URL ?? '/';
   return `${base}cards/back/back-${style}.png`;
 }
@@ -114,7 +134,7 @@ export const CARD_BACK_URL = cardBackUrl();
  * CardView, with the PNG kept as the universal `<img>` fallback. Mirrors the
  * `card-back-{green,red}` manifest `webp` entries.
  */
-export function cardBackWebpUrl(style: CardBackStyle = 'green'): string {
+export function cardBackWebpUrl(style: CardBackArt = 'green'): string {
   const base = import.meta.env.BASE_URL ?? '/';
   return `${base}cards/back/back-${style}.webp`;
 }

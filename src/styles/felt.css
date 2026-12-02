@@ -1,0 +1,99 @@
+/* ---------------------------------------------------------------------------
+   Level felts (Stage 46.1). A felt a profile level opens and the player wears
+   (myLooksStore `looks.felt`) is stamped as <html data-felt="<id>"> by
+   src/ui/components/feltStore.ts, which also imports this file.
+
+   Only the FELT tokens are redefined, and only on the game screens (every table is a
+   `.screen.table-shell`; solitaire is `.sol-screen`), so menus, panels, the rail/rim,
+   accents and text keep the theme's own values — in Midnight AND Classic. Custom
+   properties inherit, so every felt surface under the screen (King oval, Durak/Deberc/
+   Preferans/Tarneeb boards, the Poker table, 51's band) follows without touching them.
+   All five are mid-dark, so the light theme text and the white card faces keep their
+   contrast; the Poker set is a step lighter, as the stock poker felt is.
+
+   `.felt-swatch[data-felt]` (LookPreview.tsx) reads the same tokens, so the reward
+   picker's preview can never drift from the real table.
+   --------------------------------------------------------------------------- */
+
+/* The stock nap (felt-tile.png) is GREEN, and under soft-light it drags any other felt
+   toward green (royal read as navy, burgundy as brown). A worn felt gets a neutral grey
+   noise nap instead — in both themes, so Classic's green tile never tints it. */
+:root[data-felt] :is(.screen.table-shell, .sol-screen),
+.felt-swatch[data-felt] {
+  --felt-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.45 0 0 0 .16 .45 0 0 0 .16 .45 0 0 0 .16 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* burgundy — wine red */
+:root[data-felt="burgundy"] :is(.screen.table-shell, .sol-screen),
+.felt-swatch[data-felt="burgundy"] {
+  --felt-lit:  #7d2638;
+  --felt-mid:  #611a2b;
+  --felt-edge: #45111e;
+  --felt-deep: #2a0811;
+  --poker-felt-lit:  #9a3449;
+  --poker-felt:      #7f283b;
+  --poker-felt-edge: #5e1c2b;
+}
+
+/* ocean — deep sea blue */
+:root[data-felt="ocean"] :is(.screen.table-shell, .sol-screen),
+.felt-swatch[data-felt="ocean"] {
+  --felt-lit:  #1f6d8c;
+  --felt-mid:  #165672;
+  --felt-edge: #0e3e54;
+  --felt-deep: #072634;
+  --poker-felt-lit:  #2a8bb0;
+  --poker-felt:      #1f7395;
+  --poker-felt-edge: #165571;
+}
+
+/* emerald — jewel green, bluer than the Classic felt */
+:root[data-felt="emerald"] :is(.screen.table-shell, .sol-screen),
+.felt-swatch[data-felt="emerald"] {
+  --felt-lit:  #138a6c;
+  --felt-mid:  #0d6e56;
+  --felt-edge: #074f3e;
+  --felt-deep: #03312a;
+  --poker-felt-lit:  #1aa883;
+  --poker-felt:      #13896b;
+  --poker-felt-edge: #0d6750;
+}
+
+/* onyx — neutral graphite */
+:root[data-felt="onyx"] :is(.screen.table-shell, .sol-screen),
+.felt-swatch[data-felt="onyx"] {
+  --felt-lit:  #3b3d42;
+  --felt-mid:  #2b2d31;
+  --felt-edge: #1d1f22;
+  --felt-deep: #0e0f11;
+  --poker-felt-lit:  #4b4e55;
+  --poker-felt:      #3a3d43;
+  --poker-felt-edge: #2b2d32;
+}
+
+/* royal — royal purple */
+:root[data-felt="royal"] :is(.screen.table-shell, .sol-screen),
+.felt-swatch[data-felt="royal"] {
+  --felt-lit:  #4f2c86;
+  --felt-mid:  #3d206b;
+  --felt-edge: #2b164e;
+  --felt-deep: #180b30;
+  --poker-felt-lit:  #6440a3;
+  --poker-felt:      #52328a;
+  --poker-felt-edge: #3e246b;
+}
+
+/* The picker swatch: a small oval of the felt itself. */
+.felt-swatch {
+  display: inline-block;
+  width: var(--felt-swatch-w, 40px);
+  height: calc(var(--felt-swatch-w, 40px) * 0.72);
+  border-radius: 50%;
+  background:
+    var(--felt-tile) center / 120px 120px repeat,
+    radial-gradient(ellipse at 50% 40%, var(--felt-lit) 0%, var(--felt-mid) 50%, var(--felt-edge) 85%, var(--felt-deep) 100%);
+  background-blend-mode: soft-light, normal;
+  border: 3px solid var(--table-rim);
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.4);
+  vertical-align: middle;
+}

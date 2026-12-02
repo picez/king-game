@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { lookAvatar } from '../components/seatLooks';
 import type { RoomSnapshot } from '../../net/messages';
 import { PokerRecoveryBanner } from '../poker';
 import { useI18n } from '../../i18n';
@@ -246,7 +247,7 @@ export default function Lobby({ room, isHost, myPlayerId, myClientId, onStart, o
                           return (
                             <li key={s} className={`lobby-seat${m.type === 'human' && !m.connected ? ' lobby-seat--offline' : ''}`}>
                               <span className="lobby-seat__name">
-                                <LookFrame look={m.level}><SeatAvatar emoji={m.avatar} imageUrl={m.avatarImageUrl} /></LookFrame>
+                                <LookFrame look={m.level}><SeatAvatar emoji={lookAvatar(m.avatar, m.level)} imageUrl={m.avatarImageUrl} /></LookFrame>
                                 <LookName look={m.level}>{m.name}</LookName>
                                 {role && <span className="lobby-seat__role">{role}</span>}
                               </span>
@@ -269,7 +270,7 @@ export default function Lobby({ room, isHost, myPlayerId, myClientId, onStart, o
                 return (
                   <li key={m.clientId} className={`lobby-member${m.type === 'human' && !m.connected ? ' lobby-member--offline' : ''}`}>
                     <span className="lobby-member__name">
-                      <LookFrame look={m.level}><SeatAvatar emoji={m.avatar} imageUrl={m.avatarImageUrl} /></LookFrame>
+                      <LookFrame look={m.level}><SeatAvatar emoji={lookAvatar(m.avatar, m.level)} imageUrl={m.avatarImageUrl} /></LookFrame>
                       <LookName look={m.level}>{m.name}{isMe ? ` ${t('lobby.you')}` : ''}</LookName>
                     </span>
                     {renderTags(m)}

@@ -56,7 +56,7 @@ applies, and `/health/diagnostics` shows the result under `migrations`. If it re
 `"state": "current"` with `applied` and `expected` both **15**, every migration is recorded and
 this check is a PASS on that alone. If it reads `"unrecorded"`, nobody has run `db:migrate`
 since the ledger was added — run it once (it prints one `applied <file>.sql` or
-`already applied <file>.sql` line per file and a final `done (18 file(s))`). Until then
+`already applied <file>.sql` line per file and a final `done (19 file(s))`). Until then
 everything below is the *indirect* evidence: a feature that would fail on the missing
 table/column succeeded, so the migration behind it must have run.
 
@@ -69,7 +69,7 @@ evidence available for the whole 0000–0014 range.
 **Stage 44.0 added `0015_admin.sql`** (admin panel, bans, player feedback, inbox, announcements,
 audit log) and the solitaire section added **`0016_solitaire.sql`** (server-verified solitaire wins).
 Both were **applied in production on 2026-11-27** (`done (17 file(s))`). Profile levels (Stage 45) added
-**`0017_user_looks.sql`** (worn looks).
+**`0018_user_looks_more.sql`** (more level rewards; `0017_user_looks.sql` = worn looks).
 
 | Migration | Check you can run | A success proves | It does NOT prove |
 | --- | --- | --- | --- |

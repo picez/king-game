@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { SeatName } from '../components/seatLooks';
 import { useI18n } from '../../i18n';
 import CardView, { SUIT_SYMBOL } from '../components/CardView';
 import GameHelpModal from '../components/GameHelpModal';
@@ -416,7 +417,7 @@ export default function FiftyOneGameScreen({ state, humanSeat, apply, onExit, on
             >
               <span className="fiftyone-score__name">
                 {acting && <span className="fiftyone-score__turn" aria-hidden="true">▶ </span>}
-                {me ? t('fiftyOne.you') : p.name}
+                {me ? t('fiftyOne.you') : <SeatName seat={seat}>{p.name}</SeatName>}
               </span>
               <span className="fiftyone-score__value">{state.scoresBySeat[seat]}</span>
               <span className="fiftyone-score__badges">

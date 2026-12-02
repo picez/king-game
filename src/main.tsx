@@ -4,6 +4,7 @@ import './App.css'
 import App from './App'
 import { LangProvider, preloadInitialLang } from './i18n'
 import './ui/components/appThemeStore' // stamps <html data-app-theme> (Stage 42.0)
+import './ui/components/feltStore' // stamps <html data-felt> + loads the level felts (Stage 46.1)
 
 import { isAdminPath } from './net/admin'
 
