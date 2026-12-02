@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { useI18n } from '../../i18n';
+import { noiseGateEnabled, setNoiseGateEnabled } from '../../voice/noiseGate';
 import type { RoomVoice } from '../../voice/useRoomVoice';
 
 interface Props {
@@ -38,6 +40,8 @@ function audioText(voice: RoomVoice, t: (k: string) => string): string {
  */
 export default function VoiceControl({ voice, variant = 'card' }: Props) {
   const { t } = useI18n();
+  const [gate, setGate] = useState(noiseGateEnabled);
+  const [gateChanged, setGateChanged] = useState(false);
 
   if (!voice.supported) {
     return variant === 'card'
@@ -87,6 +91,13 @@ export default function VoiceControl({ voice, variant = 'card' }: Props) {
         </p>
       )}
 
+      {/* Stage 47.2: noise gate on the own mic (default on); read when the mic is acquired. */}
+      <label className="voice-card__gate">
+        <input type="checkbox" checked={gate}
+          onChange={(e) => { setGate(e.target.checked); setNoiseGateEnabled(e.target.checked); setGateChanged(true); }} />
+        <span>🔇 {t('voice.noiseGate')}</span>
+        {voice.status !== 'idle' && voice.status !== 'error' && gateChanged && <span className="field__hint">{t('voice.noiseGateHint')}</span>}
+      </label>
       {voice.status === 'idle' || voice.status === 'error' ? (
         <button type="button" className="btn btn--primary btn--small" onClick={voice.join}>
           🎙️ {t('voice.join')}

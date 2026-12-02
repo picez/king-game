@@ -1224,6 +1224,8 @@ export const AR: Record<string, string> = {
   'rematch.waitingFor': 'بانتظار اللاعبين:',
   'rematch.cancel': 'إلغاء',
   'voice.permissionHint': 'اسمح بالميكروفون من إعدادات الموقع بجوار شريط العنوان ثم انضم مرة أخرى.',
+  'voice.noiseGate': 'كتم الضوضاء المحيطة (تقليل الضوضاء)',
+  'voice.noiseGateHint': 'يُطبَّق عند الانضمام إلى الصوت في المرة القادمة.',
   'account.retry': 'إعادة المحاولة',
   'account.useDefaultServer': 'استخدام الخادم الافتراضي',
   'account.diagnostics': 'تشخيص الاتصال',

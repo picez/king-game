@@ -13,6 +13,7 @@
 
 import { getSoundPreference } from './soundPreferenceStore';
 import { soundTierVolume, type SoundPreference } from './soundPreference';
+import { audioCtx, onNextGesture } from './winTuneAudio';
 
 export const WIN_TUNE_IDS = ['fanfare', 'jazz', 'oriental', 'orchestra'] as const;
 export type WinTuneId = typeof WIN_TUNE_IDS[number];
@@ -162,18 +163,8 @@ export function __resetWinTunesForTests(): void { claimed.clear(); }
 // ── Rendering (Web Audio) ────────────────────────────────────────────────────────
 
 type Ctx = BaseAudioContext;
-let ctxRef: AudioContext | null = null;
 const noises = new WeakMap<Ctx, AudioBuffer>();
 const impulses = new WeakMap<Ctx, AudioBuffer>();
-
-function audioCtx(): AudioContext | null {
-  if (ctxRef) return ctxRef;
-  const g = globalThis as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
-  const C = g.AudioContext ?? g.webkitAudioContext;
-  if (!C) return null;
-  ctxRef = new C();
-  return ctxRef;
-}
 
 function noiseBuffer(ctx: Ctx): AudioBuffer {
   let noise = noises.get(ctx);
@@ -467,15 +458,26 @@ export function playWinTune(id: string, env: PlayWinTuneEnv = defaultEnv): boole
     if (vol <= 0 || env.isHidden()) return false;
     const ctx = audioCtx();
     if (!ctx) return false;
-    if (ctx.state === 'suspended') void ctx.resume().catch(() => { /* autoplay blocked → silent */ });
-
-    stopWinTune(); // one tune at a time: a new one cuts the previous (no overlap)
-    const master = scheduleWinTune(ctx, id, vol, ctx.destination, ctx.currentTime + 0.06);
-    const done = setTimeout(() => {
-      try { master.disconnect(); } catch { /* already gone */ }
-      if (playing?.master === master) setPlaying(null);
-    }, (winTuneLength(id) + 2.4) * 1000);
-    setPlaying({ id, master, ctx, done });
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      stopWinTune(); // one tune at a time: a new one cuts the previous (no overlap)
+      const master = scheduleWinTune(ctx, id, vol, ctx.destination, ctx.currentTime + 0.06);
+      const done = setTimeout(() => {
+        try { master.disconnect(); } catch { /* already gone */ }
+        if (playing?.master === master) setPlaying(null);
+      }, (winTuneLength(id) + 2.4) * 1000);
+      setPlaying({ id, master, ctx, done });
+    };
+    if (ctx.state === 'running') { start(); return true; }
+    // A context the browser keeps suspended (no gesture yet: the finish screen opens on its
+    // own) would hold the score frozen. Start when resume() lands, or at the next tap.
+    const tryResume = () => {
+      void ctx.resume().then(() => { if (ctx.state === 'running') start(); }).catch(() => { /* blocked */ });
+    };
+    tryResume();
+    onNextGesture(() => { if (!started) tryResume(); });
     return true;
   } catch {
     return false;

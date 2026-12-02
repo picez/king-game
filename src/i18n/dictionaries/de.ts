@@ -1224,6 +1224,8 @@ export const DE: Record<string, string> = {
   'rematch.waitingFor': 'Warte auf Spieler:',
   'rematch.cancel': 'Abbrechen',
   'voice.permissionHint': 'Erlaube das Mikrofon in den Website-Einstellungen (Adressleiste) und tritt erneut bei.',
+  'voice.noiseGate': 'Hintergrund dämpfen (Rauschunterdrückung)',
+  'voice.noiseGateHint': 'Gilt ab dem nächsten Beitritt zum Sprachchat.',
   'account.retry': 'Erneut versuchen',
   'account.useDefaultServer': 'Standardserver verwenden',
   'account.diagnostics': 'Verbindungsdiagnose',

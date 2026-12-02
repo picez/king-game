@@ -882,3 +882,8 @@
   0%, 100% { box-shadow: 0 0 0 0 rgba(70, 201, 95, 0.55); }
   50%      { box-shadow: 0 0 0 6px rgba(70, 201, 95, 0); }
 }
+
+/* Stage 47.2 — "mute the background" (noise gate) toggle in the voice card. */
+.voice-card__gate { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; min-height: var(--tap-min); font-size: 0.9rem; cursor: pointer; }
+.voice-card__gate input { width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
+.voice-card__gate .field__hint { flex-basis: 100%; }

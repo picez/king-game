@@ -10,6 +10,7 @@
 // ---------------------------------------------------------------------------
 
 import { parseIceServers } from './iceConfig';
+import { gateMicStream, noiseGateEnabled } from './noiseGate';
 
 /** True when the browser can do WebRTC voice (mic capture + peer connections). */
 export function isVoiceSupported(): boolean {
@@ -19,9 +20,35 @@ export function isVoiceSupported(): boolean {
     && typeof navigator.mediaDevices.getUserMedia === 'function';
 }
 
-/** Request the microphone (audio only). Only ever called AFTER the user taps Join voice. */
-export function getMicStream(): Promise<MediaStream> {
-  return navigator.mediaDevices.getUserMedia({ audio: true });
+/**
+ * The mic constraints (Stage 47.2): the browser's own noise suppression, echo cancellation and
+ * auto gain are asked for EXPLICITLY (`audio: true` left them to the browser's defaults), plus
+ * voice isolation where the browser offers it. Mono is all voice needs.
+ */
+export function micConstraints(supported: Record<string, boolean | undefined> = {}): MediaTrackConstraints {
+  const c: MediaTrackConstraints & { voiceIsolation?: boolean } = {
+    echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1,
+  };
+  if (supported.voiceIsolation) c.voiceIsolation = true;
+  return c;
+}
+
+/**
+ * Request the microphone (audio only). Only ever called AFTER the user taps Join voice.
+ * With "mute the background" on (the default) the stream goes through the noise gate.
+ */
+export async function getMicStream(): Promise<MediaStream> {
+  const md = navigator.mediaDevices;
+  const supported = (md.getSupportedConstraints?.() ?? {}) as Record<string, boolean | undefined>;
+  let raw: MediaStream;
+  try {
+    raw = await md.getUserMedia({ audio: micConstraints(supported) });
+  } catch (e) {
+    // A permission refusal must surface as before; only a constraint problem falls back.
+    if ((e as { name?: string })?.name !== 'OverconstrainedError' && (e as { name?: string })?.name !== 'TypeError') throw e;
+    raw = await md.getUserMedia({ audio: true });
+  }
+  return noiseGateEnabled() ? gateMicStream(raw) : raw;
 }
 
 /**

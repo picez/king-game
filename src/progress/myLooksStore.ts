@@ -7,10 +7,14 @@
 // ---------------------------------------------------------------------------
 import { useSyncExternalStore } from 'react';
 import { allowedLooks, NO_LOOKS, type Looks } from './levels';
+import { armWinTuneUnlock } from '../audio/winTuneAudio';
 
 const KEY = 'cardmajlis.myLooks.v1';
 let current: Looks = load();
 const listeners = new Set<() => void>();
+// A worn victory tune needs the audio unlocked by a tap BEFORE the finish screen (winTuneAudio.ts).
+const armTune = (l: Looks) => { if (l.winTune) armWinTuneUnlock(); };
+armTune(current);
 
 function load(): Looks {
   try {
@@ -30,6 +34,7 @@ export function setMyLooks(looks: Looks | null, level: number | null): void {
   } catch { /* private mode */ }
   if (JSON.stringify(next) === JSON.stringify(current)) return;
   current = next;
+  armTune(next);
   listeners.forEach((l) => l());
 }
 

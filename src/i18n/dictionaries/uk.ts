@@ -1224,6 +1224,8 @@ export const UK: Record<string, string> = {
   'rematch.waitingFor': 'Очікуємо гравців:',
   'rematch.cancel': 'Скасувати',
   'voice.permissionHint': 'Дозвольте мікрофон у налаштуваннях сайту (біля адресного рядка) і приєднайтесь знову.',
+  'voice.noiseGate': 'Приглушати фон (шумоподавлення)',
+  'voice.noiseGateHint': 'Діє з наступного увімкнення голосу.',
   'account.retry': 'Повторити',
   'account.useDefaultServer': 'Стандартний сервер',
   'account.diagnostics': 'Діагностика зʼєднання',
