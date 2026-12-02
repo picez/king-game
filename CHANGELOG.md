@@ -14,6 +14,16 @@ also reported at `GET /health/diagnostics` (`version` field).
 Minor release. Database migrations `0017_user_looks.sql` and `0018_user_looks_more.sql` (both already
 applied in production); no dependency change.
 
+### Fixed / changed — owner feedback 2026-12-02
+
+- **Victory tune after a match:** on phones the tune was silent at the finish (it only played from the
+  Level menu). The browser kept the audio locked because the finish screen opens without a tap; a worn
+  tune now unlocks the audio at the first tap of the session, and a locked tune waits for the next tap.
+- **Voice noise reduction:** the microphone explicitly asks for the browser's noise suppression, echo
+  cancellation and auto gain (and voice isolation where offered), and «Mute the background» (on by
+  default, in the voice card) silences the mic between phrases and cuts low rumble, so the room around
+  the player is no longer heard. If the browser cannot run it, the plain microphone is used.
+
 ### Added
 - **Player wishes (Stage 47.1).**
   - The 51 bot now takes a table joker back (REPLACE_JOKER) when it holds the exact card the joker
