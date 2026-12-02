@@ -122,9 +122,10 @@ describe('sound wiring boundary (Stage 15.2 + 15.4)', () => {
       .filter((p) => AUDIO_API.test(body(p)))
       .map(rel)
       .sort();
-    // soundEngine plays SFX; the Stage 25.4 voice hook plays remote peers' audio streams.
+    // soundEngine plays SFX; the Stage 25.4 voice hook plays remote peers' audio streams;
+    // the Stage 45.2 speaking meter analyses those streams (never plays them).
     expect(offenders, `audio API outside the engine/voice: ${offenders.join(', ')}`)
-      .toEqual(['audio/soundEngine.ts', 'voice/useRoomVoice.ts']);
+      .toEqual(['audio/soundEngine.ts', 'voice/speaking.ts', 'voice/useRoomVoice.ts']);
   });
 
   it('the sound manifest is imported ONLY by the engine (+ audio tests)', () => {

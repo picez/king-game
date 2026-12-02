@@ -460,6 +460,16 @@ npm run e2e              # full online flow over WS (spawns + restarts a server)
   **Requires `ffmpeg` at runtime** — without it, `POST /api/me/avatar` returns a clean
   `503` (feature off, nothing else affected); see RENDER_DEPLOY.md.
 
+## Owner backlog (2026-12-02, in this order)
+
+1. **Bot difficulty.** Selectable bot strength (e.g. easy / normal / hard) for the table games,
+   local and online; today every game has one bot level.
+2. **Levels and their rewards, part 2.** Finish the Stage 45 levels and design more cosmetic
+   rewards to unlock with them (looks only — never gameplay, ratings or the poker economy).
+3. **Hearts with people.** Hearts is currently a solo game vs 3 bots inside the Solitaire section;
+   make it a full table game: online rooms with humans (+ bots for empty seats), stats,
+   leaderboard, like the other games.
+
 ## Recommended next steps (after manual LAN/mobile QA)
 
 > **Closed 2026-12-01 at the owner's request** — long-unanswered items 1 (manual phone checklist), 5 (Redis),

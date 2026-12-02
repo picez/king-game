@@ -30,6 +30,8 @@ interface Props {
   /** The viewer's seat + the table size (Stage 27.1) — used to float a reaction over the
    *  sender's seat. Null/0 (spectator / lobby / unknown) → the reaction stays centred. */
   mySeatIndex?: number | null;
+  /** (Stage 45.2) Other players talking on voice right now — a chip floats over their seat. */
+  speakers?: Array<{ clientId: string; name: string; seatIndex: number | null }>;
   seatCount?: number;
   /** True when the current game mirrors seats left↔right on screen (Tarneeb) — flips the
    *  reaction anchor so it lands over the sender's actual visible seat (Stage 29.5). */
@@ -119,7 +121,19 @@ interface FloatSticker {
  * action bar and the timer keep working underneath it — the player moves without closing
  * the chat, and neither the move nor the STATE_UPDATE that follows closes it.
  */
-export default function RoomSocial({ reactions, chat, myClientId, onReact, onChat, onChatMedia, notice, onClearNotice, handVisible = false, onLeaveGame, voiceButton, mySeatIndex = null, seatCount = 0, reactionsMirrored = false, timerSlot = null, utilitySlot = null, utilityPanelSlot = null, dangerSlot = null, openPanel, onPanelChange }: Props) {
+/** Speakers grouped by screen anchor, so two players on the same side sit next to each other. */
+function groupSpeakers(
+  speakers: NonNullable<Props['speakers']>, mySeat: number | null, seatCount: number, mirrored: boolean,
+): Array<[string, NonNullable<Props['speakers']>]> {
+  const by = new Map<string, NonNullable<Props['speakers']>>();
+  for (const sp of speakers) {
+    const a = reactionAnchorForSender(sp.seatIndex, mySeat, seatCount, mirrored);
+    by.set(a, [...(by.get(a) ?? []), sp]);
+  }
+  return [...by];
+}
+
+export default function RoomSocial({ reactions, chat, myClientId, onReact, onChat, onChatMedia, notice, onClearNotice, handVisible = false, onLeaveGame, voiceButton, mySeatIndex = null, speakers = [], seatCount = 0, reactionsMirrored = false, timerSlot = null, utilitySlot = null, utilityPanelSlot = null, dangerSlot = null, openPanel, onPanelChange }: Props) {
   const { t } = useI18n();
   // Panel selection is CONTROLLED when the caller passes `openPanel` (so a caller-owned
   // utility panel is mutually exclusive with chat/reactions), else local.
@@ -477,6 +491,16 @@ export default function RoomSocial({ reactions, chat, myClientId, onReact, onCha
       {/* Floating reactions + stickers — anchored over the SENDER's seat (Stage 27.1), never over
           the hand/trick. Unknown seat (spectator / lobby / unseated) → centred, as before. */}
       <div className="reactions-float" aria-live="polite">
+        {groupSpeakers(speakers, mySeatIndex, seatCount, reactionsMirrored).map(([anchor, list]) => (
+          <div className={`reaction-anchor reaction-anchor--${anchor} reaction-anchor--speak`} key={`speak-${anchor}`} aria-live="off">
+            {list.map((sp) => (
+              <span className="speak-chip" key={sp.clientId}>
+                <span className="speak-chip__mic" aria-hidden="true">🎙️</span>
+                <span className="speak-chip__name">{sp.name}</span>
+              </span>
+            ))}
+          </div>
+        ))}
         {activeReactions.map((r) => (
           <div className={`reaction-anchor reaction-anchor--${reactionAnchorForSender(r.seatIndex, mySeatIndex, seatCount, reactionsMirrored)}`} key={r.key}>
             <span className="reaction-chip">

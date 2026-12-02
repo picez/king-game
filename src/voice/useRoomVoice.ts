@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { VoiceSession, type VoiceServerMessage, type StreamLike } from './VoiceSession';
 import { isVoiceSupported, getMicStream, createPeerConnection } from './webrtc';
 import { fetchIceServers, iceModeOf } from './iceConfigClient';
+import { SpeakingMonitor } from './speaking';
 
 /** The slice of useNetworkGame's return that voice needs (signaling + identity). */
 export interface VoiceNet {
@@ -31,6 +32,11 @@ export interface RoomVoice {
   connection: { peers: number; connected: number; connecting: boolean; allFailed: boolean; iceState: string };
   /** Remote-audio state for the debug block. */
   audio: 'idle' | 'playing' | 'blocked' | 'no-track';
+  /** (Stage 45.2) clientIds whose audio is loud right now — the viewer's own id included while
+   *  joined and unmuted. Measured locally from the streams this client already has. */
+  speaking: string[];
+  /** (Stage 45.2) The viewer's own mic is picking up speech (joined + unmuted). */
+  selfSpeaking: boolean;
   join: () => void;
   leave: () => void;
   toggleMute: () => void;
@@ -53,6 +59,10 @@ export function useRoomVoice(net: VoiceNet, apiBaseUrl = ''): RoomVoice {
   // at Join time (which is a human tap later, so the fetch has settled). undefined → build-time default.
   const iceServersRef = useRef<RTCIceServer[] | undefined>(undefined);
   const supported = isVoiceSupported();
+  const [speakingRaw, setSpeakingRaw] = useState<string[]>([]);
+  const monitorRef = useRef<SpeakingMonitor | null>(null);
+  if (!monitorRef.current && supported) monitorRef.current = new SpeakingMonitor(setSpeakingRaw);
+  const SELF = '__self__';
 
   // Resolve ICE config once per API host (best-effort; falls back to build-time / STUN).
   useEffect(() => {
@@ -79,10 +89,12 @@ export function useRoomVoice(net: VoiceNet, apiBaseUrl = ''): RoomVoice {
         setSinkCount(audioEls.current.size);
       }
       (el as unknown as { srcObject: unknown }).srcObject = stream;
+      monitorRef.current?.watch(clientId, stream as unknown as MediaStream);
       // On success clear any prior blocked flag; on failure autoplay is blocked → tap-to-enable.
       el.play().then(() => setAudioBlocked(false)).catch(() => setAudioBlocked(true));
     };
     const dropRemote = (clientId: string) => {
+      monitorRef.current?.unwatch(clientId);
       const el = audioEls.current.get(clientId);
       if (el) {
         try { el.pause(); (el as unknown as { srcObject: unknown }).srcObject = null; el.remove(); } catch { /* ignore */ }
@@ -94,7 +106,12 @@ export function useRoomVoice(net: VoiceNet, apiBaseUrl = ''): RoomVoice {
     const session = new VoiceSession({
       myClientId: net.myClientId ?? '',
       supported,
-      getMic: getMicStream as unknown as () => Promise<StreamLike>,
+      // Wrapped so the speaking meter also hears our own mic (a muted track reads as silence).
+      getMic: (async () => {
+        const stream = await getMicStream();
+        monitorRef.current?.watch(SELF, stream);
+        return stream;
+      }) as unknown as () => Promise<StreamLike>,
       // Lazily read the resolved runtime ICE servers (undefined → build-time default).
       createPeer: (() => createPeerConnection(iceServersRef.current)) as unknown as () => never,
       signal: {
@@ -114,6 +131,9 @@ export function useRoomVoice(net: VoiceNet, apiBaseUrl = ''): RoomVoice {
       for (const el of audioEls.current.values()) { try { el.pause(); (el as unknown as { srcObject: unknown }).srcObject = null; el.remove(); } catch { /* ignore */ } }
       audioEls.current.clear();
       setSinkCount(0);
+      monitorRef.current?.dispose();
+      monitorRef.current = supported ? new SpeakingMonitor(setSpeakingRaw) : null;
+      setSpeakingRaw([]);
       sessionRef.current = null;
     };
     // Recreate only when the identity or signaling handles change (both stable within a room).
@@ -129,11 +149,13 @@ export function useRoomVoice(net: VoiceNet, apiBaseUrl = ''): RoomVoice {
     sessionRef.current?.resync();
   }, [net.connectionEpoch]);
 
-  const join = useCallback(() => { void sessionRef.current?.join(); }, []);
-  const leave = useCallback(() => { sessionRef.current?.leave(); }, []);
+  // join/enableAudio are user taps — the moment the browser lets the AudioContext start.
+  const join = useCallback(() => { monitorRef.current?.unlock(); void sessionRef.current?.join(); }, []);
+  const leave = useCallback(() => { monitorRef.current?.unwatch(SELF); sessionRef.current?.leave(); }, []);
   const toggleMute = useCallback(() => { sessionRef.current?.toggleMute(); }, []);
   const enableAudio = useCallback(() => {
     setAudioBlocked(false);
+    monitorRef.current?.unlock();
     for (const el of audioEls.current.values()) el.play().catch(() => setAudioBlocked(true));
   }, []);
 
@@ -160,6 +182,9 @@ export function useRoomVoice(net: VoiceNet, apiBaseUrl = ''): RoomVoice {
     mic,
     connection,
     audio,
+    speaking: status !== 'joined' ? []
+      : speakingRaw.flatMap((id) => (id !== SELF ? [id] : !(s?.muted ?? false) && net.myClientId ? [net.myClientId] : [])),
+    selfSpeaking: status === 'joined' && !(s?.muted ?? false) && speakingRaw.includes(SELF),
     join, leave, toggleMute, enableAudio,
   };
 }

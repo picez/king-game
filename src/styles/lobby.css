@@ -872,3 +872,13 @@
     radial-gradient(70% 38% at 50% -4%, rgb(var(--accent-rgb) / 0.28) 0%, rgb(var(--accent-rgb) / 0) 70%),
     radial-gradient(60% 30% at 100% 100%, rgb(var(--accent-rgb) / 0.12) 0%, rgb(var(--accent-rgb) / 0) 70%);
 }
+
+/* (Stage 45.2) The viewer's own voice is being picked up — a soft green pulse on the mic. */
+.voice-fab--speaking {
+  border-color: var(--success-light, #46c95f);
+  animation: voice-speak-pulse 1.1s ease-in-out infinite;
+}
+@keyframes voice-speak-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(70, 201, 95, 0.55); }
+  50%      { box-shadow: 0 0 0 6px rgba(70, 201, 95, 0); }
+}

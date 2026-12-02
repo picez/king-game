@@ -49,10 +49,12 @@ export default function VoiceControl({ voice, variant = 'card' }: Props) {
   if (variant === 'compact') {
     if (voice.status === 'error') return null;
     const joined = voice.status === 'joined';
+    // (Stage 45.2) The viewer's own voice is loud enough to be heard — the button glows.
+    const selfSpeaking = joined && voice.selfSpeaking;
     return (
       <button
         type="button"
-        className={`social-fab voice-fab ${joined ? 'voice-fab--on' : ''} ${voice.muted ? 'voice-fab--muted' : ''}`}
+        className={`social-fab voice-fab ${joined ? 'voice-fab--on' : ''} ${voice.muted ? 'voice-fab--muted' : ''} ${selfSpeaking ? 'voice-fab--speaking' : ''}`}
         aria-label={!joined ? t('voice.join') : voice.muted ? t('voice.unmute') : t('voice.mute')}
         title={!joined ? t('voice.join') : voice.muted ? t('voice.unmute') : t('voice.mute')}
         onClick={() => (!joined ? voice.join() : voice.toggleMute())}

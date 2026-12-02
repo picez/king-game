@@ -188,6 +188,11 @@ export default function OnlineGame({ url, intent, onExit, signedIn = false, onJo
   // must be anchored with the mirrored convention or it lands on the wrong side for remote viewers
   // (Stage 29.5). Every other game seats forward, so the default (false) is correct there.
   const reactionsMirrored = net.room?.gameType === 'tarneeb';
+  // (Stage 45.2) Who is talking on voice — others float a chip over their seat; the viewer's
+  // own voice lights the mic button instead (VoiceControl), so nothing covers their hand.
+  const speakers = (net.room?.members ?? [])
+    .filter((m) => m.clientId !== net.myClientId && voice.speaking.includes(m.clientId))
+    .map((m) => ({ clientId: m.clientId, name: m.name, seatIndex: m.role === 'player' ? m.seatIndex : null }));
   // The per-turn timer (non-King online games) rides in the social cluster (Stage 29.7),
   // next to voice/emoji/chat — never a table overlay. `null` when the host timer is off.
   // `utilitySlot` is RoomSocial's GENERIC extra-control slot (it knows nothing about any
@@ -215,7 +220,7 @@ export default function OnlineGame({ url, intent, onExit, signedIn = false, onJo
         notice={net.socialNotice} onClearNotice={net.clearSocialNotice}
         handVisible={handVisible} onLeaveGame={onLeaveGame}
         voiceButton={<VoiceControl voice={voice} variant="compact" />}
-        mySeatIndex={mySeatIndex} seatCount={seatCount} reactionsMirrored={reactionsMirrored}
+        mySeatIndex={mySeatIndex} seatCount={seatCount} speakers={speakers} reactionsMirrored={reactionsMirrored}
         timerSlot={timerSlot} utilitySlot={utilitySlot}
         dangerSlot={permanentLeaveSlot}
       />
@@ -484,7 +489,7 @@ export default function OnlineGame({ url, intent, onExit, signedIn = false, onJo
           notice={net.socialNotice} onClearNotice={net.clearSocialNotice}
           handVisible={false}
           voiceButton={<VoiceControl voice={voice} variant="compact" />}
-          mySeatIndex={mySeatIndex} seatCount={seatCount}
+          mySeatIndex={mySeatIndex} seatCount={seatCount} speakers={speakers}
           dangerSlot={permanentLeaveSlot}
           openPanel={socialPanel}
           onPanelChange={setSocialPanel}
@@ -550,7 +555,7 @@ export default function OnlineGame({ url, intent, onExit, signedIn = false, onJo
           notice={net.socialNotice} onClearNotice={net.clearSocialNotice}
           handVisible={false}
           voiceButton={<VoiceControl voice={voice} variant="compact" />}
-          mySeatIndex={mySeatIndex} seatCount={seatCount}
+          mySeatIndex={mySeatIndex} seatCount={seatCount} speakers={speakers}
           openPanel={socialPanel}
           onPanelChange={setSocialPanel}
           utilitySlot={

@@ -10,6 +10,9 @@ also reported at `GET /health/diagnostics` (`version` field).
 ## [Unreleased]
 
 ### Added
+- **Who is talking (Stage 45.2).** In voice chat a green «🎙️ Name» chip pulses over the seat of each
+  player who is speaking, and your own mic button glows while it picks you up. Measured locally from
+  the audio each player already receives (`src/voice/speaking.ts`); nothing extra is sent.
 - **Voice relay via Cloudflare TURN (Stage 45.1).** With `VOICE_CF_TURN_KEY_ID` + `VOICE_CF_TURN_API_TOKEN`
   the server fetches and caches short-lived TURN credentials from Cloudflare, so voice connects on
   mobile data and behind strict NAT. The API token never reaches the browser.
