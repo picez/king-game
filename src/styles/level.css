@@ -115,3 +115,10 @@
 /* Stage 46.1: a look with a playable preview (tune / victory effect / trail) — the preview
    sits beside the chip, so tapping it never equips the look and works while still locked. */
 .look-chip-group { display: inline-flex; align-items: center; gap: 4px; }
+/* The victory-tune pill: the outer span looks like one chip; inside, ▶ and the name are two
+   sibling buttons (the name keeps the equip role, aria-pressed and the lock). */
+.look-chip--tune { gap: 0.15rem; padding: 0 0.15rem 0 0.3rem; cursor: default; }
+.look-chip--tune > .look-chip { border: 0; box-shadow: none; background: none; padding-inline: 0.3rem 0.5rem; min-width: 0; }
+.look-chip--tune.look-chip--on { border-color: var(--accent); box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / 0.45); }
+.look-chip--tune.look-chip--locked { background: none; }
+.look-chip--tune > .win-tune-btn { min-width: 1.9rem; height: 1.9rem; padding: 0; font-size: 0.75rem; }

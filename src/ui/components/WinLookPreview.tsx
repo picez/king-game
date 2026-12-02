@@ -3,13 +3,13 @@
 //   <WinEffectPreview id />      — a ~40px thumbnail: a still frame of the effect; it
 //                                  plays while hovered (mouse) or once per tap. With
 //                                  reduced/off motion it stays a still frame.
-//   <WinTunePreviewButton id />  — ▶ plays the tune once; follows the sound setting
-//                                  (off → disabled 🔇, subtle/full → that volume).
+//   <WinTunePreviewButton id />  — ▶ plays the tune (cutting any other one), ■ stops it;
+//                                  sound off → it still plays on this explicit tap, quietly.
 // ---------------------------------------------------------------------------
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { useI18n } from '../../i18n';
-import { isWinTuneId, playWinTune, winTuneLength } from '../../audio/winTunes';
+import { isWinTuneId, playWinTune, playingWinTune, stopWinTune, subscribeWinTune } from '../../audio/winTunes';
 import { useSoundPreference } from '../../audio/soundPreferenceStore';
 import { getEffectiveMotion } from './motionPreferenceStore';
 import { paintFrame, prepareCanvas } from './WinEffectCanvas';
@@ -67,23 +67,20 @@ export function WinEffectPreview({ id, size = 40 }: { id: string; size?: number 
 export function WinTunePreviewButton({ id }: { id: string }) {
   const { t } = useI18n();
   const pref = useSoundPreference();
-  const [playing, setPlaying] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-
+  const now = useSyncExternalStore(subscribeWinTune, playingWinTune, () => null);
   if (!isWinTuneId(id)) return null;
-  const muted = pref === 'off';
+  const playing = now === id;
   const name = `${t('level.preview')}: ${t(`level.winTune.${id}`)}`;
   return (
     <button type="button" className="win-tune-btn" aria-pressed={playing}
       aria-label={name} title={name}
       onClick={() => {
-        // An explicit tap on ▶ is a request to hear it: with sound off it still plays, quietly.
-        if (playing || !playWinTune(id, { preference: () => (muted ? 'subtle' : pref), isHidden: () => false })) return;
-        setPlaying(true);
-        timer.current = setTimeout(() => setPlaying(false), winTuneLength(id) * 1000 + 300);
+        if (playing) { stopWinTune(); return; } // ■ stops it
+        // An explicit tap is a request to hear it: with sound off it still plays, quietly.
+        // A tune that is already sounding is cut first (one at a time).
+        playWinTune(id, { preference: () => (pref === 'off' ? 'subtle' : pref), isHidden: () => false });
       }}>
-      <span aria-hidden="true">{playing ? '♪' : '▶'}</span>
+      <span aria-hidden="true">{playing ? '■' : '▶'}</span>
     </button>
   );
 }

@@ -125,7 +125,13 @@ export default function LevelPanel({ base, result, name, avatar, imageUrl, onLoo
                 </button>
               );
               const side = <LookPreviewSide slot={slot} id={r.id} />;
-              return slot === 'winTune' || slot === 'winEffect' || slot === 'trail'
+              if (slot === 'winTune') {
+                // One pill: ▶ on the left, the name (equip) on the right — two sibling buttons,
+                // so the play tap never equips and works while the tune is still locked.
+                const on = lv.looks[slot] === r.id;
+                return <span key={r.id} className={`look-chip look-chip--tune${on ? ' look-chip--on' : ''}${open ? '' : ' look-chip--locked'}`}>{side}{chip}</span>;
+              }
+              return slot === 'winEffect' || slot === 'trail'
                 ? <span key={r.id} className="look-chip-group">{side}{chip}</span>
                 : chip;
             })}

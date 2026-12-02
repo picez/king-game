@@ -415,6 +415,37 @@ export function scheduleWinTune(ctx: BaseAudioContext, id: WinTuneId, vol: numbe
   return master;
 }
 
+// ── the one tune that is sounding now ────────────────────────────────────────
+type Playing = { id: WinTuneId; master: GainNode; ctx: BaseAudioContext; done: ReturnType<typeof setTimeout> };
+let playing: Playing | null = null;
+const tuneListeners = new Set<() => void>();
+function setPlaying(next: Playing | null): void {
+  playing = next;
+  tuneListeners.forEach((l) => l());
+}
+
+/** Fade out and cut the tune that is sounding (if any). */
+export function stopWinTune(): void {
+  const p = playing;
+  if (!p) return;
+  clearTimeout(p.done);
+  try {
+    const now = p.ctx.currentTime;
+    p.master.gain.cancelScheduledValues(now);
+    p.master.gain.setValueAtTime(p.master.gain.value, now);
+    p.master.gain.linearRampToValueAtTime(0, now + 0.08);
+    setTimeout(() => { try { p.master.disconnect(); } catch { /* already gone */ } }, 120);
+  } catch { /* context gone */ }
+  setPlaying(null);
+}
+
+/** The id of the tune sounding now, or null — for ▶/■ buttons. */
+export function playingWinTune(): WinTuneId | null { return playing?.id ?? null; }
+export function subscribeWinTune(fn: () => void): () => void {
+  tuneListeners.add(fn);
+  return () => { tuneListeners.delete(fn); };
+}
+
 export interface PlayWinTuneEnv {
   preference(): SoundPreference;
   isHidden(): boolean;
@@ -438,8 +469,13 @@ export function playWinTune(id: string, env: PlayWinTuneEnv = defaultEnv): boole
     if (!ctx) return false;
     if (ctx.state === 'suspended') void ctx.resume().catch(() => { /* autoplay blocked → silent */ });
 
+    stopWinTune(); // one tune at a time: a new one cuts the previous (no overlap)
     const master = scheduleWinTune(ctx, id, vol, ctx.destination, ctx.currentTime + 0.06);
-    setTimeout(() => { try { master.disconnect(); } catch { /* already gone */ } }, (winTuneLength(id) + 2.4) * 1000);
+    const done = setTimeout(() => {
+      try { master.disconnect(); } catch { /* already gone */ }
+      if (playing?.master === master) setPlaying(null);
+    }, (winTuneLength(id) + 2.4) * 1000);
+    setPlaying({ id, master, ctx, done });
     return true;
   } catch {
     return false;
