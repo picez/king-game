@@ -73,16 +73,17 @@ export function WinTunePreviewButton({ id }: { id: string }) {
 
   if (!isWinTuneId(id)) return null;
   const muted = pref === 'off';
-  const name = t(`level.winTune.${id}`);
+  const name = `${t('level.preview')}: ${t(`level.winTune.${id}`)}`;
   return (
-    <button type="button" className="win-tune-btn" disabled={muted} aria-pressed={playing}
+    <button type="button" className="win-tune-btn" aria-pressed={playing}
       aria-label={name} title={name}
       onClick={() => {
-        if (playing || !playWinTune(id)) return;
+        // An explicit tap on ▶ is a request to hear it: with sound off it still plays, quietly.
+        if (playing || !playWinTune(id, { preference: () => (muted ? 'subtle' : pref), isHidden: () => false })) return;
         setPlaying(true);
         timer.current = setTimeout(() => setPlaying(false), winTuneLength(id) * 1000 + 300);
       }}>
-      <span aria-hidden="true">{muted ? '🔇' : playing ? '♪' : '▶'}</span>
+      <span aria-hidden="true">{playing ? '♪' : '▶'}</span>
     </button>
   );
 }

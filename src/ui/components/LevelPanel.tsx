@@ -28,10 +28,18 @@ function LookChipVisual({ slot, id, text }: { slot: LookSlot; id: string; text: 
     case 'badge': case 'avatar': return <span className="look-badge" aria-hidden="true">{text}</span>;
     case 'cardBack': return <><CardBackSwatch id={id} size={26} /><span aria-hidden="true">{text}</span></>;
     case 'felt': return <><FeltSwatch id={id} size={30} /><span aria-hidden="true">{text}</span></>;
-    case 'winEffect': return <><WinEffectPreview id={id} size={30} /><span aria-hidden="true">{text}</span></>;
-    case 'winTune': return <><WinTunePreviewButton id={id} /><span aria-hidden="true">{text}</span></>;
-    case 'trail': return <><TrailPreview id={id} size={30} /><span aria-hidden="true">{text}</span></>;
     default: return <span aria-hidden="true">{text}</span>;
+  }
+}
+
+/** A preview that plays on its own tap — kept OUTSIDE the chip so it never equips the look
+ *  and still works for looks the level has not opened yet. */
+function LookPreviewSide({ slot, id }: { slot: LookSlot; id: string }) {
+  switch (slot) {
+    case 'winTune': return <WinTunePreviewButton id={id} />;
+    case 'winEffect': return <WinEffectPreview id={id} size={30} />;
+    case 'trail': return <TrailPreview id={id} size={30} />;
+    default: return null;
   }
 }
 
@@ -109,13 +117,17 @@ export default function LevelPanel({ base, result, name, avatar, imageUrl, onLoo
             {LEVEL_REWARDS.filter((r) => r.slot === slot).map((r) => {
               const open = r.level <= lv.level;
               const text = rewardText(r, t);
-              return (
+              const chip = (
                 <button key={r.id} type="button" className="look-chip" disabled={!open} aria-pressed={lv.looks[slot] === r.id}
                   aria-label={open ? text : `${text}, ${fmt(t('level.from'), { n: r.level })}`} onClick={() => void wear(slot, r.id)}>
                   <LookChipVisual slot={slot} id={r.id} text={text} />
                   {!open && <span className="look-chip__lock" aria-hidden="true">🔒 {r.level}</span>}
                 </button>
               );
+              const side = <LookPreviewSide slot={slot} id={r.id} />;
+              return slot === 'winTune' || slot === 'winEffect' || slot === 'trail'
+                ? <span key={r.id} className="look-chip-group">{side}{chip}</span>
+                : chip;
             })}
           </div>
         </fieldset>

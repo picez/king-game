@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SeatLooksProvider, SeatName, lookAvatar } from './seatLooks';
 import type { PublicLevel } from '../../progress/levels';
@@ -7,13 +8,12 @@ const look: PublicLevel = { level: 30, frame: 'gold', color: 'sky', badge: '🔥
 
 describe('looks at the table (Stage 46.1)', () => {
   it('outside a room the name renders exactly as before', () => {
-    expect(renderToStaticMarkup(<SeatName seat={1}>Ann</SeatName>)).toBe('Ann');
+    expect(renderToStaticMarkup(h(SeatName, { seat: 1 }, 'Ann'))).toBe('Ann');
   });
   it('a seat with a worn look gets the colour, badge and frame ring; others stay plain', () => {
     const html = renderToStaticMarkup(
-      <SeatLooksProvider looks={new Map([[1, look]])}>
-        <SeatName seat={1}>Ann</SeatName>|<SeatName seat={2}>Bob</SeatName>
-      </SeatLooksProvider>,
+      h(SeatLooksProvider, { looks: new Map([[1, look]]) },
+        h(SeatName, { seat: 1 }, 'Ann'), '|', h(SeatName, { seat: 2 }, 'Bob')),
     );
     expect(html).toContain('seat-look--gold');
     expect(html).toContain('look-name--sky');

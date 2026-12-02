@@ -112,3 +112,6 @@
   font-size: 0.72em; line-height: 1.5; font-weight: 600; letter-spacing: 0.02em;
   color: var(--look-gold, #f0c23a); border: 1px solid currentColor; opacity: 0.9; white-space: nowrap;
 }
+/* Stage 46.1: a look with a playable preview (tune / victory effect / trail) — the preview
+   sits beside the chip, so tapping it never equips the look and works while still locked. */
+.look-chip-group { display: inline-flex; align-items: center; gap: 4px; }
