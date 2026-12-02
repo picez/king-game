@@ -9,6 +9,11 @@ also reported at `GET /health/diagnostics` (`version` field).
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-02 — Hearts with friends, levels and rewards, bot difficulty, voice relay
+
+Minor release. Database migrations `0017_user_looks.sql` and `0018_user_looks_more.sql` (both already
+applied in production); no dependency change.
+
 ### Added
 - **Player wishes (Stage 47.1).**
   - The 51 bot now takes a table joker back (REPLACE_JOKER) when it holds the exact card the joker
