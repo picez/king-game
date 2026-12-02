@@ -9,6 +9,13 @@ also reported at `GET /health/diagnostics` (`version` field).
 
 ## [Unreleased]
 
+### Changed — polish (Stage 48.3)
+- **Solitaire and solo Hearts finish** now play the worn victory effect and tune, like the table games.
+- **Card-back PNG fallbacks** of the six level backs are palette-quantized (256 colours): ~0.5 MB → ~0.2 MB
+  each, no visible change; `scripts/gen-level-card-backs.mjs` writes them that way.
+- **Hearts / Tarneeb on a short desktop window:** on a wide but short felt the top and bottom seat plates
+  step aside from the trick instead of being covered by its cards.
+
 ### Fixed
 - **A rematch was sometimes not counted (Stage 48.2).** The stats/history key was the room code plus the
   outcome (Durak: the fool and the winners), so a rematch in the same room that ended the same way was

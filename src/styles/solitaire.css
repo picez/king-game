@@ -127,7 +127,7 @@
 .sol-modal__box h3 { margin-top: 0; }
 .sol-modal__box p { margin: 0.4rem 0; line-height: 1.45; }
 .sol-modal__box .btn { min-height: 44px; margin-top: 0.5rem; }
-.sol-win { text-align: center; }
+.sol-win { text-align: center; position: relative; isolation: isolate; } /* hosts WinnerCelebration (48.3) */
 .sol-win__burst { font-size: 2.6rem; }
 .sol-win__line { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .sol-win__best { color: var(--text-muted); }

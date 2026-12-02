@@ -367,3 +367,12 @@ td.tarneeb-rank__score { font-weight: 900; font-size: 1rem; color: var(--text); 
 @media (max-height: 700px) and (orientation: portrait) {
   .screen.table-shell.tarneeb-screen { gap: 0.3rem; }
 }
+
+/* Stage 48.3 — a WIDE but short felt (a short desktop window, ~600px tall): the 8.4rem trick
+   area fills the felt's height and covered the top and bottom seat plates. Where the felt is
+   wide enough, those two plates step aside from the centre column (top → left of it,
+   bottom → right of it) and keep their vertical place. */
+@container (max-height: 240px) and (min-width: 560px) {
+  .tarneeb-seat--top { left: calc(50% - 4.2rem - 0.6rem); transform: translateX(-100%); }
+  .tarneeb-seat--bottom { left: calc(50% + 4.2rem + 0.6rem); transform: none; }
+}

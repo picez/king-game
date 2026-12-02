@@ -377,7 +377,9 @@ for (const id of ids) {
   }
   if (!existsSync(shot)) { console.error(`  FAILED ${id}: Chrome wrote no screenshot`); continue; }
   const ff = (args) => spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', shot, ...args], { encoding: 'utf8' });
-  const p = ff(['-pix_fmt', 'rgb24', '-pred', 'mixed', '-compression_level', '9', png]);
+  // (48.3) The PNG is only the fallback for browsers without WebP: a 256-colour palette
+  // (error-diffused) halves it with no visible change.
+  const p = ff(['-vf', 'split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a', '-compression_level', '9', png]);
   const w = ff(['-c:v', 'libwebp', '-quality', '90', '-compression_level', '6', webp]);
   if (p.status !== 0 || w.status !== 0) { console.error(`  ENCODE FAILED ${id}: ${p.stderr}${w.stderr}`); continue; }
   console.log(`  back-${id}.png ${(statSync(png).size / 1024).toFixed(0)} KB, .webp ${(statSync(webp).size / 1024).toFixed(0)} KB`);

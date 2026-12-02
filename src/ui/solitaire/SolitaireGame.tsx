@@ -17,6 +17,7 @@ import PileBoard from './PileBoard';
 import { PyramidBoard, TriPeaksBoard } from './PeakBoards';
 import HeartsBoard from './HeartsBoard';
 import ReportButton from '../components/ReportButton';
+import WinnerCelebration from '../components/WinnerCelebration';
 import type { HeartsState } from '../../solitaire/hearts';
 import type { HeartsMove } from '../../solitaire/engine';
 import { formatClock } from './format';
@@ -175,6 +176,8 @@ export default function SolitaireGame({ session, stats, ranked, badges = [], onC
       {isHearts && (won || lost) && !busy && (
         <div className="sol-modal" role="dialog" aria-modal="true" aria-label={t('hearts.over')}>
           <div className="sol-modal__box sol-win">
+            {/* (Stage 48.3) the worn victory effect + tune, as on the table games' finish screens */}
+            <WinnerCelebration kind={won ? 'win' : 'loss'} resultKey={`sol|${session.key}|${session.seed}|${session.moves.length}`} />
             <div className="sol-win__burst" aria-hidden="true">{won ? '🎉' : '♥️'}</div>
             <h3>{t('hearts.over')}</h3>
             <p className="sol-win__line">{won
@@ -213,6 +216,7 @@ export default function SolitaireGame({ session, stats, ranked, badges = [], onC
       {won && !isHearts && (
         <div className="sol-modal" role="dialog" aria-modal="true" aria-label={t('sol.won')}>
           <div className="sol-modal__box sol-win">
+            <WinnerCelebration kind="win" resultKey={`sol|${session.key}|${session.seed}|${session.moves.length}`} />
             <div className="sol-win__burst" aria-hidden="true">🎉</div>
             <h3>{t('sol.won')}</h3>
             <p className="sol-win__line">⏱ {formatClock(session.elapsedMs)} · ↔ {session.moves.length}</p>
