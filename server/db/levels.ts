@@ -69,7 +69,7 @@ export async function loadXpEvents(userId: string): Promise<XpEvent[]> {
 
 /** XP of the earned badges (the same predicates the Profile shows). */
 async function achievementXp(userId: string): Promise<number> {
-  const [king, durak, deberc, tarneeb, tarneebSolo, preferans, fiftyOne, poker] = await Promise.all([
+  const [king, durak, deberc, tarneeb, tarneebSolo, preferans, fiftyOne, poker, hearts] = await Promise.all([
     import('./stats').then((m) => m.getUserStats(userId)),
     import('./durakStats').then((m) => m.getDurakStats(userId)),
     import('./debercStats').then((m) => m.getDebercStats(userId)),
@@ -78,6 +78,7 @@ async function achievementXp(userId: string): Promise<number> {
     import('./preferansStats').then((m) => m.getPreferansStats(userId)),
     import('./fiftyOneStats').then((m) => m.getFiftyOneStats(userId)),
     import('./pokerStats').then((m) => m.getPokerStats(userId)),
+    import('./heartsStats').then((m) => m.getHeartsStats(userId)),
   ]);
   // Through the client's own parsers, so both sides evaluate the very same shapes.
   const p = await import('../../src/net/statsApi');
@@ -85,7 +86,7 @@ async function achievementXp(userId: string): Promise<number> {
     king: p.parseKingStats({ stats: king }), durak: p.parseDurakStats({ stats: durak }), deberc: p.parseDebercStats({ stats: deberc }),
     tarneeb: p.parseTarneebStats({ stats: tarneeb }), tarneebSolo: p.parseTarneebStats({ stats: tarneebSolo }),
     preferans: p.parsePreferansStats({ stats: preferans }), fiftyOne: p.parseFiftyOneStats({ stats: fiftyOne }),
-    poker: p.parsePokerStats({ stats: poker }), solitaire: null,
+    poker: p.parsePokerStats({ stats: poker }), hearts: p.parseHeartsStats({ stats: hearts }), solitaire: null,
   };
   return evaluateAchievements(all).reduce((n, r) => n + (r.earned ? ACHIEVEMENT_XP[r.achievement.rarity] : 0), 0);
 }

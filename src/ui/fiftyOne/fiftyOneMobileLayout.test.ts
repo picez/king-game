@@ -332,10 +332,10 @@ describe('the social UI is ONE in-flow block (Stage 38.0.14)', () => {
   });
 
   it('(38.0.14) every game hands the SAME node to a generic in-flow slot', () => {
-    // Four games build it through `renderSocial(true, …)`; 51 and Poker build their own
+    // Five games (Hearts included) build it through `renderSocial(true, …)`; 51 and Poker build their own
     // RoomSocial (they own extra slots). None of them renders it as a sibling overlay.
-    expect((roomSrc.match(/renderSocial\(true/g) ?? []).length).toBe(4);
-    expect((roomSrc.match(/socialSlot=\{renderSocial\(true/g) ?? []).length).toBe(4);
+    expect((roomSrc.match(/renderSocial\(true/g) ?? []).length).toBe(5);
+    expect((roomSrc.match(/socialSlot=\{renderSocial\(true/g) ?? []).length).toBe(5);
     expect(roomSrc).not.toContain('variant="docked"');
     expect(roomSrc).not.toContain('variant="sheet"');
     const poker = roomSrc.slice(roomSrc.indexOf("if (net.room?.gameType === 'poker') {"));

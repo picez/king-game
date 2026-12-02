@@ -20,7 +20,7 @@ import { pokerReducer } from '../games/poker/engine';
 import type { GameType } from '../games/catalog';
 import type { PokerState } from '../games/poker/types';
 
-const ALL_GAMES: GameType[] = ['king', 'durak', 'deberc', 'tarneeb', 'preferans', 'fifty-one', 'poker'];
+const ALL_GAMES: GameType[] = ['king', 'durak', 'deberc', 'tarneeb', 'preferans', 'fifty-one', 'poker', 'hearts'];
 
 /** The server's exact CREATE_ROOM game-type resolution (wsHandlers): `msg.gameType ?? 'king'`. */
 function serverGameType(msg: { gameType?: GameType }): GameType {

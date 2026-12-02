@@ -22,6 +22,7 @@ import { getActingPlayerId } from '../src/core/gameEngine';
 import { seatToPlayerId, humanError } from '../src/net/online';
 import { getValidBids, getValidPlayableCards } from '../src/games/tarneeb/rules';
 import { preferansBotAction } from '../src/games/preferans/ai';
+import { getValidPlayableCards as heartsLegal } from '../src/games/hearts/rules';
 import { CHAT_MEDIA } from '../src/net/chatMediaCatalog';
 
 const PORT = 3990;
@@ -1007,6 +1008,87 @@ async function main() {
   await sleep(200);
   check(!pflHost.room.members.some((m) => m.name === 'PfLeaver'), 'leave lobby frees the Preferans seat');
   pflHost.ws.close(); pflJoin.ws.close();
+
+  // 2z) ONLINE Hearts (the 8th table game): host a 4-seat room, a 2nd human + 2 bots,
+  // start, redaction per human (hands + hidden pass picks), the humans pass and play,
+  // a trick completes, out-of-turn is refused, a lifecycle action is refused, reconnect.
+  console.log('\n[2z] online Hearts room');
+  const hzHost = await connect();
+  sendMsg(hzHost, { t: 'CREATE_ROOM', name: 'HzHost', modeSelectionType: 'fixed', gameType: 'hearts', heartsTargetScore: 50 });
+  await sleep(220);
+  check(hzHost.room?.gameType === 'hearts', 'CREATE_ROOM hearts → room.gameType hearts');
+  check(hzHost.room?.playerCount === 4 && hzHost.room?.heartsTargetScore === 50, 'Hearts room is 4 seats with the host target 50');
+  const hzCode = hzHost.room.code;
+  sendMsg(hzHost, { t: 'START_GAME' });
+  await sleep(200);
+  check(!hzHost.state, 'Hearts start rejected before 4 seats');
+  const hzJoin = await connect();
+  sendMsg(hzJoin, { t: 'JOIN_ROOM', code: hzCode, name: 'HzJoin' });
+  await sleep(200);
+  sendMsg(hzHost, { t: 'ADD_BOT' });
+  sendMsg(hzHost, { t: 'ADD_BOT' });
+  await sleep(300);
+  sendMsg(hzHost, { t: 'START_GAME' });
+  await sleep(450);
+  check(hzHost.state?.gameType === 'hearts', 'online Hearts start → HeartsState over WS');
+  check(hzHost.state?.phase === 'passing' && hzHost.state?.passDir === 'left', 'Hearts starts by passing left');
+  const hzHumans = { [hzHost.seat]: hzHost, [hzJoin.seat]: hzJoin };
+  const hzLeak = (st, mySeat) => st.handsBySeat.some((h, seat) => seat !== mySeat && h.some((c) => c.rank !== '?'))
+    || st.passPicks.some((p, seat) => seat !== mySeat && p && p.some((c) => c.rank !== '?'))
+    || st.received.some((r, seat) => seat !== mySeat && r != null);
+  check(!hzLeak(hzHost.state, hzHost.seat) && !hzLeak(hzJoin.state, hzJoin.seat), 'no other hand / pick leaks to either human');
+  {
+    const offHuman = [hzHost, hzJoin].find((c) => c.seat !== hzHost.state.currentSeat);
+    offHuman.lastError = null;
+    sendMsg(offHuman, { t: 'ACTION_REQUEST', action: { type: 'PASS_CARDS', cards: offHuman.state.handsBySeat[offHuman.seat].slice(0, 3) } });
+    await sleep(150);
+    check(offHuman.lastError != null, 'out-of-turn Hearts pass rejected server-side');
+    offHuman.lastError = null;
+    sendMsg(offHuman, { t: 'ACTION_REQUEST', action: { type: 'START_NEXT_HAND' } });
+    await sleep(150);
+    check(offHuman.lastError != null, 'a client START_NEXT_HAND is rejected');
+  }
+  let hzPassed = 0, hzPlayed = 0, hzTrick = false, hzPickHidden = true;
+  for (let step = 0; step < 400 && !(hzTrick && hzPlayed > 0 && hzPassed === 2); step++) {
+    const s = hzHost.state;
+    if (!s || s.phase === 'game_finished') break;
+    if (s.tricksPlayed >= 1) hzTrick = true;
+    const human = hzHumans[s.currentSeat];
+    if (!human || (s.phase !== 'passing' && s.phase !== 'playing')) { await sleep(80); continue; }
+    const hs = human.state, seat = human.seat;
+    if (hs.currentSeat !== seat || hs.phase !== s.phase) { await sleep(60); continue; }
+    const before = JSON.stringify(hs);
+    if (hs.phase === 'passing') {
+      sendMsg(human, { t: 'ACTION_REQUEST', action: { type: 'PASS_CARDS', cards: hs.handsBySeat[seat].slice(0, 3) } });
+    } else {
+      const legal = heartsLegal(hs, seat);
+      if (legal.length) sendMsg(human, { t: 'ACTION_REQUEST', action: { type: 'PLAY_CARD', card: legal[0] } });
+    }
+    await sleep(120);
+    if (JSON.stringify(human.state) !== before) {
+      if (hs.phase === 'passing') {
+        hzPassed++;
+        const other = Object.values(hzHumans).find((c) => c !== human);
+        const pick = other.state?.passPicks?.[seat];
+        if (other.state?.phase === 'passing' && pick && pick.some((c) => c.rank !== '?')) hzPickHidden = false;
+      } else hzPlayed++;
+    }
+  }
+  check(hzPassed === 2, 'both humans passed 3 cards online');
+  check(hzPickHidden, "a human's pass pick stays hidden from the other human");
+  check(hzPlayed > 0, 'a human Hearts card was accepted online');
+  check(hzTrick, 'at least one Hearts trick completed online');
+  check(hzHost.state && hzHost.state.received[hzHost.seat]?.length === 3, 'the host sees the 3 cards it received');
+  const hzToken = hzHost.token;
+  hzHost.ws.close();
+  await sleep(250);
+  const hzBack = await connect();
+  sendMsg(hzBack, { t: 'RECONNECT', code: hzCode, reconnectToken: hzToken });
+  await sleep(350);
+  check(!hzBack.lastError && hzBack.state?.gameType === 'hearts', 'reconnect restores the online Hearts game');
+  check(hzBack.state.handsBySeat[hzBack.seat].every((c) => c.rank !== '?') && !hzLeak(hzBack.state, hzBack.seat),
+    'reconnected Hearts player sees only their own hand');
+  hzBack.ws.close(); hzJoin.ws.close();
 
   // 3) Host starts the game
   console.log('\n[2] start game → mode selection');

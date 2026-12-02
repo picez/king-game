@@ -17,6 +17,7 @@ import type { TarneebState, TarneebAction } from './tarneeb/types';
 import type { PreferansState, PreferansAction } from './preferans/types';
 import type { FiftyOneState, FiftyOneAction } from './fiftyOne/types';
 import type { PokerState, PokerAction } from './poker/types';
+import type { HeartsState, HeartsAction } from './hearts/types';
 
-export type AnyGameState = GameState | DurakState | DebercState | TarneebState | PreferansState | FiftyOneState | PokerState;
-export type AnyGameAction = GameAction | DurakAction | DebercAction | TarneebAction | PreferansAction | FiftyOneAction | PokerAction;
+export type AnyGameState = GameState | DurakState | DebercState | TarneebState | PreferansState | FiftyOneState | PokerState | HeartsState;
+export type AnyGameAction = GameAction | DurakAction | DebercAction | TarneebAction | PreferansAction | FiftyOneAction | PokerAction | HeartsAction;

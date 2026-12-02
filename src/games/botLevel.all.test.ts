@@ -9,7 +9,7 @@ import { buildCreateIntent, firstConnectMessage } from '../net/online';
 import type { RoomSnapshot } from '../net/messages';
 import type { GameType } from './catalog';
 
-const SEATS: Record<GameType, number> = { king: 4, durak: 4, deberc: 4, tarneeb: 4, preferans: 3, 'fifty-one': 4, poker: 4 };
+const SEATS: Record<GameType, number> = { king: 4, durak: 4, deberc: 4, tarneeb: 4, preferans: 3, 'fifty-one': 4, poker: 4, hearts: 4 };
 
 function room(gameType: GameType): RoomSnapshot {
   const n = SEATS[gameType];

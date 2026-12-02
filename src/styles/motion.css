@@ -50,6 +50,7 @@
    on the slot are untouched — no layout jump. --- */
 .trick-slot > .card,
 .tarneeb-play > .card,
+.hearts-play > .card,
 .durak-pair > .card,
 .durak-pair__def > .card {
   animation: card-table-settle 200ms ease-out backwards;
@@ -59,7 +60,8 @@
    Deberc (reuses .durak-seat--acting) and Tarneeb. King keeps its equivalent
    seat-glow in table.css. Single acting seat at a time → cheap. --- */
 .durak-seat--acting,
-.tarneeb-seat--acting {
+.tarneeb-seat--acting,
+.hearts-seat--acting {
   animation: seat-active-glow 1.8s ease-in-out infinite;
 }
 
@@ -84,10 +86,12 @@
   :where(.player-hand) > .card,
 .trick-slot > .card,
 .tarneeb-play > .card,
+.hearts-play > .card,
 .durak-pair > .card,
 .durak-pair__def > .card,
 .durak-seat--acting,
 .tarneeb-seat--acting,
+.hearts-seat--acting,
 .tarneeb-seat__bid,
 .tarneeb-trumpbar,
 .tarneeb-bid,
@@ -122,12 +126,14 @@
    its selectors are listed too since CSS is global). Stilled in BOTH reduced+off. */
 :root[data-motion-effective="reduced"] .durak-seat--acting,
 :root[data-motion-effective="reduced"] .tarneeb-seat--acting,
+:root[data-motion-effective="reduced"] .hearts-seat--acting,
 :root[data-motion-effective="reduced"] .tseat--active,
 :root[data-motion-effective="reduced"] .trick-slot--winning,
 :root[data-motion-effective="reduced"] .tseat--winner,
 :root[data-motion-effective="reduced"] .tseat__tricks--bump,
 :root[data-motion-effective="off"] .durak-seat--acting,
 :root[data-motion-effective="off"] .tarneeb-seat--acting,
+:root[data-motion-effective="off"] .hearts-seat--acting,
 :root[data-motion-effective="off"] .tseat--active,
 :root[data-motion-effective="off"] .trick-slot--winning,
 :root[data-motion-effective="off"] .tseat--winner,
@@ -148,6 +154,7 @@
 :root[data-motion-effective="off"] :where(.player-hand) > .card,
 :root[data-motion-effective="off"] .trick-slot > .card,
 :root[data-motion-effective="off"] .tarneeb-play > .card,
+:root[data-motion-effective="off"] .hearts-play > .card,
 :root[data-motion-effective="off"] .durak-pair > .card,
 :root[data-motion-effective="off"] .durak-pair__def > .card,
 :root[data-motion-effective="off"] .tarneeb-seat__bid,

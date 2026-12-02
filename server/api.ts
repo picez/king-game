@@ -560,6 +560,11 @@ async function handleGetFiftyOneStats(req: IncomingMessage, res: ServerResponse,
   json(res, 200, { gameType: 'fifty-one', stats: await getFiftyOneStats(userId) }, corsHeaders(req));
 }
 
+async function handleGetHeartsStats(req: IncomingMessage, res: ServerResponse, userId: string): Promise<void> {
+  const { getHeartsStats } = await import('./db/heartsStats');
+  json(res, 200, { gameType: 'hearts', stats: await getHeartsStats(userId) }, corsHeaders(req));
+}
+
 async function handleGetPokerStats(req: IncomingMessage, res: ServerResponse, userId: string): Promise<void> {
   const { getPokerStats } = await import('./db/pokerStats');
   json(res, 200, { gameType: 'poker', stats: await getPokerStats(userId) }, corsHeaders(req));
@@ -649,6 +654,13 @@ async function handleGetFiftyOneLeaderboard(req: IncomingMessage, res: ServerRes
   let selfUserId: string | null = null;
   try { selfUserId = await resolveUserId(req); } catch { selfUserId = null; }
   json(res, 200, { gameType: 'fifty-one', leaderboard: await getFiftyOneLeaderboard(20, selfUserId) }, corsHeaders(req));
+}
+
+async function handleGetHeartsLeaderboard(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const { getHeartsLeaderboard } = await import('./db/heartsStats');
+  let selfUserId: string | null = null;
+  try { selfUserId = await resolveUserId(req); } catch { selfUserId = null; }
+  json(res, 200, { gameType: 'hearts', leaderboard: await getHeartsLeaderboard(20, selfUserId) }, corsHeaders(req));
 }
 
 async function handleGetPokerLeaderboard(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -964,6 +976,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     if (path === '/api/games/preferans/leaderboard' && method === 'GET') return await handleGetPreferansLeaderboard(req, res);
     if (path === '/api/games/fifty-one/leaderboard' && method === 'GET') return await handleGetFiftyOneLeaderboard(req, res);
     if (path === '/api/games/poker/leaderboard' && method === 'GET') return await handleGetPokerLeaderboard(req, res);
+    if (path === '/api/games/hearts/leaderboard' && method === 'GET') return await handleGetHeartsLeaderboard(req, res);
 
     // Session-required routes.
     const requireUser = async (): Promise<string | null> => {
@@ -1044,6 +1057,9 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     }
     if (path === '/api/games/poker/stats' && method === 'GET') {
       const u = await requireUser(); if (!u) return; return await handleGetPokerStats(req, res, u);
+    }
+    if (path === '/api/games/hearts/stats' && method === 'GET') {
+      const u = await requireUser(); if (!u) return; return await handleGetHeartsStats(req, res, u);
     }
 
     // ONLINE participation tracker (Stage 38.0.6) — the caller's OWN counters only.

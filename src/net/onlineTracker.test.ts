@@ -28,8 +28,8 @@ function cells(t: OnlineTracker) {
 }
 
 describe('the tracked scope is fixed and excludes Poker', () => {
-  it('tracks exactly the six online non-Poker games', () => {
-    expect([...TRACKED_ONLINE_GAMES]).toEqual(['king', 'durak', 'deberc', 'tarneeb', 'preferans', 'fifty-one']);
+  it('tracks exactly the seven online non-Poker games (Hearts included)', () => {
+    expect([...TRACKED_ONLINE_GAMES]).toEqual(['king', 'durak', 'deberc', 'tarneeb', 'preferans', 'fifty-one', 'hearts']);
     expect(TRACKED_ONLINE_GAMES).not.toContain('poker');
   });
   it('has exactly two categories and never a third', () => {
@@ -45,10 +45,10 @@ describe('the tracked scope is fixed and excludes Poker', () => {
 });
 
 describe('the matrix is always complete and zero-filled', () => {
-  it('an empty input still yields overall + 6 games × 2 categories', () => {
+  it('an empty input still yields overall + 7 games × 2 categories', () => {
     const t = buildOnlineTracker([]);
     expect(Object.keys(t.byGame).sort()).toEqual([...TRACKED_ONLINE_GAMES].sort());
-    expect(cells(t)).toHaveLength(14);
+    expect(cells(t)).toHaveLength(16);
     for (const { where, c } of cells(t)) expect(c, where).toEqual(emptyCounters());
     expect(trackerIsEmpty(t)).toBe(true);
   });

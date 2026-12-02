@@ -19,6 +19,7 @@ describe('all six games render the hand through the shared draggable tray', () =
     ['Tarneeb', 'src/ui/tarneeb/TarneebGameScreen.tsx'],
     ['Preferans', 'src/ui/preferans/PreferansGameScreen.tsx'],
     ['FiftyOne', 'src/ui/fiftyOne/FiftyOneGameScreen.tsx'],
+    ['Hearts', 'src/ui/hearts/HeartsGameScreen.tsx'],
   ];
   for (const [name, path] of screens) {
     it(`${name} uses useManualHandOrder + HandReorderTray (items from the ordered hand)`, () => {

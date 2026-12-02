@@ -3,6 +3,7 @@
 // external dependencies — built-in zlib only, same technique as generate-icons.mjs.
 //
 //   node scripts/gen-visual-assets.mjs   (or: npm run visuals)
+//   node scripts/gen-visual-assets.mjs --only game-hearts   (just the matching outputs)
 //
 // Emits opaque backgrounds/texture/card-back + transparent game icons as valid
 // PNGs (supersampled for smooth edges). These are v1 procedural assets on the
@@ -271,6 +272,33 @@ function iconPoker(nx, ny) {
   }, 0.012);
 }
 
+// a broken heart (Hearts — avoid the points; "hearts are broken"). A true heart SDF
+// (Inigo Quilez's sdHeart) in brass, split by a zigzag crack carved through it, so the
+// rim outline follows the crack too. Distinct from crown/jester/gem/spade/top-hat/
+// fanned-cards/chip and legible at 32–64 px. No text.
+function segDist(px, py, ax, ay, bx, by) {
+  const vx = bx - ax, vy = by - ay, wx = px - ax, wy = py - ay;
+  const t = clamp((wx * vx + wy * vy) / (vx * vx + vy * vy));
+  return Math.hypot(wx - vx * t, wy - vy * t);
+}
+function sdHeart(x, y) {
+  x = Math.abs(x);
+  const d2 = (a, b) => a * a + b * b;
+  if (y + x > 1) return Math.sqrt(d2(x - 0.25, y - 0.75)) - Math.SQRT2 / 4;
+  const m = 0.5 * Math.max(x + y, 0);
+  return Math.sqrt(Math.min(d2(x, y - 1), d2(x - m, y - m))) * Math.sign(x - y);
+}
+const CRACK = [[0.50, 0.20], [0.44, 0.39], [0.56, 0.53], [0.455, 0.68], [0.50, 0.87]];
+function iconHearts(nx, ny) {
+  return emblem(nx, ny, (x, y) => {
+    const S = 0.72;
+    const heart = -sdHeart((x - 0.5) / S, (0.895 - y) / S) * S;   // >0 inside
+    let crack = Infinity;
+    for (let i = 1; i < CRACK.length; i++) crack = Math.min(crack, segDist(x, y, ...CRACK[i - 1], ...CRACK[i]));
+    return Math.min(heart, crack - 0.02);
+  }, 0.010);
+}
+
 // ── P1: finish frame (ornamental transparent banner behind a winner summary) ──
 // Transparent interior (content shows through) + a brass double-line rounded-rect
 // border, 8-point corner rosettes, and a very faint warm interior glow. No text.
@@ -341,28 +369,30 @@ function write(path, buf) { writeFileSync(path, buf); return statSync(path).size
 const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
 let total = 0;
 const out = [];
-const emit = (rel, buf) => { const abs = join(ROOT, 'public', rel); const s = write(abs, buf); total += s; out.push([rel, s]); console.log(`  ${rel}  ${kb(s)}`); };
+const ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
+const emit = (rel, make) => { if (ONLY && !rel.includes(ONLY)) return; const buf = typeof make === 'function' ? make() : make; const abs = join(ROOT, 'public', rel); const s = write(abs, buf); total += s; out.push([rel, s]); console.log(`  ${rel}  ${kb(s)}`); };
 
 console.log('Generating P0 visual assets…');
-emit('visual/felt-tile.png', png(1024, 1024, 2, feltTile));
-emit('visual/menu-hero-portrait.png', png(1242, 2208, 1, (x, y) => hero(x, y, true)));
-emit('visual/menu-hero-wide.png', png(2560, 1440, 1, (x, y) => hero(x, y, false)));
-emit('cards/back/back-green.png', png(750, 1050, 3, cardBackWith(FELT_LIT, FELT_EDGE)));
-emit('cards/back/back-red.png', png(750, 1050, 3, cardBackWith(BURGUNDY_LIT, BURGUNDY_EDGE)));
-emit('cards/back/back-blue.png', png(750, 1050, 3, cardBackWith(SAPPHIRE_LIT, SAPPHIRE_EDGE)));
-emit('cards/back/back-dark.png', png(750, 1050, 3, cardBackWith(CHARCOAL_LIT, CHARCOAL_EDGE)));
-emit('visual/icons/game-king.png', png(512, 512, 4, iconKing));
-emit('visual/icons/game-durak.png', png(512, 512, 4, iconDurak));
-emit('visual/icons/game-deberc.png', png(512, 512, 4, iconDeberc));
-emit('visual/icons/game-tarneeb.png', png(512, 512, 4, iconTarneeb));
-emit('visual/icons/game-preferans.png', png(512, 512, 4, iconPreferans));
-emit('visual/icons/game-fifty-one.png', png(512, 512, 4, iconFiftyOne));
-emit('visual/icons/game-poker.png', png(512, 512, 4, iconPoker));
+emit('visual/felt-tile.png', () => png(1024, 1024, 2, feltTile));
+emit('visual/menu-hero-portrait.png', () => png(1242, 2208, 1, (x, y) => hero(x, y, true)));
+emit('visual/menu-hero-wide.png', () => png(2560, 1440, 1, (x, y) => hero(x, y, false)));
+emit('cards/back/back-green.png', () => png(750, 1050, 3, cardBackWith(FELT_LIT, FELT_EDGE)));
+emit('cards/back/back-red.png', () => png(750, 1050, 3, cardBackWith(BURGUNDY_LIT, BURGUNDY_EDGE)));
+emit('cards/back/back-blue.png', () => png(750, 1050, 3, cardBackWith(SAPPHIRE_LIT, SAPPHIRE_EDGE)));
+emit('cards/back/back-dark.png', () => png(750, 1050, 3, cardBackWith(CHARCOAL_LIT, CHARCOAL_EDGE)));
+emit('visual/icons/game-king.png', () => png(512, 512, 4, iconKing));
+emit('visual/icons/game-durak.png', () => png(512, 512, 4, iconDurak));
+emit('visual/icons/game-deberc.png', () => png(512, 512, 4, iconDeberc));
+emit('visual/icons/game-tarneeb.png', () => png(512, 512, 4, iconTarneeb));
+emit('visual/icons/game-preferans.png', () => png(512, 512, 4, iconPreferans));
+emit('visual/icons/game-fifty-one.png', () => png(512, 512, 4, iconFiftyOne));
+emit('visual/icons/game-poker.png', () => png(512, 512, 4, iconPoker));
+emit('visual/icons/game-hearts.png', () => png(512, 512, 4, iconHearts));
 
 console.log('Generating P1 visual assets (finish frame + seat badges)…');
-emit('visual/finish-frame.png', png(1600, 700, 2, finishFrame));
-emit('visual/badges/badge-host.png',    png(256, 256, 4, (x, y) => badgeCoin(x, y, inHost, 0.012, ACCENT_LIGHT)));
-emit('visual/badges/badge-bot.png',     png(256, 256, 4, (x, y) => badgeCoin(x, y, inBot, 0.012, [156, 214, 240])));
-emit('visual/badges/badge-offline.png', png(256, 256, 4, (x, y) => badgeCoin(x, y, inOffline, 0.012, [232, 150, 150])));
-emit('visual/badges/badge-active.png',  png(256, 256, 4, (x, y) => badgeCoin(x, y, inActive, 0.012, ACCENT_LIGHT)));
+emit('visual/finish-frame.png', () => png(1600, 700, 2, finishFrame));
+emit('visual/badges/badge-host.png',    () => png(256, 256, 4, (x, y) => badgeCoin(x, y, inHost, 0.012, ACCENT_LIGHT)));
+emit('visual/badges/badge-bot.png',     () => png(256, 256, 4, (x, y) => badgeCoin(x, y, inBot, 0.012, [156, 214, 240])));
+emit('visual/badges/badge-offline.png', () => png(256, 256, 4, (x, y) => badgeCoin(x, y, inOffline, 0.012, [232, 150, 150])));
+emit('visual/badges/badge-active.png',  () => png(256, 256, 4, (x, y) => badgeCoin(x, y, inActive, 0.012, ACCENT_LIGHT)));
 console.log(`Total: ${kb(total)} across ${out.length} files.`);

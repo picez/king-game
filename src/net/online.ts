@@ -43,7 +43,7 @@ export function isJoinError(code: ErrorCode | null | undefined): boolean {
 
 /** What the user chose on the start menu — the single intent for a session. */
 export type OnlineIntent =
-  | { kind: 'create'; name: string; modeSelectionType: 'fixed' | 'dealer_choice'; password?: string; avatar?: string; turnTimerSec?: number; gameType?: GameType; variant?: DurakVariant; matchSize?: DebercMatchSize; playerCount?: 2 | 3 | 4 | 5 | 6; tarneebVariant?: TarneebVariant; tarneebTargetScore?: number; preferansRules?: PreferansRuleOptions; tarneebRules?: TarneebRuleOptions; fiftyOneEliminationScore?: number; pokerSmallBlind?: number; pokerBigBlind?: number; pokerBlindGrowth?: number; botLevel?: BotLevel }
+  | { kind: 'create'; name: string; modeSelectionType: 'fixed' | 'dealer_choice'; password?: string; avatar?: string; turnTimerSec?: number; gameType?: GameType; variant?: DurakVariant; matchSize?: DebercMatchSize; playerCount?: 2 | 3 | 4 | 5 | 6; tarneebVariant?: TarneebVariant; tarneebTargetScore?: number; preferansRules?: PreferansRuleOptions; tarneebRules?: TarneebRuleOptions; fiftyOneEliminationScore?: number; heartsTargetScore?: number; pokerSmallBlind?: number; pokerBigBlind?: number; pokerBlindGrowth?: number; botLevel?: BotLevel }
   | { kind: 'join'; code: string; name: string; password?: string; avatar?: string }
   /** Resume a saved session after a tab reload (sends RECONNECT). */
   | { kind: 'resume'; code: string; reconnectToken: string; name: string }
@@ -76,6 +76,8 @@ export interface CreateIntentParams {
   fiftyOneEliminationScore?: number;
   /** 51 table size (Stage 43.2): 2–6 seats; 5–6 play with 3 decks. */
   fiftyOnePlayers?: 2 | 3 | 4 | 5 | 6;
+  /** Hearts match target (50 | 100); omitted → 100. */
+  heartsTargetScore?: number;
   // Poker online bankroll (§16): host-chosen base blinds + growth. The buy-in is
   // ALWAYS derived server-side (100 big blinds) — never supplied by the client.
   pokerSmallBlind?: number;
@@ -89,7 +91,7 @@ export interface CreateIntentParams {
 /**
  * Build the create-intent from the host picker's choices. Pure + unit-tested so a new
  * game can never silently fall back to King again (Stage 37.6): the AUTHORITATIVE
- * selected `gameType` is ALWAYS carried for every game — King and Poker included —
+ * selected `gameType` is ALWAYS carried for every game — King, Poker and Hearts included —
  * instead of being added by a per-game conditional spread that a new game can forget.
  * Only genuinely game-specific OPTIONS (Durak variant, Deberc match/seat count, Tarneeb
  * variant/target, 51 elimination score) stay per-game. `firstConnectMessage` then
@@ -102,7 +104,7 @@ export function buildCreateIntent(p: CreateIntentParams): CreateIntent {
     name: p.name,
     modeSelectionType: p.modeSelectionType,
     avatar: p.avatar,
-    gameType: p.gameType, // ← shared: the selected game reaches CREATE_ROOM for ALL 7 games
+    gameType: p.gameType, // ← shared: the selected game reaches CREATE_ROOM for ALL 8 games
     ...(p.turnTimerSec && p.turnTimerSec > 0 ? { turnTimerSec: p.turnTimerSec } : {}),
     ...(p.password ? { password: p.password } : {}),
     ...(p.botLevel && p.botLevel !== 'normal' ? { botLevel: p.botLevel } : {}),
@@ -112,6 +114,7 @@ export function buildCreateIntent(p: CreateIntentParams): CreateIntent {
     ...(p.gameType === 'preferans' && p.preferansRules ? { preferansRules: p.preferansRules } : {}),
     ...(p.gameType === 'tarneeb' && p.tarneebRules ? { tarneebRules: p.tarneebRules } : {}),
     ...(p.gameType === 'fifty-one' ? { fiftyOneEliminationScore: p.fiftyOneEliminationScore, ...(p.fiftyOnePlayers ? { playerCount: p.fiftyOnePlayers } : {}) } : {}),
+    ...(p.gameType === 'hearts' && p.heartsTargetScore ? { heartsTargetScore: p.heartsTargetScore } : {}),
     ...(p.gameType === 'poker' ? { pokerSmallBlind: p.pokerSmallBlind, pokerBigBlind: p.pokerBigBlind, pokerBlindGrowth: p.pokerBlindGrowth } : {}),
   };
 }
@@ -140,6 +143,7 @@ export function firstConnectMessage(intent: OnlineIntent): ClientMessage {
       ...(intent.preferansRules ? { preferansRules: intent.preferansRules } : {}),
       ...(intent.tarneebRules ? { tarneebRules: intent.tarneebRules } : {}),
       ...(intent.fiftyOneEliminationScore ? { fiftyOneEliminationScore: intent.fiftyOneEliminationScore } : {}),
+      ...(intent.heartsTargetScore ? { heartsTargetScore: intent.heartsTargetScore } : {}),
       ...(intent.pokerSmallBlind ? { pokerSmallBlind: intent.pokerSmallBlind } : {}),
       ...(intent.pokerBigBlind ? { pokerBigBlind: intent.pokerBigBlind } : {}),
       // Growth 0 (Off) is meaningful, so forward whenever it's a number (not just truthy).

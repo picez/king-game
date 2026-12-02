@@ -77,5 +77,5 @@ export const fmtDay = (iso: string | null | undefined): string =>
 
 export const GAME_LABEL: Record<string, string> = {
   king: 'Кінг', durak: 'Дурак', deberc: 'Деберц', tarneeb: 'Тарніб', 'tarneeb-solo': 'Тарніб соло',
-  preferans: 'Преферанс', 'fifty-one': '51', poker: 'Покер',
+  preferans: 'Преферанс', 'fifty-one': '51', poker: 'Покер', hearts: 'Черві',
 };

@@ -11,7 +11,7 @@
 // ---------------------------------------------------------------------------
 
 import type { GameType } from '../games/catalog';
-import type { KingStats, DurakStats, DebercStats, TarneebStats, PreferansStats, FiftyOneStats, PokerStats } from '../net/statsApi';
+import type { KingStats, DurakStats, DebercStats, TarneebStats, PreferansStats, FiftyOneStats, PokerStats, HeartsStats } from '../net/statsApi';
 import { totals as solitaireTotals, variantStats as solitaireVariant, type SolitaireStats } from '../solitaire/stats';
 import { PATIENCE_IDS, VARIANT_KEYS as SOLITAIRE_VARIANTS, solitaireOf, type VariantKey } from '../solitaire/engine';
 
@@ -37,6 +37,10 @@ export interface AllStats {
    *  canonical member of the cross-game aggregates (totalWins / totalGames /
    *  wonEveryGame). Missing → locked. */
   poker: PokerStats | null;
+  /** Hearts stats (the 8th released table game). A canonical member of the cross-game
+   *  aggregates (totalWins / totalGames / wonEveryGame → All-Rounder needs a Hearts win).
+   *  Missing → locked. */
+  hearts: HeartsStats | null;
   /**
    * Tarneeb SOLO stats (Stage 28.6) — a SEPARATE, optional dimension (game_type
    * 'tarneeb-solo'). Only the dedicated solo badge reads it; it is intentionally
@@ -86,22 +90,24 @@ export const KING_NEGATIVE_MODES = [
 
 /** Total wins across every game (0 when nothing loaded). */
 export function totalWins(a: AllStats): number {
-  return won(a.king) + won(a.durak) + won(a.deberc) + won(a.tarneeb) + won(a.preferans) + won(a.fiftyOne) + won(a.poker);
+  return won(a.king) + won(a.durak) + won(a.deberc) + won(a.tarneeb) + won(a.preferans) + won(a.fiftyOne) + won(a.poker) + won(a.hearts);
 }
 /** Total games played across every game (0 when nothing loaded). */
 export function totalGames(a: AllStats): number {
-  return played(a.king) + played(a.durak) + played(a.deberc) + played(a.tarneeb) + played(a.preferans) + played(a.fiftyOne) + played(a.poker);
+  return played(a.king) + played(a.durak) + played(a.deberc) + played(a.tarneeb) + played(a.preferans) + played(a.fiftyOne) + played(a.poker) + played(a.hearts);
 }
-/** True only when the user has at least one win in EVERY game (all seven, all loaded). */
+/** True only when the user has at least one win in EVERY game (all eight, all loaded). */
 function wonEveryGame(a: AllStats): boolean {
   return won(a.king) >= 1 && won(a.durak) >= 1 && won(a.deberc) >= 1
-    && won(a.tarneeb) >= 1 && won(a.preferans) >= 1 && won(a.fiftyOne) >= 1 && won(a.poker) >= 1;
+    && won(a.tarneeb) >= 1 && won(a.preferans) >= 1 && won(a.fiftyOne) >= 1 && won(a.poker) >= 1
+    && won(a.hearts) >= 1;
 }
 
 /** True when the user has PLAYED at least one game of every canonical game (Stage 32.1). */
 function playedEveryGame(a: AllStats): boolean {
   return played(a.king) >= 1 && played(a.durak) >= 1 && played(a.deberc) >= 1
-    && played(a.tarneeb) >= 1 && played(a.preferans) >= 1 && played(a.fiftyOne) >= 1 && played(a.poker) >= 1;
+    && played(a.tarneeb) >= 1 && played(a.preferans) >= 1 && played(a.fiftyOne) >= 1 && played(a.poker) >= 1
+    && played(a.hearts) >= 1;
 }
 
 /** Whether a game's contract-success is ≥ `pct` over a MINIMUM decided sample (anti-fluke). */
@@ -420,6 +426,27 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     id: 'poker-royal-flush', titleKey: 'ach.pokerRoyalFlush.title', descriptionKey: 'ach.pokerRoyalFlush.desc',
     icon: '👑', gameType: 'poker', rarity: 'epic', evaluate: (s) => (s.poker ? s.poker.royalFlushCount : 0) >= 1,
   },
+  // ── Hearts (the 8th released table game). Each badge reads a public Hearts stat
+  //    counter (match telemetry, never a card); missing stats → locked. ──
+  {
+    id: 'hearts-winner', titleKey: 'ach.heartsWinner.title', descriptionKey: 'ach.heartsWinner.desc',
+    icon: '♥️', gameType: 'hearts', rarity: 'common', evaluate: (s) => won(s.hearts) >= 1,
+  },
+  {
+    // Took all 26 points in one hand — `moonsShot`.
+    id: 'hearts-moon-shooter', titleKey: 'ach.heartsMoon.title', descriptionKey: 'ach.heartsMoon.desc',
+    icon: '🌙', gameType: 'hearts', rarity: 'epic', evaluate: (s) => (s.hearts?.moonsShot ?? 0) >= 1,
+  },
+  {
+    // A whole match without taking the Q♠ once — `gamesWithoutQueen`.
+    id: 'hearts-queen-dodger', titleKey: 'ach.heartsQueenDodger.title', descriptionKey: 'ach.heartsQueenDodger.desc',
+    icon: '👸', gameType: 'hearts', rarity: 'rare', evaluate: (s) => (s.hearts?.gamesWithoutQueen ?? 0) >= 1,
+  },
+  {
+    // 10 hands without a single point (nobody shot the moon) — `cleanHands`.
+    id: 'hearts-clean-sweep', titleKey: 'ach.heartsCleanSweep.title', descriptionKey: 'ach.heartsCleanSweep.desc',
+    icon: '🧼', gameType: 'hearts', rarity: 'uncommon', evaluate: (s) => (s.hearts?.cleanHands ?? 0) >= 10,
+  },
   // ── Stage 41.8 — the host-option rules (Preferans misère/распасы, Tarneeb Kaboot/No-Trump).
   //    Only rooms that enabled the option can earn them; missing counters → locked. ──
   {
@@ -520,9 +547,9 @@ export function earnedCount(rows: AchievementProgress[]): number {
 /** A filter segment: cross-game badges ('global') or one game. */
 export type AchievementGroupKey = 'global' | GameType | 'solitaire';
 
-/** Canonical segment order shown in the Profile (Global first, then the seven games). */
+/** Canonical segment order shown in the Profile (Global first, then the eight games). */
 export const ACHIEVEMENT_GROUP_ORDER: readonly AchievementGroupKey[] = [
-  'global', 'king', 'durak', 'deberc', 'tarneeb', 'preferans', 'fifty-one', 'poker', 'solitaire',
+  'global', 'king', 'durak', 'deberc', 'tarneeb', 'preferans', 'fifty-one', 'poker', 'hearts', 'solitaire',
 ] as const;
 
 export interface AchievementGroup {

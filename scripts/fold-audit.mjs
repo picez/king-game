@@ -35,7 +35,7 @@ const ASSERT = args.includes('--assert');
  * Scene rows (tarneeb-mybid, deberc-declare, king-wait) are asserted with their game.
  */
 const ON_SHELL = {
-  fiftyone: [], tarneeb: [], deberc: [], durak: [], poker: [], king: [], preferans: [],
+  fiftyone: [], tarneeb: [], deberc: [], durak: [], poker: [], king: [], preferans: [], hearts: [],
 };
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -52,6 +52,10 @@ const GAMES = [
   { tag: 'deberc-declare', q: 'game=deberc&seats=4&scene=declare', hand: '.hand-reorder-wrap', actions: null, board: '.durak-board' },
   { tag: 'tarneeb', q: 'game=tarneeb&seats=4', hand: '.hand-reorder-wrap', actions: null, board: '.tarneeb-board' },
   { tag: 'tarneeb-mybid', q: 'game=tarneeb&seats=4&scene=mybid', hand: '.hand-reorder-wrap', actions: null, board: '.tarneeb-board' },
+  // Hearts: the viewer's pass turn (13 cards; the pass button sits on the felt's centre) and
+  // a mid-trick play turn.
+  { tag: 'hearts', q: 'game=hearts&seats=4', hand: '.hand-reorder-wrap', actions: null, board: '.hearts-board' },
+  { tag: 'hearts-play', q: 'game=hearts&seats=4&scene=play', hand: '.hand-reorder-wrap', actions: null, board: '.hearts-board' },
   { tag: 'preferans', q: 'game=preferans&seats=3', hand: '.hand-reorder-wrap', actions: null, board: '.preferans-board' },
   { tag: 'fiftyone', q: 'game=fiftyone&seats=4', hand: '.hand-reorder-wrap', actions: '.fiftyone-actions', board: '.fiftyone-table' },
   { tag: 'poker', q: 'game=poker&seats=6', hand: '.poker-pod--me .poker-pod__cards', actions: '.poker-actions', board: '.poker-table' },

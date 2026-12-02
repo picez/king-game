@@ -121,6 +121,7 @@ describe('motion is imported + hands use card-stable keys', () => {
       'src/ui/deberc/DebercGameScreen.tsx',
       'src/ui/tarneeb/TarneebGameScreen.tsx',
       'src/ui/preferans/PreferansGameScreen.tsx',
+      'src/ui/hearts/HeartsGameScreen.tsx',
     ]) {
       expect(read(f), f).toContain('cardId={singleDeckCardId}');
     }

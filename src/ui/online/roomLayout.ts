@@ -79,6 +79,7 @@ const CAPABILITY: Record<GameType, SidecarCapability> = {
   tarneeb: 'none',
   preferans: 'none',
   'fifty-one': 'none',
+  hearts: 'none',
 };
 
 export function sidecarCapability(gameType: GameType | undefined | null): SidecarCapability {

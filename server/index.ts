@@ -82,6 +82,7 @@ import { debercFinishSignature } from '../src/net/debercStats';
 import { tarneebFinishSignature } from '../src/net/tarneebStats';
 import { preferansFinishSignature } from '../src/net/preferansStats';
 import { fiftyOneFinishSignature } from '../src/net/fiftyOneStats';
+import { heartsFinishSignature } from '../src/net/heartsStats';
 import { pokerFinishSignature } from '../src/net/pokerStats';
 import type { GameState } from '../src/models/types';
 import type { DurakState } from '../src/games/durak/types';
@@ -89,6 +90,7 @@ import type { DebercState } from '../src/games/deberc/types';
 import type { TarneebState } from '../src/games/tarneeb/types';
 import type { PreferansState } from '../src/games/preferans/types';
 import type { FiftyOneState } from '../src/games/fiftyOne/types';
+import type { HeartsState } from '../src/games/hearts/types';
 import type { PokerState } from '../src/games/poker/types';
 import { ConnectionLimiter, DEFAULT_RATE_LIMITS, type RateLimitConfig } from '../src/net/rateLimit';
 import { IpConnectionLimiter, DEFAULT_IP_RATE_LIMITS, type IpRateLimitConfig } from '../src/net/ipRateLimit';
@@ -695,7 +697,8 @@ function maybeRecordFinished(room: ServerRoom): void {
         : gt === 'preferans' ? preferansFinishSignature(state as PreferansState)
           : gt === 'fifty-one' ? fiftyOneFinishSignature(state as FiftyOneState)
             : gt === 'poker' ? pokerFinishSignature(state as PokerState)
-              : finishSignature(room);
+              : gt === 'hearts' ? heartsFinishSignature(state as HeartsState)
+                : finishSignature(room);
   if (recordedFinish.get(room.code) === sig) return;
   recordedFinish.set(room.code, sig);
 
@@ -739,7 +742,9 @@ function maybeRecordFinished(room: ServerRoom): void {
                 ? await (await import('./db/fiftyOneStats')).recordFinishedFiftyOneGame(room.code, state as FiftyOneState, seatUsers)
                 : gt === 'poker'
                   ? await (await import('./db/pokerStats')).recordFinishedPokerGame(room.code, state as PokerState, seatUsers)
-                  : await (await import('./db/stats')).recordFinishedGame(room.code, state as GameState, seatUsers);
+                  : gt === 'hearts'
+                    ? await (await import('./db/heartsStats')).recordFinishedHeartsGame(room.code, state as HeartsState, seatUsers)
+                    : await (await import('./db/stats')).recordFinishedGame(room.code, state as GameState, seatUsers);
       if (res.recorded) {
         console.log(`[King] room ${room.code} ${room.gameType} stats recorded (${res.humanPlayers ?? 0} player(s))`);
       }

@@ -22,7 +22,7 @@ interface Props { onExit: () => void }
 
 /** Only the solitaire group can change after a solitaire win. */
 const solitaireOnly = (solitaire: SolitaireStats): AllStats => ({
-  king: null, durak: null, deberc: null, tarneeb: null, preferans: null, fiftyOne: null, poker: null, solitaire,
+  king: null, durak: null, deberc: null, tarneeb: null, preferans: null, fiftyOne: null, poker: null, hearts: null, solitaire,
 });
 export function newlyEarned(before: SolitaireStats, after: SolitaireStats): Achievement[] {
   return ACHIEVEMENTS.filter((a) => a.group === 'solitaire' && !a.evaluate(solitaireOnly(before)) && a.evaluate(solitaireOnly(after)));

@@ -31,13 +31,15 @@ const winsFor = (ids: readonly GameType[]): AllStats =>
 const allRounder = ACHIEVEMENTS.find((a) => a.id === 'all-rounder')!;
 const allRounderEarned = (s: AllStats): boolean => allRounder.evaluate(s);
 
+/** Games whose PNG emblem is still owed. Remove the id when it ships. None today. */
+const ICON_PENDING: readonly GameType[] = [];
 const AVAILABLE: GameType[] = GAME_TYPES.filter((id) => GAME_CATALOG[id].status === 'available');
 // Registered but not fully released — experimental or coming_soon. None today.
 const NOT_RELEASED: GameType[] = GAME_TYPES.filter((id) => GAME_CATALOG[id].status !== 'available');
 
 describe('platform tiers are internally consistent (Stage 20.0 / 30.7)', () => {
-  it('all seven games are fully available; there is no not-yet-released game', () => {
-    expect(AVAILABLE).toEqual(['king', 'durak', 'deberc', 'tarneeb', 'preferans', 'fifty-one', 'poker']);
+  it('all eight games are fully available; there is no not-yet-released game', () => {
+    expect(AVAILABLE).toEqual(['king', 'durak', 'deberc', 'tarneeb', 'preferans', 'fifty-one', 'poker', 'hearts']);
     expect(NOT_RELEASED).toEqual([]);
     for (const id of AVAILABLE) {
       const e = GAME_CATALOG[id];
@@ -76,7 +78,7 @@ describe('platform tiers are internally consistent (Stage 20.0 / 30.7)', () => {
   });
 
   it('every AVAILABLE game ships a real PNG icon on disk (manifest + file), each under 150KB', () => {
-    for (const id of AVAILABLE) {
+    for (const id of AVAILABLE.filter((g) => !ICON_PENDING.includes(g))) {
       const asset = visualAsset(`icon-${id}`);
       expect(asset, `${id} manifest entry`).toBeTruthy();
       expect(asset!.present, `${id} icon present`).toBe(true);

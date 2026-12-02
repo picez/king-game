@@ -3,12 +3,12 @@
  *
  * Every card game enters through this registry instead of scattering string
  * literals across room discovery, stats, and settings. King is the default;
- * King, Durak, Deberc, Tarneeb, Preferans, and 51 (Syrian 51) are all fully
- * playable (`available`) — local + server-authoritative online, each recording
+ * King, Durak, Deberc, Tarneeb, Preferans, 51 (Syrian 51), Poker and Hearts are
+ * all fully playable (`available`) — local + server-authoritative online, each recording
  * its own per-`game_type` stats.
  */
 
-export const GAME_TYPES = ['king', 'durak', 'deberc', 'tarneeb', 'preferans', 'fifty-one', 'poker'] as const;
+export const GAME_TYPES = ['king', 'durak', 'deberc', 'tarneeb', 'preferans', 'fifty-one', 'poker', 'hearts'] as const;
 
 export type GameType = typeof GAME_TYPES[number];
 
@@ -132,6 +132,19 @@ export const GAME_CATALOG = {
     supportsBots: true,     // pure core has a deterministic fair bot (Stage 37.4)
     status: 'available',    // Stage 37.4: released — local + online + stats + favorite + achievement
     rulesDoc: 'POKER_RULES.md',
+  },
+  hearts: {
+    id: 'hearts',
+    titleKey: 'gameType.hearts',
+    shortTitleKey: 'gameType.hearts',
+    minPlayers: 4,          // classic Hearts: exactly 4, each for themselves (HEARTS_RULES §1)
+    maxPlayers: 4,
+    defaultPlayerCount: 4,
+    supportsLocal: true,    // local play (1 human + 3 bots) — the screen lands in phase 2
+    supportsOnline: true,   // server-authoritative online rooms
+    supportsBots: true,     // pure core has a deterministic bot + easy/hard levels
+    status: 'available',    // the 8th table game (the solitaire Hearts vs bots stays separate)
+    rulesDoc: 'HEARTS_RULES.md',
   },
 } satisfies Record<GameType, GameCatalogEntry>;
 

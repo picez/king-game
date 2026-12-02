@@ -488,6 +488,62 @@ export async function fetchFiftyOneStats(base: string): Promise<Loadable<FiftyOn
   return failFor(status);
 }
 
+/** My Hearts stats — lowest-total-wins outcome + score/telemetry aggregates. */
+export interface HeartsStats {
+  gamesPlayed: number;
+  gamesWon: number;
+  gamesLost: number;
+  winRate: number | null;
+  /** Hands played across all games. */
+  roundsPlayed: number;
+  totalScore: number;
+  averageScore: number | null;
+  /** Best (lowest) final total, or null when none. */
+  bestScore: number | null;
+  moonsShot: number;
+  qsTaken: number;
+  /** Hands in which the user took no points (and nobody shot the moon). */
+  cleanHands: number;
+  tricksTaken: number;
+  pointsTaken: number;
+  /** Games finished without taking the Q♠ once. */
+  gamesWithoutQueen: number;
+  lastGameAt: string | null;
+}
+
+/** Flattens the API payload (`{ stats: <view> }`) into HeartsStats. */
+export function parseHeartsStats(raw: unknown): HeartsStats {
+  const top = (raw && typeof raw === 'object') ? raw as Record<string, unknown> : {};
+  const s = (top.stats && typeof top.stats === 'object') ? top.stats as Record<string, unknown> : {};
+  const gamesPlayed = num(s.gamesPlayed);
+  const gamesWon = num(s.gamesWon);
+  const totalScore = num(s.totalScore);
+  return {
+    gamesPlayed,
+    gamesWon,
+    gamesLost: num(s.gamesLost),
+    winRate: 'winRate' in s ? numOrNull(s.winRate) : (gamesPlayed > 0 ? Math.round((gamesWon / gamesPlayed) * 100) : null),
+    roundsPlayed: num(s.roundsPlayed),
+    totalScore,
+    averageScore: 'averageScore' in s ? numOrNull(s.averageScore) : (gamesPlayed > 0 ? Math.round(totalScore / gamesPlayed) : null),
+    bestScore: numOrNull(s.bestScore),
+    moonsShot: num(s.moonsShot),
+    qsTaken: num(s.qsTaken),
+    cleanHands: num(s.cleanHands),
+    tricksTaken: num(s.tricksTaken),
+    pointsTaken: num(s.pointsTaken),
+    gamesWithoutQueen: num(s.gamesWithoutQueen),
+    lastGameAt: str(s.lastGameAt),
+  };
+}
+
+/** GET /api/games/hearts/stats — the signed-in/guest user's own Hearts stats. */
+export async function fetchHeartsStats(base: string): Promise<Loadable<HeartsStats>> {
+  const { status, data } = await getJson(base, '/api/games/hearts/stats');
+  if (status === 200) return { state: 'ok', data: parseHeartsStats(data) };
+  return failFor(status);
+}
+
 export interface PokerStats {
   gamesPlayed: number;
   gamesWon: number;
@@ -769,6 +825,51 @@ export async function fetchFiftyOneLeaderboard(base: string): Promise<Loadable<F
     const rows = list
       .filter((e): e is Record<string, unknown> => !!e && typeof e === 'object')
       .map(parseFiftyOneLeaderboardRow);
+    return { state: 'ok', data: rows };
+  }
+  return failFor(status);
+}
+
+/** One public Hearts leaderboard row — no user id; `self` marks the caller. */
+export interface HeartsLeaderboardEntry {
+  displayName: string | null;
+  avatar: string | null;
+  gamesPlayed: number;
+  gamesWon: number;
+  winRate: number | null;
+  averageScore: number | null;
+  bestScore: number | null;
+  moonsShot: number;
+  lastGameAt: string | null;
+  self: boolean;
+}
+
+function parseHeartsLeaderboardRow(e: Record<string, unknown>): HeartsLeaderboardEntry {
+  const gamesPlayed = num(e.gamesPlayed);
+  const gamesWon = num(e.gamesWon);
+  return {
+    displayName: str(e.displayName),
+    avatar: str(e.avatar),
+    gamesPlayed,
+    gamesWon,
+    winRate: 'winRate' in e ? numOrNull(e.winRate) : (gamesPlayed > 0 ? Math.round((gamesWon / gamesPlayed) * 100) : null),
+    averageScore: numOrNull(e.averageScore),
+    bestScore: numOrNull(e.bestScore),
+    moonsShot: num(e.moonsShot),
+    lastGameAt: str(e.lastGameAt),
+    self: e.self === true,
+  };
+}
+
+/** GET /api/games/hearts/leaderboard — public top Hearts players. */
+export async function fetchHeartsLeaderboard(base: string): Promise<Loadable<HeartsLeaderboardEntry[]>> {
+  const { status, data } = await getJson(base, '/api/games/hearts/leaderboard');
+  if (status === 200) {
+    const list = (data && typeof data === 'object' && Array.isArray((data as Record<string, unknown>).leaderboard))
+      ? (data as { leaderboard: unknown[] }).leaderboard : [];
+    const rows = list
+      .filter((e): e is Record<string, unknown> => !!e && typeof e === 'object')
+      .map(parseHeartsLeaderboardRow);
     return { state: 'ok', data: rows };
   }
   return failFor(status);

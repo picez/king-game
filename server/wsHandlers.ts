@@ -22,6 +22,7 @@ import {
 import { isGameType, getGameCatalogEntry } from '../src/games/catalog';
 import { normalizeTargetScore } from '../src/games/tarneeb/rules';
 import { normalizeEliminationScore } from '../src/games/fiftyOne/rules';
+import { normalizeHeartsTargetScore } from '../src/games/hearts/rules';
 import { findStakesPreset, validateBlindGrowth } from '../src/games/poker/stakes';
 import { isDbEnabled } from './db/client';
 import { isBankrollRoom, validateBankrollSeats, debitFreshStart, refundBuyInsResult, applyRefundOutcome, withRoomLock, isRoomBusy, escrowMatchesRoomSeats, bankrollEconomyUnavailable, settlementPending, pokerRecoveryBlocked, escrowUnresolved, escrowlessClaim } from './pokerEscrow';
@@ -187,6 +188,8 @@ export function handleClientMessage(
       // 51 elimination score (Stage 30.15): normalised to an allowed preset here (a missing/invalid
       // value → the default 510), so the room stores a sane value the lobby can display pre-start.
       const fiftyOneEliminationScore = gameType === 'fifty-one' ? normalizeEliminationScore(msg.fiftyOneEliminationScore) : undefined;
+      // Hearts match target: an allowed preset (50 / 100); anything else → the default 100.
+      const heartsTargetScore = gameType === 'hearts' ? normalizeHeartsTargetScore(msg.heartsTargetScore) : undefined;
       // Shared room creation, given resolved poker stakes (empty for other games). Runs
       // the rate-limit + leave + createRoom + welcome. Kept as a closure so the ONLINE
       // BANKROLL Poker path can await its auth/stakes gate first without duplicating this.
@@ -205,7 +208,7 @@ export function handleClientMessage(
         const clientId = randomUUID();
         const reconnectToken = randomUUID();
         const room = createRoom({
-          code, gameType, variant, matchSize, tarneebVariant, tarneebTargetScore, preferansRules, tarneebRules, fiftyOneEliminationScore,
+          code, gameType, variant, matchSize, tarneebVariant, tarneebTargetScore, preferansRules, tarneebRules, fiftyOneEliminationScore, heartsTargetScore,
           botLevel: normalizeBotLevel(msg.botLevel),
           pokerSmallBlind: poker.pokerSmallBlind, pokerBigBlind: poker.pokerBigBlind,
           pokerBuyIn: poker.pokerBuyIn, pokerBlindGrowth: poker.pokerBlindGrowth,

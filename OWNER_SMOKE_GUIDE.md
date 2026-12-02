@@ -43,8 +43,8 @@ it is the truth about what you did.
 Open `…/health/diagnostics`.
 
 - **PASS when:** `version` matches the release you deployed, `commit` matches the commit you
-  expect, `db: "enabled"`, and `games.count: 7` with `games.ids` containing
-  `king, durak, deberc, tarneeb, preferans, fifty-one, poker`.
+  expect, `db: "enabled"`, and `games.count: 8` with `games.ids` containing
+  `king, durak, deberc, tarneeb, preferans, fifty-one, poker, hearts`.
 - **Does NOT prove:** anything about the database *schema*. `db: "enabled"` only means the server
   reached Postgres and the four user-settings columns from migrations 0005–0008 are present. It
   says nothing about migrations 0009–0014 — that is check 2.

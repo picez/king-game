@@ -51,6 +51,8 @@ export const VISUAL_ASSETS: readonly VisualAsset[] = [
   { id: 'icon-fifty-one', src: '/visual/icons/game-fifty-one.png',  format: 'png', maxBytes: 150_000, priority: 'P0', present: true },
   // Stage 37.4: Poker emblem (a casino chip) — the 7th available game.
   { id: 'icon-poker',     src: '/visual/icons/game-poker.png',      format: 'png', maxBytes: 150_000, priority: 'P0', present: true },
+  // Hearts emblem (a cracked heart — "hearts are broken") — the 8th available game.
+  { id: 'icon-hearts',    src: '/visual/icons/game-hearts.png',     format: 'png', maxBytes: 150_000, priority: 'P0', present: true },
   // P1 (Stage 12.8): ornamental finish frame + unified seat-status badge coins.
   { id: 'finish-frame',   src: '/visual/finish-frame.png',          format: 'png', maxBytes: 260_000, priority: 'P1', present: true },
   { id: 'badge-host',     src: '/visual/badges/badge-host.png',     format: 'png', maxBytes: 60_000,  priority: 'P1', present: true },

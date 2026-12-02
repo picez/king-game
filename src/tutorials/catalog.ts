@@ -13,6 +13,7 @@ import { debercTutorial } from './debercTutorial';
 import { tarneebTutorial } from './tarneebTutorial';
 import { preferansTutorial } from './preferansTutorial';
 import { pokerTutorial } from './pokerTutorial';
+import { heartsTutorial } from './heartsTutorial';
 
 export const TUTORIALS: TutorialCatalog = {
   king: kingTutorial,
@@ -22,6 +23,7 @@ export const TUTORIALS: TutorialCatalog = {
   preferans: preferansTutorial,
   'fifty-one': fiftyOneTutorial,
   poker: pokerTutorial,
+  hearts: heartsTutorial,
 };
 
 /** The tutorial for a game (never null — every GameType has an entry). */

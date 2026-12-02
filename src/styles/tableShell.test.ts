@@ -65,6 +65,7 @@ describe('the games on the shell opt in the same way', () => {
     ['preferans', 'src/ui/preferans/PreferansGameScreen.tsx'],
     ['deberc', 'src/ui/deberc/DebercGameScreen.tsx'],
     ['durak', 'src/ui/durak/DurakGameScreen.tsx'],
+    ['hearts', 'src/ui/hearts/HeartsGameScreen.tsx'],
   ];
   // King is two screens (the acting player's, and everyone else's waiting view) that must
   // share one layout, or the table would jump every time the turn passes.

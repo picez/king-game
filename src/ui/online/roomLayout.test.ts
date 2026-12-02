@@ -12,7 +12,7 @@ const CSS = readFileSync('src/styles/social.css', 'utf8');
 describe('the sidecar capability is a footprint declaration, not a game list', () => {
   it('gives every released game exactly one capability', () => {
     for (const g of GAME_TYPES) expect(['none', 'sidecar-compact', 'sidecar-wide']).toContain(sidecarCapability(g));
-    expect(GAME_TYPES).toHaveLength(7);
+    expect(GAME_TYPES).toHaveLength(8);
   });
 
   it('only King and Poker declare a smaller scene — the two measured as centred', () => {
@@ -20,7 +20,7 @@ describe('the sidecar capability is a footprint declaration, not a game list', (
     expect(sidecarCapability('poker')).toBe('sidecar-compact');
     // The other five use the width they are given (top bar, seats, hand, melds), so a side
     // band would have to be taken FROM them — which is the 38.0.16 mistake.
-    for (const g of ['durak', 'deberc', 'tarneeb', 'preferans', 'fifty-one'] as GameType[]) {
+    for (const g of ['durak', 'deberc', 'tarneeb', 'preferans', 'fifty-one', 'hearts'] as GameType[]) {
       expect(sidecarCapability(g)).toBe('none');
     }
   });

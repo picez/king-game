@@ -29,7 +29,7 @@ describe('Timer rides in the social cluster, not a table overlay (Scope A)', () 
     // and Fifty-One (38.0.4) dock their own RoomSocial in flow — a fixed cluster was
     // measured covering their bottom controls / laid-out melds — and thread the SAME timer
     // node through that component's timerSlot. Both paths are asserted.
-    expect((online.match(/renderSocial\([^)]*timerEl[,)]/g) ?? []).length).toBe(4);
+    expect((online.match(/renderSocial\([^)]*timerEl[,)]/g) ?? []).length).toBe(5);
     // (38.0.14) Poker's own RoomSocial is in flow like every other game's; the timer node
     // still reaches it through the same generic slot.
     expect(online).toMatch(/timerSlot=\{timerEl\}[\s\S]*socialSlot=\{social\}/);

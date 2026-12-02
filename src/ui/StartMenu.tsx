@@ -33,6 +33,7 @@ import type { DurakVariant } from '../games/durak/types';
 import type { DebercMatchSize } from '../games/deberc/types';
 import type { TarneebVariant } from '../games/tarneeb/types';
 import { DEFAULT_TARGET_SCORE, TARGET_SCORE_PRESETS } from '../games/tarneeb/rules';
+import { DEFAULT_HEARTS_TARGET, HEARTS_TARGET_PRESETS } from '../games/hearts/rules';
 import { DEFAULT_TARGET_PENALTY, ELIMINATION_SCORE_PRESETS } from '../games/fiftyOne/rules';
 import { fiftyOneDeckNote } from './fiftyOne/deckNote';
 import { fetchMyLevel, type LevelResult } from '../progress/levelApi';
@@ -109,6 +110,8 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
   const [tarneebTargetScore, setTarneebTargetScore] = useState<number>(DEFAULT_TARGET_SCORE);
   const [preferansRules, setPreferansRules] = useState<PreferansRuleOptions>(DEFAULT_PREFERANS_RULES);
   const [tarneebRules, setTarneebRules] = useState<TarneebRuleOptions>(DEFAULT_TARNEEB_RULES);
+  // Hearts match target: the match ends at the end of the hand someone reaches it (50 / 100).
+  const [heartsTargetScore, setHeartsTargetScore] = useState<number>(DEFAULT_HEARTS_TARGET);
   // 51 elimination score (Stage 30.15): the running-penalty threshold a seat is out at.
   // Default 510 (unchanged); the host may lower it to 410/310/210 for shorter matches.
   const [fiftyOneEliminationScore, setFiftyOneEliminationScore] = useState<number>(DEFAULT_TARGET_PENALTY);
@@ -303,6 +306,7 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
       botLevel,
       durakVariant, debercMatchSize, debercPlayers,
       tarneebVariant, tarneebTargetScore, tarneebRules, preferansRules, fiftyOneEliminationScore, fiftyOnePlayers,
+      heartsTargetScore,
       // Poker bankroll stakes (§16): the buy-in is re-derived + validated server-side.
       pokerSmallBlind: pokerStakes?.smallBlind,
       pokerBigBlind: pokerStakes?.bigBlind,
@@ -701,6 +705,22 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
                   <TarneebRulesPicker value={tarneebRules} onChange={setTarneebRules} />
                 </div>
               )}
+              {gameType === 'hearts' && (
+                <div className="field">
+                  <label className="field__label">🎯 {t('heartsGame.target')}</label>
+                  <div className="segmented segmented--inline hearts-target-picker" role="group" aria-label={t('heartsGame.target')}>
+                    {HEARTS_TARGET_PRESETS.map((v) => (
+                      <button key={v} type="button"
+                        className={`segmented__tab ${heartsTargetScore === v ? 'segmented__tab--active' : ''}`}
+                        aria-pressed={heartsTargetScore === v}
+                        onClick={() => setHeartsTargetScore(v)}>
+                        {v}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="durak-variant-desc">{t('heartsGame.targetHint')}</p>
+                </div>
+              )}
               {gameType === 'preferans' && (
                 <>
                   <div className="field">
@@ -864,6 +884,7 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
                                   {r.matchSize ? <span className="sb-variant"> · {t(r.matchSize === 'big' ? 'deberc.big' : 'deberc.small')}</span> : null}
                                   {gameType === 'tarneeb' ? <span className="sb-variant"> · {t(r.tarneebVariant === 'solo' ? 'tarneeb.modeSolo' : 'tarneeb.modePairs')}</span> : null}
                                   {gameType === 'preferans' ? <span className="sb-variant"> · {t('preferans.metaShort')}</span> : null}
+                                  {gameType === 'hearts' ? <span className="sb-variant"> · 🎯 {r.heartsTargetScore ?? DEFAULT_HEARTS_TARGET}</span> : null}
                                 </span>
                               </span>
                               <span className="sb-cell sb-players" data-label={t('join.col.players')} role="cell">
@@ -919,12 +940,13 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
 }
 
 /** Per-game glyph + a short descriptor key for the picker sublabel. */
-const GAME_ICON: Record<GameType, string> = { king: '👑', durak: '🃏', deberc: '🎴', tarneeb: '♠️', preferans: '🎩', 'fifty-one': '🀄', poker: '♠️' };
+const GAME_ICON: Record<GameType, string> = { king: '👑', durak: '🃏', deberc: '🎴', tarneeb: '♠️', preferans: '🎩', 'fifty-one': '🀄', poker: '♠️', hearts: '♥️' };
 const GAME_META_KEY: Record<GameType, string> = {
   king: 'king.modesShort', durak: 'durak.variantsShort', deberc: 'deberc.matchShort', tarneeb: 'tarneeb.modesShort',
   preferans: 'preferans.metaShort', // "Contract" — Preferans is a solo contract trick game (3p)
   'fifty-one': 'fiftyOne.metaShort', // "Rummy · Melds" (51 is released, Stage 30.7)
   poker: 'poker.metaShort',          // "Hold'em · No-Limit" (Stage 37.4)
+  hearts: 'hearts.metaShort',        // "Tricks · Avoid points" (the 8th table game)
 };
 
 /** "3–4" / "4" player-count range from the catalog (data-driven, all games). */

@@ -17,8 +17,8 @@ A post-deploy pass. Run it after every production deploy (Render or VPS). It con
   **deploy/env**, **manual-only**, or **browser/cache** issue.
 - Release notes: [`CHANGELOG.md`](CHANGELOG.md). Confirm the deploy matches the intended
   release: `curl -s $HOST/health/diagnostics` → `version` should read **`0.8.0`** (tag `v0.8.0`).
-- **Current state of `main`:** **7 games** (King, Durak, Deberc, Tarneeb, Preferans, Fifty-One,
-  Poker) · **70 achievements** · latest migration **`0018_user_looks_more.sql`** · version
+- **Current state of `main`:** **8 games** (King, Durak, Deberc, Tarneeb, Preferans, Fifty-One,
+  Poker, Hearts) · **74 achievements** · latest migration **`0018_user_looks_more.sql`** · version
   **`0.8.0`**. Everything after v0.8.0 is **Unreleased** and ships only when a release stage says so.
 
 Set your host once and reuse it below:
@@ -53,8 +53,8 @@ per-area deep passes are §1–§11 below.
 > rows is an honest, incomplete pass — report it as exactly that.
 
 - [ ] **0.1 Diagnostics.** `curl -s $HOST/health/diagnostics` → `version` = **`0.8.0`**, `commit`
-      matches the deploy, `db` = **`enabled`**, **`games.count: 7`** with `ids` =
-      `king, durak, deberc, tarneeb, preferans, fifty-one, poker`, `voice.ice` =
+      matches the deploy, `db` = **`enabled`**, **`games.count: 8`** with `ids` =
+      `king, durak, deberc, tarneeb, preferans, fifty-one, poker, hearts`, `voice.ice` =
       `stun_only`|`turn_configured`, `avatarUploads` present, `rooms.storage` =
       `memory`|`file`|`pg` (only `pg` survives a redeploy on Render).
       **Does NOT prove the schema:** `db: enabled` only means Postgres answered and the four

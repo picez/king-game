@@ -42,7 +42,7 @@
  * game but is out of scope here (see the header).
  */
 export const TRACKED_ONLINE_GAMES = [
-  'king', 'durak', 'deberc', 'tarneeb', 'preferans', 'fifty-one',
+  'king', 'durak', 'deberc', 'tarneeb', 'preferans', 'fifty-one', 'hearts',
 ] as const;
 export type TrackedOnlineGame = typeof TRACKED_ONLINE_GAMES[number];
 

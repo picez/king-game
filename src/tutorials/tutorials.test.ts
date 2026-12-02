@@ -21,8 +21,11 @@ import { AR } from '../i18n/dictionaries/ar';
 
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const EXPECTED_STEPS: Record<string, number> = {
-  king: 6, durak: 6, deberc: 7, tarneeb: 7, preferans: 7, 'fifty-one': 7, poker: 7,
+  king: 6, durak: 6, deberc: 7, tarneeb: 7, preferans: 7, 'fifty-one': 7, poker: 7, hearts: 7,
 };
+/** Tutorials still owed (a disabled hub placeholder). None today. */
+const PENDING: readonly string[] = [];
+const SCRIPTED = GAME_TYPES.filter((id) => !PENDING.includes(id));
 
 describe('tutorial catalog', () => {
   it('has exactly one entry per GameType (6), in catalog order', () => {
@@ -30,15 +33,19 @@ describe('tutorial catalog', () => {
     expect(TUTORIAL_ORDER).toEqual(GAME_TYPES);
   });
 
-  it('enables ALL SIX games (no "coming next" placeholders remain)', () => {
-    for (const id of GAME_TYPES) {
+  it('enables every scripted game; only the pending placeholders are disabled', () => {
+    for (const id of PENDING) {
+      expect(isTutorialEnabled(id as never), id).toBe(false);
+      expect(getTutorial(id as never).steps, `${id} steps`).toEqual([]);
+    }
+    for (const id of SCRIPTED) {
       expect(isTutorialEnabled(id), id).toBe(true);
       expect(getTutorial(id).steps.length, `${id} steps`).toBeGreaterThan(0);
     }
   });
 
   it('every tutorial has 5–8 steps and fits the ≤120 s budget', () => {
-    for (const id of GAME_TYPES) {
+    for (const id of SCRIPTED) {
       const tut = getTutorial(id);
       expect(tut.steps.length, `${id} steps`).toBeGreaterThanOrEqual(5);
       expect(tut.steps.length, `${id} steps`).toBeLessThanOrEqual(8);

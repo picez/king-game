@@ -16,6 +16,7 @@
 //   preferans → PreferansGameScreen        + RoomSocial
 //   fiftyone  → FiftyOneGameScreen         + RoomSocial
 //   poker     → PokerGameScreen            + RoomSocial
+//   hearts    → HeartsGameScreen           + RoomSocial
 //
 // Every game's `apply`/`dispatch` is RECORDED (`window.__gameActions`), so the gate can
 // click a legal card or action button while the chat is open and prove the action still
@@ -42,6 +43,7 @@ import TarneebGameScreen from '../../src/ui/tarneeb/TarneebGameScreen';
 import PreferansGameScreen from '../../src/ui/preferans/PreferansGameScreen';
 import FiftyOneGameScreen from '../../src/ui/fiftyOne/FiftyOneGameScreen';
 import PokerGameScreen from '../../src/ui/poker/PokerGameScreen';
+import HeartsGameScreen from '../../src/ui/hearts/HeartsGameScreen';
 import {
   PokerActionLogButton, PokerActionLogPanel, useLogUnread,
 } from '../../src/ui/poker/PokerActionLog';
@@ -52,6 +54,11 @@ import { tarneebReducer } from '../../src/games/tarneeb/engine';
 import { preferansReducer } from '../../src/games/preferans/engine';
 import { pokerReducer } from '../../src/games/poker/engine';
 import { pokerRedactStateFor } from '../../src/games/poker/redact';
+import { heartsReducer } from '../../src/games/hearts/engine';
+import { heartsBotAction } from '../../src/games/hearts/ai';
+import { heartsRedactStateFor } from '../../src/games/hearts/redact';
+import type { HeartsState } from '../../src/games/hearts/types';
+import { makeRng } from '../../src/core/rng';
 import type { GameState } from '../../src/models/types';
 import type { DurakState } from '../../src/games/durak/types';
 import type { DebercState } from '../../src/games/deberc/types';
@@ -63,7 +70,7 @@ import type { Rank, Suit } from '../../src/models/types';
 import type { ChatMessage } from '../../src/net/messages';
 import { CHAT_MEDIA } from '../../src/net/chatMediaCatalog';
 
-type GameTag = 'king' | 'durak' | 'deberc' | 'tarneeb' | 'preferans' | 'fiftyone' | 'poker';
+type GameTag = 'king' | 'durak' | 'deberc' | 'tarneeb' | 'preferans' | 'fiftyone' | 'poker' | 'hearts';
 
 const qs = new URLSearchParams(location.search);
 const game = (qs.get('game') ?? 'durak') as GameTag;
@@ -79,6 +86,8 @@ const seats = Math.max(2, Math.min(6, Number(qs.get('seats') ?? 4)));
  *   king:    `myturn` (the viewer leads) | `wait` (an opponent leads)
  *   tarneeb: `mybid`  (the viewer's auction turn — the full 3..13 bid bar)
  *   deberc:  `declare` (the viewer's declaring turn)
+ *   hearts:  default = the viewer's PASS turn (pass bar + 13 cards) | `play` (the viewer's
+ *            turn mid-trick, legal cards lit) | `hand` (the between-hands summary)
  */
 const scene = qs.get('scene') ?? 'default';
 
@@ -191,6 +200,23 @@ function preferansFixture(): PreferansState {
   })!;
 }
 
+// --- Hearts: a seeded real game, stepped by the bots to the requested moment ----------
+function heartsFixture(): HeartsState {
+  const rng = makeRng(20261202);
+  let s = heartsReducer(null, {
+    type: 'START_GAME', playerNames: names(4), playerTypes: types(4), dealerSeat: 3,
+  }, { rng })!;
+  const done = (x: HeartsState) => (scene === 'play'
+    ? x.phase === 'playing' && x.currentSeat === 0 && x.tricksPlayed >= 2 && (x.currentTrick?.plays.length ?? 0) >= 2
+    : scene === 'hand' ? x.phase === 'hand_complete' : x.phase === 'passing' && x.currentSeat === 0);
+  for (let i = 0; i < 400 && !done(s); i++) {
+    const a = heartsBotAction(s, s.currentSeat);
+    if (!a) break;
+    s = heartsReducer(s, a, { rng })!;
+  }
+  return heartsRedactStateFor(s, 0);
+}
+
 // --- Fifty-One ------------------------------------------------------------------------
 let n = 0;
 const c = (rank: Rank, suit: Suit): FiftyOneCard => ({ id: `c${n++}-${suit}-${rank}`, joker: false, suit, rank });
@@ -258,6 +284,7 @@ function Harness() {
   const [preferans, setPreferans] = useState<PreferansState>(preferansFixture);
   const [fiftyOne, setFiftyOne] = useState<FiftyOneState>(fiftyOneFixture);
   const [poker, setPoker] = useState<PokerState>(pokerFixture);
+  const [hearts, setHearts] = useState<HeartsState>(heartsFixture);
   const [panel, setPanel] = useState<SocialPanel>(startPanel);
 
   window.__pushState = () => {
@@ -269,6 +296,7 @@ function Harness() {
     setPreferans((s) => ({ ...s }));
     setFiftyOne((s) => ({ ...s }));
     setPoker((s) => ({ ...s }));
+    setHearts((s) => ({ ...s }));
   };
 
   const [extra, setExtra] = useState<ChatMessage[]>([]);
@@ -340,6 +368,9 @@ function Harness() {
   }
   if (game === 'tarneeb') {
     return <TarneebGameScreen state={tarneeb} humanSeat={0} apply={recordAction} onExit={noop} reviewTrick={null} online socialSlot={social} />;
+  }
+  if (game === 'hearts') {
+    return <HeartsGameScreen state={hearts} humanSeat={0} apply={recordAction} onExit={noop} reviewTrick={null} online socialSlot={social} />;
   }
   if (game === 'preferans') {
     return <PreferansGameScreen state={preferans} humanSeat={0} apply={recordAction} onExit={noop} reviewTrick={null} online socialSlot={social} />;

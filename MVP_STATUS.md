@@ -1,7 +1,7 @@
 # Card Majlis — MVP Status
 
-> **Current state of `main`:** **7 games** (King, Durak, Deberc, Tarneeb, Preferans, 51, **Poker**) ·
-> **70 achievements** · latest migration **`0018_user_looks_more.sql`** · version **`0.8.0`**.
+> **Current state of `main`:** **8 games** (King, Durak, Deberc, Tarneeb, Preferans, 51, Poker, **Hearts**) ·
+> **74 achievements** · latest migration **`0018_user_looks_more.sql`** · version **`0.8.0`**.
 > The stage-by-stage narrative below is a running log: entries describe what was true **at that
 > stage**, so their counts are historical. Where a stage entry disagrees with this block, this
 > block is current.

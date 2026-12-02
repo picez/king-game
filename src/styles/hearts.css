@@ -1,0 +1,351 @@
+/* ===== Hearts («Черві») — the 8th table game =====
+   Same felt, seat plates, centre trick, prompt and overlays as Tarneeb (the 4-seat
+   trick-taking template), on the shared one-viewport table shell. Hearts-only parts:
+   the pass bar, the hearts-broken / Q♠ chips, per-seat hand points and the moon
+   banner. Seats run forward = clockwise on screen (viewer bottom, next seat LEFT). */
+
+.hearts-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem max(0.6rem, env(safe-area-inset-left)) calc(0.6rem + env(safe-area-inset-bottom));
+  min-height: 100vh;
+  background: radial-gradient(120% 80% at 50% 0%, var(--felt-lit) 0%, var(--felt-mid) 45%, var(--felt-edge) 100%);
+}
+
+/* --- Top bar --- */
+.hearts-topbar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.hearts-exit,
+.hearts-help-btn { min-height: 2rem; padding: 0.2rem 0.6rem; }
+.hearts-phase {
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--accent-light);
+}
+.game-info .hearts-phase { width: auto; }
+
+/* --- Scoreboard: a status row (target / pass / hearts broken / Q♠) above a ranked
+   standings table sorted by total, LOWEST first (lowest wins). --- */
+.hearts-scoreboard { display: flex; flex-direction: column; align-items: stretch; gap: 0.35rem; }
+.hearts-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem 0.45rem;
+  font-size: 0.8rem;
+  color: var(--text);
+}
+.hearts-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hearts-chip--broken { border-color: rgba(214, 64, 69, 0.7); color: #ffb3b6; }
+.hearts-chip--queen-out { color: var(--text-dim); }
+.hearts-chip--queen-taken { border-color: var(--accent-light); color: var(--accent-light); }
+.hearts-chip__suit--red { color: var(--card-red); }
+.hearts-chip__name { display: inline-block; max-width: 7rem; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+
+.hearts-rank {
+  width: min(100%, 20rem);
+  max-inline-size: 20rem;
+  margin-inline: auto;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.8rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  overflow: hidden;
+}
+.hearts-rank thead th {
+  padding: 0.1rem 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--text-dim);
+  text-align: center;
+}
+.hearts-rank thead th.hearts-rank__name { text-align: start; }
+.hearts-rank__place { width: 1.5rem; text-align: center; font-weight: 800; color: var(--text-dim); }
+.hearts-rank__name { width: auto; text-align: start; }
+.hearts-rank__tricks { width: 2.1rem; text-align: center; }
+.hearts-rank__hand { width: 2.6rem; text-align: center; }
+.hearts-rank__score { width: 2.6rem; text-align: center; }
+.hearts-rank tbody td { padding: 0.24rem 0.3rem; border-top: 1px solid var(--border); vertical-align: middle; }
+.hearts-rank__turn { color: var(--accent, #e8c078); margin-inline-end: 0.18rem; font-size: 0.75rem; }
+.hearts-rank__nametext {
+  display: inline-block;
+  max-width: 7rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  font-weight: 700;
+}
+td.hearts-rank__tricks { font-weight: 700; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+td.hearts-rank__hand { font-weight: 800; color: #ffb3b6; font-variant-numeric: tabular-nums; }
+td.hearts-rank__score { font-weight: 900; font-size: 1rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.hearts-rank__q { margin-inline-start: 0.2rem; font-size: 0.75rem; font-weight: 900; color: var(--accent-light); }
+.hearts-rank__row.is-me td { background: rgba(120, 220, 160, 0.1); }
+.hearts-rank__row.is-me .hearts-rank__nametext { color: #7ddca0; }
+.hearts-rank__row.is-turn td { background: rgba(232, 192, 120, 0.14); }
+.hearts-rank__row.is-turn .hearts-rank__place { box-shadow: inset 3px 0 0 var(--accent, #e8c078); }
+.hearts-rank__row.is-leader td.hearts-rank__score { color: var(--accent-light); }
+
+/* --- Board (felt, seats, centre trick) --- */
+.hearts-board {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 15rem;
+  border-radius: 1.1rem;
+  margin: 0.2rem 0;
+  overflow: hidden;
+}
+.hearts-board__felt {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.1rem;
+  background:
+    var(--felt-tile) center / 240px 240px repeat,
+    radial-gradient(70% 60% at 50% 45%, var(--felt-lit) 0%, var(--felt-mid) 55%, var(--felt-edge) 100%);
+  background-blend-mode: soft-light, normal;
+  border: 1px solid var(--border);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.35);
+}
+.hearts-seat {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.05rem;
+  min-width: 3.6rem;
+  max-width: 6.4rem;
+  padding: 0.25rem 0.45rem;
+  border-radius: 0.6rem;
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid var(--border);
+  text-align: center;
+}
+.hearts-seat--bottom { bottom: 0.4rem; left: 50%; transform: translateX(-50%); }
+.hearts-seat--top { top: 0.4rem; left: 50%; transform: translateX(-50%); }
+.hearts-seat--left { left: 0.4rem; top: 50%; transform: translateY(-50%); }
+.hearts-seat--right { right: 0.4rem; top: 50%; transform: translateY(-50%); }
+.hearts-seat--me { border-color: rgba(120, 220, 160, 0.55); }
+.hearts-seat--acting {
+  box-shadow: 0 0 0 2px var(--accent-light), 0 0 14px rgb(var(--accent-light-rgb) / 0.55);
+  border-color: var(--accent-light);
+}
+.hearts-seat--offline { opacity: 0.6; }
+.hearts-seat__off { font-size: 0.75rem; }
+.hearts-seat__badges { display: flex; gap: 0.2rem; min-height: 0.9rem; }
+.hearts-badge {
+  font-size: 0.75rem;
+  font-weight: 900;
+  line-height: 1.1;
+  padding: 0 0.28rem;
+  border-radius: 0.5rem;
+  color: var(--on-accent-light);
+}
+.hearts-badge--dealer { background: #cfd8dc; }
+.hearts-badge--queen { background: var(--accent-light); }
+.hearts-seat__name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+  max-width: 5.8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hearts-seat__meta { font-size: 0.75rem; color: var(--text-dim); white-space: nowrap; }
+.hearts-seat__pts { color: #ffb3b6; font-weight: 800; }
+.hearts-seat__pass {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--accent-light);
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 0.5rem;
+  padding: 0 0.35rem;
+  white-space: nowrap;
+}
+.hearts-seat__pass--done { color: #7ddca0; }
+
+.hearts-centre {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 8.4rem;
+  height: 8.4rem;
+}
+.hearts-centre__empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.hearts-centre__arrow { font-size: 2.2rem; line-height: 1; color: var(--accent-light); opacity: 0.85; }
+.hearts-play { position: absolute; }
+.hearts-play--bottom { bottom: 0; left: 50%; transform: translateX(-50%); }
+.hearts-play--top { top: 0; left: 50%; transform: translateX(-50%); }
+.hearts-play--left { left: 0; top: 50%; transform: translateY(-50%); }
+.hearts-play--right { right: 0; top: 50%; transform: translateY(-50%); }
+
+/* --- Prompt line --- */
+.hearts-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  min-height: 1.4rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-dim);
+}
+.hearts-prompt--me { color: var(--accent-light); font-weight: 700; }
+.hearts-prompt__note { font-size: 0.76rem; font-weight: 700; color: var(--text-dim); opacity: 0.95; }
+/* The cards this hand's pass sent / received — a one-line strip of mini cards. */
+.hearts-swap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.hearts-swap--in { color: var(--accent-light); }
+.hearts-swap__cards { display: inline-flex; gap: 0.2rem; }
+.hearts-mini {
+  display: inline-block;
+  min-width: 1.9rem;
+  padding: 0.05rem 0.25rem;
+  border-radius: 0.3rem;
+  background: #fbf7ee;
+  color: #1d1d1d;
+  font-weight: 900;
+  font-size: 0.8rem;
+  text-align: center;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.hearts-mini--red { color: #c0262d; }
+
+/* --- Pass button: on the felt's empty centre during the viewer's pass turn --- */
+.hearts-centre__empty.hearts-passbar { z-index: 2; flex-direction: column; gap: 0.15rem; }
+.hearts-passbtn {
+  min-height: 2.4rem;
+  max-width: 8.4rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.hearts-passbtn:disabled { opacity: 0.8; }
+
+/* --- Hand-complete overlay + help modal --- */
+.hearts-handdone-overlay,
+.hearts-help-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.62);
+}
+.hearts-handdone,
+.hearts-help {
+  width: min(24rem, 100%);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  background: var(--panel-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: 1rem;
+  padding: 1rem;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+}
+.hearts-handdone__title { margin: 0 0 0.5rem; color: var(--text); font-size: 1.2rem; }
+.hearts-moon {
+  margin: 0 0 0.6rem;
+  padding: 0.3rem 0.7rem;
+  display: inline-block;
+  background: var(--gold-grad);
+  color: var(--on-accent);
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+.hearts-handdone__line { margin: 0 0 0.7rem; color: var(--text); font-size: 0.9rem; }
+.hearts-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; color: var(--text); }
+.hearts-table th { color: var(--text-dim); font-weight: 700; text-align: center; padding: 0.2rem; }
+.hearts-table td { text-align: center; padding: 0.3rem 0.2rem; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.hearts-table td:first-child, .hearts-table th:first-child { text-align: start; font-weight: 700; }
+.hearts-table tr.is-me td { background: rgba(120, 220, 160, 0.1); }
+.hearts-table tr.is-moon td { color: var(--accent-light); }
+.hearts-handdone__foot { margin: 0.6rem 0 0; color: var(--text-dim); font-size: 0.82rem; }
+.hearts-handdone__next { width: 100%; margin-top: 0.8rem; min-height: 44px; }
+.hearts-handdone__note { margin: 0.8rem 0 0; text-align: center; color: var(--accent-light); font-weight: 700; }
+
+.hearts-help__head { display: flex; align-items: center; justify-content: space-between; }
+.hearts-help__title { margin: 0; color: var(--text); }
+.hearts-help__x { min-height: 2rem; padding: 0.2rem 0.6rem; }
+.hearts-rules { margin: 0.4rem 0 0; padding-inline-start: 1.1rem; color: var(--text); font-size: 0.9rem; line-height: 1.5; }
+.hearts-rules li { margin-bottom: 0.35rem; }
+.hearts-help__ok { width: 100%; margin-top: 0.6rem; min-height: 44px; }
+
+/* --- Setup --- */
+.hearts-setup__hint { margin: 0.2rem 0 0.6rem; color: var(--text-dim); font-size: 0.88rem; }
+.hearts-howto {
+  background: none;
+  border: none;
+  color: var(--accent-light);
+  font-weight: 700;
+  padding: 0.3rem 0;
+  cursor: pointer;
+}
+.hearts-setup__start { width: 100%; margin: 0.6rem 0 0.4rem; min-height: 48px; }
+
+/* --- Finish: the per-hand score sheet under the result cards --- */
+.hearts-sheet { width: min(26rem, 100%); margin: 0.6rem auto 0; max-height: 14rem; overflow-y: auto; }
+.hearts-sheet .hearts-table { font-size: 0.82rem; }
+
+/* ---------------------------------------------------------------------------
+   Table shell fit (same debts Tarneeb closed in Stage 39.5): a short felt tightens
+   the seats to the felt's own height; a short portrait screen closes the band gaps;
+   phone landscape puts the pass bar beside the hand.
+   --------------------------------------------------------------------------- */
+.table-shell.hearts-screen { --shell-table-min: 8.5rem; }
+.table-shell .hearts-board { container-type: size; }
+@container (max-height: 170px) {
+  .hearts-centre__arrow { display: none; }
+  .hearts-seat { padding-block: 0.12rem; gap: 0; }
+  .hearts-seat--top { top: 0.15rem; }
+  .hearts-seat--bottom { bottom: 0.15rem; }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .screen.table-shell.hearts-screen { gap: 0.3rem; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .screen.table-shell.hearts-screen > .room-social { grid-row: auto; align-self: auto; margin-block: 0 0.25rem; }
+  .screen.table-shell.hearts-screen > .hand-reorder-wrap { align-self: end; }
+  /* The side column is the scarce height here: tighter standings rows and status row. */
+  .hearts-screen .hearts-rank tbody td { padding-block: 0.1rem; }
+  .hearts-screen .hearts-scoreboard { gap: 0.2rem; }
+}

@@ -8,6 +8,7 @@ import {
   fetchPreferansStats, fetchPreferansLeaderboard,
   fetchFiftyOneStats, fetchFiftyOneLeaderboard,
   fetchPokerStats, fetchPokerLeaderboard,
+  fetchHeartsStats, fetchHeartsLeaderboard, type HeartsStats, type HeartsLeaderboardEntry,
   fetchOnlineTracker, type OnlineTracker,
   type KingStats, type DurakStats, type DebercStats, type TarneebStats, type PreferansStats,
   type FiftyOneStats, type PokerStats,
@@ -44,6 +45,8 @@ import FiftyOneLeaderboardPanel from './components/FiftyOneLeaderboardPanel';
 import PokerStatsPanel from './components/PokerStatsPanel';
 import SolitaireStatsPanel from './components/SolitaireStatsPanel';
 import PokerLeaderboardPanel from './components/PokerLeaderboardPanel';
+import HeartsStatsPanel from './components/HeartsStatsPanel';
+import HeartsLeaderboardPanel from './components/HeartsLeaderboardPanel';
 
 interface Props {
   account: Account;
@@ -70,12 +73,12 @@ interface Props {
 }
 
 type Tab = 'profile' | 'level' | 'friends' | 'stats' | 'achievements' | 'leaderboard';
-type GameKey = 'king' | 'durak' | 'deberc' | 'tarneeb' | 'preferans' | 'fifty-one' | 'poker';
+type GameKey = 'king' | 'durak' | 'deberc' | 'tarneeb' | 'preferans' | 'fifty-one' | 'poker' | 'hearts';
 
 // 51 (Stage 30.7) is a fully released game: stats + leaderboard sub-tabs AND part
 // of the achievements derivation (AllStats includes it), so it counts toward
 // All-Rounder / totalWins / totalGames like the other five.
-const GAMES: readonly GameKey[] = ['king', 'durak', 'deberc', 'tarneeb', 'preferans', 'fifty-one', 'poker'] as const;
+const GAMES: readonly GameKey[] = ['king', 'durak', 'deberc', 'tarneeb', 'preferans', 'fifty-one', 'poker', 'hearts'] as const;
 
 /**
  * Profile / Statistics / Leaderboard sections (Stage 13.3). Rendered inside the
@@ -116,6 +119,8 @@ export default function ProfileMenu({
   const [preferansStats, setPreferansStats] = useState<Loadable<PreferansStats> | null>(null);
   const [fiftyOneStats, setFiftyOneStats] = useState<Loadable<FiftyOneStats> | null>(null);
   const [pokerStats, setPokerStats] = useState<Loadable<PokerStats> | null>(null);
+  // Hearts (the 8th game): its stats panel + leaderboard, and the Hearts badges.
+  const [heartsStats, setHeartsStats] = useState<Loadable<HeartsStats> | null>(null);
   // (38.0.6) The ONLINE participation tracker — one read for the whole matrix, shown
   // above the detailed panels. Independent of the per-game stats states.
   const [tracker, setTracker] = useState<Loadable<OnlineTracker> | null>(null);
@@ -126,6 +131,7 @@ export default function ProfileMenu({
   const [preferansBoard, setPreferansBoard] = useState<Loadable<PreferansLeaderboardEntry[]> | null>(null);
   const [fiftyOneBoard, setFiftyOneBoard] = useState<Loadable<FiftyOneLeaderboardEntry[]> | null>(null);
   const [pokerBoard, setPokerBoard] = useState<Loadable<PokerLeaderboardEntry[]> | null>(null);
+  const [heartsBoard, setHeartsBoard] = useState<Loadable<HeartsLeaderboardEntry[]> | null>(null);
 
   const [loadingStats, setLoadingStats] = useState(false);
   const [loadingDurak, setLoadingDurak] = useState(false);
@@ -134,6 +140,7 @@ export default function ProfileMenu({
   const [loadingPreferans, setLoadingPreferans] = useState(false);
   const [loadingFiftyOne, setLoadingFiftyOne] = useState(false);
   const [loadingPoker, setLoadingPoker] = useState(false);
+  const [loadingHearts, setLoadingHearts] = useState(false);
   const [loadingTracker, setLoadingTracker] = useState(false);
   const [loadingBoard, setLoadingBoard] = useState(false);
   const [loadingDurakBoard, setLoadingDurakBoard] = useState(false);
@@ -142,6 +149,7 @@ export default function ProfileMenu({
   const [loadingPreferansBoard, setLoadingPreferansBoard] = useState(false);
   const [loadingFiftyOneBoard, setLoadingFiftyOneBoard] = useState(false);
   const [loadingPokerBoard, setLoadingPokerBoard] = useState(false);
+  const [loadingHeartsBoard, setLoadingHeartsBoard] = useState(false);
   // Tarneeb has two released modes (Stage 28.4): Pairs / Solo stats are stored
   // separately, so the Tarneeb stats + leaderboard panels get a mode toggle. The
   // Pairs state is the CANONICAL one that feeds achievements (Stage 28.5) — Solo has
@@ -160,6 +168,7 @@ export default function ProfileMenu({
   const preferansOnce = useRef(false);
   const fiftyOneOnce = useRef(false);
   const pokerOnce = useRef(false);
+  const heartsOnce = useRef(false);
   const trackerOnce = useRef(false);
   const boardOnce = useRef(false);
   const durakBoardOnce = useRef(false);
@@ -168,6 +177,7 @@ export default function ProfileMenu({
   const preferansBoardOnce = useRef(false);
   const fiftyOneBoardOnce = useRef(false);
   const pokerBoardOnce = useRef(false);
+  const heartsBoardOnce = useRef(false);
 
   const base = account.base;
 
@@ -199,6 +209,10 @@ export default function ProfileMenu({
   const loadFiftyOneStats = useCallback(async () => {
     setLoadingFiftyOne(true);
     try { setFiftyOneStats(await fetchFiftyOneStats(base)); } finally { setLoadingFiftyOne(false); }
+  }, [base]);
+  const loadHeartsStats = useCallback(async () => {
+    setLoadingHearts(true);
+    try { setHeartsStats(await fetchHeartsStats(base)); } finally { setLoadingHearts(false); }
   }, [base]);
   const loadPokerStats = useCallback(async () => {
     setLoadingPoker(true);
@@ -246,6 +260,10 @@ export default function ProfileMenu({
     setLoadingPokerBoard(true);
     try { setPokerBoard(await fetchPokerLeaderboard(base)); } finally { setLoadingPokerBoard(false); }
   }, [base]);
+  const loadHeartsBoard = useCallback(async () => {
+    setLoadingHeartsBoard(true);
+    try { setHeartsBoard(await fetchHeartsLeaderboard(base)); } finally { setLoadingHeartsBoard(false); }
+  }, [base]);
 
   useEffect(() => {
     if (tab === 'stats') {
@@ -259,6 +277,7 @@ export default function ProfileMenu({
       if (statsGame === 'preferans' && !preferansOnce.current) { preferansOnce.current = true; void loadPreferansStats(); }
       if (statsGame === 'fifty-one' && !fiftyOneOnce.current) { fiftyOneOnce.current = true; void loadFiftyOneStats(); }
       if (statsGame === 'poker' && !pokerOnce.current) { pokerOnce.current = true; void loadPokerStats(); }
+      if (statsGame === 'hearts' && !heartsOnce.current) { heartsOnce.current = true; void loadHeartsStats(); }
     }
     // Achievements are derived from ALL six stat sets — load each once (reusing
     // the same `once` refs, so opening the stats tab later won't refetch).
@@ -275,6 +294,8 @@ export default function ProfileMenu({
       if (!fiftyOneOnce.current) { fiftyOneOnce.current = true; void loadFiftyOneStats(); }
       // Poker (Stage 37.4) — released, so it feeds All-Rounder + the poker badges.
       if (!pokerOnce.current) { pokerOnce.current = true; void loadPokerStats(); }
+      // Hearts — released, so it feeds All-Rounder + the Hearts badges.
+      if (!heartsOnce.current) { heartsOnce.current = true; void loadHeartsStats(); }
     }
     if (tab === 'leaderboard') {
       if (boardGame === 'king' && !boardOnce.current) { boardOnce.current = true; void loadBoard(); }
@@ -284,10 +305,11 @@ export default function ProfileMenu({
       if (boardGame === 'preferans' && !preferansBoardOnce.current) { preferansBoardOnce.current = true; void loadPreferansBoard(); }
       if (boardGame === 'fifty-one' && !fiftyOneBoardOnce.current) { fiftyOneBoardOnce.current = true; void loadFiftyOneBoard(); }
       if (boardGame === 'poker' && !pokerBoardOnce.current) { pokerBoardOnce.current = true; void loadPokerBoard(); }
+      if (boardGame === 'hearts' && !heartsBoardOnce.current) { heartsBoardOnce.current = true; void loadHeartsBoard(); }
     }
   }, [tab, statsGame, boardGame, loadTracker,
-    loadStats, loadDurakStats, loadDebercStats, loadTarneebStats, loadTarneebSoloStats, loadPreferansStats, loadFiftyOneStats, loadPokerStats,
-    loadBoard, loadDurakBoard, loadDebercBoard, loadTarneebBoard, loadPreferansBoard, loadFiftyOneBoard, loadPokerBoard]);
+    loadStats, loadDurakStats, loadDebercStats, loadTarneebStats, loadTarneebSoloStats, loadPreferansStats, loadFiftyOneStats, loadPokerStats, loadHeartsStats,
+    loadBoard, loadDurakBoard, loadDebercBoard, loadTarneebBoard, loadPreferansBoard, loadFiftyOneBoard, loadPokerBoard, loadHeartsBoard]);
 
   const loadTarneebStatsFor = (v: 'pairs' | 'solo') => (v === 'solo' ? loadTarneebSoloStats() : loadTarneebStats());
   const loadTarneebBoardFor = (v: 'pairs' | 'solo') => (v === 'solo' ? loadTarneebSoloBoard() : loadTarneebBoard());
@@ -300,11 +322,13 @@ export default function ProfileMenu({
       if (statsGame === 'solitaire') { setSolStats(loadSolitaireStats()); return; }
       void (statsGame === 'durak' ? loadDurakStats() : statsGame === 'deberc' ? loadDebercStats()
         : statsGame === 'tarneeb' ? loadTarneebStatsFor(tarneebVariant) : statsGame === 'preferans' ? loadPreferansStats()
-          : statsGame === 'fifty-one' ? loadFiftyOneStats() : statsGame === 'poker' ? loadPokerStats() : loadStats());
+          : statsGame === 'fifty-one' ? loadFiftyOneStats() : statsGame === 'poker' ? loadPokerStats()
+            : statsGame === 'hearts' ? loadHeartsStats() : loadStats());
     } else if (tab === 'leaderboard') {
       void (boardGame === 'durak' ? loadDurakBoard() : boardGame === 'deberc' ? loadDebercBoard()
         : boardGame === 'tarneeb' ? loadTarneebBoardFor(tarneebVariant) : boardGame === 'preferans' ? loadPreferansBoard()
-          : boardGame === 'fifty-one' ? loadFiftyOneBoard() : boardGame === 'poker' ? loadPokerBoard() : loadBoard());
+          : boardGame === 'fifty-one' ? loadFiftyOneBoard() : boardGame === 'poker' ? loadPokerBoard()
+            : boardGame === 'hearts' ? loadHeartsBoard() : loadBoard());
     }
   }
 
@@ -317,8 +341,8 @@ export default function ProfileMenu({
     else void loadTarneebStatsFor(v);
   }
 
-  const anyLoading = loadingTracker || loadingStats || loadingDurak || loadingDeberc || loadingTarneeb || loadingPreferans || loadingFiftyOne || loadingPoker
-    || loadingBoard || loadingDurakBoard || loadingDebercBoard || loadingTarneebBoard || loadingPreferansBoard || loadingFiftyOneBoard || loadingPokerBoard;
+  const anyLoading = loadingTracker || loadingStats || loadingDurak || loadingDeberc || loadingTarneeb || loadingPreferans || loadingFiftyOne || loadingPoker || loadingHearts
+    || loadingBoard || loadingDurakBoard || loadingDebercBoard || loadingTarneebBoard || loadingPreferansBoard || loadingFiftyOneBoard || loadingPokerBoard || loadingHeartsBoard;
 
   // Profile sections (Stage 27.1): each is its own screen reached from a section grid, instead of
   // one horizontal tab row that overflows on narrow phones. Order + labels unchanged.
@@ -336,7 +360,7 @@ export default function ProfileMenu({
   const allStats: AllStats = {
     king: dataOf(stats), durak: dataOf(durakStats), deberc: dataOf(debercStats),
     tarneeb: dataOf(tarneebStats), preferans: dataOf(preferansStats), fiftyOne: dataOf(fiftyOneStats),
-    poker: dataOf(pokerStats),
+    poker: dataOf(pokerStats), hearts: dataOf(heartsStats),
     // Tarneeb SOLO (Stage 28.6) — its own dimension, feeds ONLY the solo badge; never
     // overwrites the canonical `tarneeb` (Pairs) used by All-Rounder + the pair badges.
     tarneebSolo: dataOf(tarneebSoloStats),
@@ -469,6 +493,7 @@ export default function ProfileMenu({
                 {statsGame === 'preferans' && <PreferansStatsPanel result={preferansStats} loading={loadingPreferans} />}
                 {statsGame === 'fifty-one' && <FiftyOneStatsPanel result={fiftyOneStats} loading={loadingFiftyOne} />}
                 {statsGame === 'poker' && <PokerStatsPanel result={pokerStats} loading={loadingPoker} />}
+                {statsGame === 'hearts' && <HeartsStatsPanel result={heartsStats} loading={loadingHearts} />}
                 {statsGame === 'solitaire' && <SolitaireStatsPanel stats={solStats} />}
               </>
             )}
@@ -500,6 +525,7 @@ export default function ProfileMenu({
                 {boardGame === 'preferans' && <PreferansLeaderboardPanel result={preferansBoard} loading={loadingPreferansBoard} />}
                 {boardGame === 'fifty-one' && <FiftyOneLeaderboardPanel result={fiftyOneBoard} loading={loadingFiftyOneBoard} />}
                 {boardGame === 'poker' && <PokerLeaderboardPanel result={pokerBoard} loading={loadingPokerBoard} />}
+                {boardGame === 'hearts' && <HeartsLeaderboardPanel result={heartsBoard} loading={loadingHeartsBoard} />}
               </>
             )}
       </div>

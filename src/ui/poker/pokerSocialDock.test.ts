@@ -128,8 +128,8 @@ describe('wiring', () => {
   });
 
   it('poker no longer mounts the floating cluster via renderSocial', () => {
-    // Four games still do; Fifty-One docks its own cluster too since Stage 38.0.4.
-    expect((online.match(/renderSocial\([^)]*timerEl[,)]/g) ?? []).length).toBe(4);
+    // Five games (Hearts included) still do; Fifty-One docks its own cluster too since Stage 38.0.4.
+    expect((online.match(/renderSocial\([^)]*timerEl[,)]/g) ?? []).length).toBe(5);
     expect(online).not.toMatch(/renderSocial\([^)]*PokerActionLog/);
   });
 

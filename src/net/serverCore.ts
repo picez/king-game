@@ -32,6 +32,8 @@ import type { PreferansState } from '../games/preferans/types';
 import type { FiftyOneState } from '../games/fiftyOne/types';
 import type { PokerState } from '../games/poker/types';
 import { isPokerAction } from '../games/poker/rules';
+import type { HeartsState } from '../games/hearts/types';
+import { isHeartsAction, normalizeHeartsTargetScore } from '../games/hearts/rules';
 import type { ErrorCode, RoomSnapshot, RoomSummary, RoomTimerInfo, SeatRole } from './messages';
 import { authorizeAction, seatToPlayerId } from './online';
 import { normalizePreferansRules, type PreferansRuleOptions } from '../games/preferans/variants';
@@ -174,6 +176,8 @@ export interface ServerRoom {
   tarneebRules?: TarneebRuleOptions;
   /** 51 elimination score (Stage 30.15); undefined (→ 510) for other games / legacy rooms. */
   fiftyOneEliminationScore?: number;
+  /** Hearts match target (50 | 100); undefined (→ 100) for other games / legacy rooms. */
+  heartsTargetScore?: number;
   /** Bot difficulty (Stage 46.0) for every game; undefined (→ 'normal') for legacy rooms. */
   botLevel?: BotLevel;
   /** Poker online bankroll config (§16): host-chosen base blinds, server-derived buy-in
@@ -384,6 +388,8 @@ export function createRoom(opts: {
   tarneebRules?: TarneebRuleOptions;
   /** 51 elimination score (Stage 30.15); ignored for other games. */
   fiftyOneEliminationScore?: number;
+  /** Hearts match target (50 | 100); ignored for other games. */
+  heartsTargetScore?: number;
   /** Bot difficulty (Stage 46.0); missing → normal. */
   botLevel?: BotLevel;
   /** Poker online bankroll (§16): base blinds + server-derived buy-in + growth. The
@@ -417,6 +423,7 @@ export function createRoom(opts: {
     preferansRules: opts.preferansRules,
     tarneebRules: opts.tarneebRules,
     fiftyOneEliminationScore: opts.fiftyOneEliminationScore,
+    ...(opts.heartsTargetScore != null ? { heartsTargetScore: opts.heartsTargetScore } : {}),
     ...(opts.botLevel && opts.botLevel !== 'normal' ? { botLevel: opts.botLevel } : {}),
     pokerSmallBlind: opts.pokerSmallBlind,
     pokerBigBlind: opts.pokerBigBlind,
@@ -1139,6 +1146,10 @@ export function applyActionRequest(
   if (gameType === 'poker' && !isPokerAction(action)) {
     return { ok: false, error: 'ILLEGAL_ACTION' };
   }
+  // Hearts: the same boundary check — only a well-formed PASS_CARDS / PLAY_CARD gets in.
+  if (gameType === 'hearts' && !isHeartsAction(action)) {
+    return { ok: false, error: 'ILLEGAL_ACTION' };
+  }
 
   // Lifecycle actions (match creation / between-hands advance) are SERVER-driven only
   // (startGame / autoAdvance) — a client ACTION_REQUEST must NEVER trigger them, even
@@ -1315,6 +1326,25 @@ export function autoAdvance(room: ServerRoom, deal: DealContext = {}): boolean {
     return false;
   }
 
+  if (gameType === 'hearts') {
+    // Hearts' only server-advanced public screen is `hand_complete` (no seat acts there:
+    // getActingHeartsSeat → null). START_NEXT_HAND RE-DEALS, so it is threaded with a
+    // server seed and the re-deal is recorded in the audit log. Passing is a normal
+    // sequential seat action and the 4th card resolves a trick inside PLAY_CARD, so
+    // neither needs an advance; `game_finished` is terminal.
+    const def = getGameDefinition('hearts');
+    if (!def) return false;
+    const state = room.gameState as HeartsState;
+    if (state.phase === 'hand_complete') {
+      const seed = deal.seed ?? randomSeed();
+      const next = def.reducer(state, { type: 'START_NEXT_HAND' }, { rng: makeRng(seed) });
+      room.gameState = next;
+      if (next && (next as HeartsState).phase !== 'game_finished') recordDeal(room, seed, deal.now ?? 0);
+      return true;
+    }
+    return false;
+  }
+
   // Durak: no server-advanced public screens (bouts resolve inside the reducer).
   return false;
 }
@@ -1358,6 +1388,10 @@ export function publicScreenOf(room: ServerRoom): PublicScreen {
     // Poker's single public between-hands pause is `hand_complete`, mapped to the
     // generic 'round_scoring' (a showdown / next-hand pause).
     return (s as PokerState).phase === 'hand_complete' ? 'round_scoring' : null;
+  }
+  if (gt === 'hearts') {
+    // Hearts' single public between-hands pause is `hand_complete` → 'round_scoring'.
+    return (s as HeartsState).phase === 'hand_complete' ? 'round_scoring' : null;
   }
   return null;
 }
@@ -1457,7 +1491,23 @@ function recordDeal(room: ServerRoom, seed: number, timestamp: number): void {
     });
     return;
   }
-  if (room.gameType !== 'king') return; // only King (and poker above) keep a deal audit log
+  // Hearts keeps a per-hand audit log the same way: PUBLIC metadata only (hand number,
+  // dealer seat, seed) — never a card, hand or pass pick.
+  if (room.gameType === 'hearts') {
+    const h = room.gameState as HeartsState | null;
+    if (!h) return;
+    room.dealLog.push({
+      roundIndex: h.handNumber,
+      dealerIndex: h.dealerSeat,
+      dealerId: h.players[h.dealerSeat]?.id ?? `player-${h.dealerSeat}`,
+      modeId: null,
+      seed,
+      deckHash: hashString(`hearts|${h.handNumber}|${h.dealerSeat}|${seed}`),
+      timestamp,
+    });
+    return;
+  }
+  if (room.gameType !== 'king') return; // only King (and poker/hearts above) keep a deal audit log
   const s = room.gameState as GameState | null;
   if (!s) return;
   room.dealLog.push({
@@ -1502,6 +1552,7 @@ export function snapshot(room: ServerRoom): RoomSnapshot {
     preferansRules: room.preferansRules,
     tarneebRules: room.tarneebRules,
     fiftyOneEliminationScore: room.fiftyOneEliminationScore,
+    ...(room.heartsTargetScore ? { heartsTargetScore: room.heartsTargetScore } : {}),
     ...(room.botLevel ? { botLevel: room.botLevel } : {}),
     // Poker bankroll stakes (§16): PUBLIC blinds/buy-in/growth only — never escrow
     // internals (match id, seat→user map, wallet balances).
@@ -1591,6 +1642,8 @@ export function roomSummary(room: ServerRoom): RoomSummary {
     ...(room.tarneebRules ? { tarneebRules: room.tarneebRules } : {}),
     // Only present for 51 → other games' summaries are unchanged.
     ...(room.fiftyOneEliminationScore ? { fiftyOneEliminationScore: room.fiftyOneEliminationScore } : {}),
+    // Only present for Hearts → other games' summaries are unchanged.
+    ...(room.heartsTargetScore ? { heartsTargetScore: room.heartsTargetScore } : {}),
     ...(room.botLevel ? { botLevel: room.botLevel } : {}),
     // Poker bankroll: PUBLIC stakes only (blinds/buy-in/growth) — never escrow/wallet data.
     ...(room.pokerSmallBlind ? { pokerSmallBlind: room.pokerSmallBlind } : {}),
@@ -1693,6 +1746,8 @@ export interface PersistedRoom {
   tarneebRules?: TarneebRuleOptions;
   /** 51 elimination score (Stage 30.15); undefined (→ 510) for other games / legacy rooms. */
   fiftyOneEliminationScore?: number;
+  /** Hearts match target (50 | 100); undefined (→ 100) for other games / legacy rooms. */
+  heartsTargetScore?: number;
   /** Bot difficulty (Stage 46.0) for every game; undefined (→ 'normal') for legacy rooms. */
   botLevel?: BotLevel;
   /** Poker bankroll config + escrow (§16). Legacy/local/other-game saves lack these. */
@@ -1753,6 +1808,7 @@ export function serializeRoom(room: ServerRoom): PersistedRoom {
     preferansRules: room.preferansRules,
     tarneebRules: room.tarneebRules,
     fiftyOneEliminationScore: room.fiftyOneEliminationScore,
+    ...(room.heartsTargetScore ? { heartsTargetScore: room.heartsTargetScore } : {}),
     ...(room.botLevel ? { botLevel: room.botLevel } : {}),
     pokerSmallBlind: room.pokerSmallBlind,
     pokerBigBlind: room.pokerBigBlind,
@@ -1954,6 +2010,8 @@ export function deserializeRoom(data: unknown): ServerRoom | null {
     // 51 elimination score (Stage 30.15): re-normalise on restore; a missing/legacy value stays
     // undefined (buildStartAction then applies the default 510), a bad value snaps to a preset.
     fiftyOneEliminationScore: o.fiftyOneEliminationScore != null ? normalizeEliminationScore(o.fiftyOneEliminationScore as number) : undefined,
+    // Hearts match target: re-normalised to a preset on restore; missing → omitted (→ 100).
+    ...(o.heartsTargetScore != null ? { heartsTargetScore: normalizeHeartsTargetScore(o.heartsTargetScore) } : {}),
     // Bot difficulty (Stage 46.0): anything but easy/hard restores as the default (omitted).
     ...(normalizeBotLevel(o.botLevel) !== 'normal' ? { botLevel: normalizeBotLevel(o.botLevel) } : {}),
     // Poker bankroll config + escrow (§16): restore verbatim (validated), so a restart

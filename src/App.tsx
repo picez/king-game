@@ -21,6 +21,7 @@ const TarneebLocalGame = lazy(screenLoaders.tarneeb);
 const PreferansLocalGame = lazy(screenLoaders.preferans);
 const FiftyOneLocalGame = lazy(screenLoaders.fiftyOne);
 const PokerLocalGame = lazy(screenLoaders.poker);
+const HeartsLocalGame = lazy(screenLoaders.hearts);
 const OnlineGame = lazy(screenLoaders.online);
 const FeedbackSheet = lazy(() => import('./ui/menu/FeedbackSheet'));
 const SolitaireApp = lazy(screenLoaders.solitaire);
@@ -62,7 +63,8 @@ export default function App() {
           : mode.gameType === 'preferans' ? <PreferansLocalGame onExit={toMenu} />
             : mode.gameType === 'fifty-one' ? <FiftyOneLocalGame onExit={toMenu} />
               : mode.gameType === 'poker' ? <PokerLocalGame onExit={toMenu} />
-                : <LocalGame practice={mode.practice} />; // King
+                : mode.gameType === 'hearts' ? <HeartsLocalGame onExit={toMenu} />
+                  : <LocalGame practice={mode.practice} />; // King
   } else if (mode.kind === 'solitaire') {
     content = <SolitaireApp onExit={toMenu} />;
   } else if (mode.kind === 'online') {

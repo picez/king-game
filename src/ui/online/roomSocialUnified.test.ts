@@ -244,8 +244,8 @@ describe('all seven screens take the SAME generic slot', () => {
   it('OnlineGame builds it ONCE and hands it to every branch', () => {
     expect(online).toMatch(/const renderSocial = \(/);
     expect(count(online, /<RoomSocial/g), 'one factory + 51 + poker').toBe(3);
-    // Four games via the factory, plus 51 and Poker, plus King through the context.
-    expect(count(online, /socialSlot=\{renderSocial\(true/g)).toBe(4);
+    // Five games (Hearts included) via the factory, plus 51 and Poker, plus King through the context.
+    expect(count(online, /socialSlot=\{renderSocial\(true/g)).toBe(5);
     expect(online).toContain('socialSlot={fiftyOneSocial}');
     expect(online).toContain('socialSlot={social}');
     expect(online).toMatch(/socialSlot: renderSocial\(status === 'playing', leaveGameToMenu\)/);

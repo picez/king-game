@@ -5,7 +5,7 @@ import { ACHIEVEMENTS, evaluateAchievements, groupAchievements, totalWins, type 
 import { emptyStats, recordResult, type GameResult, type SolitaireStats } from '../solitaire/stats';
 import type { VariantKey } from '../solitaire/engine';
 
-const base: AllStats = { king: null, durak: null, deberc: null, tarneeb: null, preferans: null, fiftyOne: null, poker: null };
+const base: AllStats = { king: null, durak: null, deberc: null, tarneeb: null, preferans: null, fiftyOne: null, poker: null, hearts: null };
 const win = (key: VariantKey, extra: Partial<GameResult> = {}): GameResult => ({ key, won: true, ms: 200_000, moves: 100, undos: 1, hints: 1, daily: null, ...extra });
 const earned = (solitaire: SolitaireStats) => new Set(evaluateAchievements({ ...base, solitaire }).filter((r) => r.earned).map((r) => r.achievement.id));
 

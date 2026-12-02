@@ -93,6 +93,8 @@ export interface RoomSnapshot {
   tarneebRules?: TarneebRuleOptions;
   /** 51 elimination score (Stage 30.15); undefined (→ 510) for other games / legacy rooms. */
   fiftyOneEliminationScore?: number;
+  /** Hearts match target (50 | 100); undefined (→ 100) for other games. */
+  heartsTargetScore?: number;
   /** Bot difficulty (Stage 46.0) for every game; undefined (→ 'normal') for legacy rooms. */
   botLevel?: BotLevel;
   /** Poker recovery public status (§16, 37.7.6): 'settlement_pending' added — the previous
@@ -160,6 +162,8 @@ export interface RoomSummary {
   tarneebRules?: TarneebRuleOptions;
   /** 51 elimination score (Stage 30.15); undefined (→ 510) for other games / legacy rooms. */
   fiftyOneEliminationScore?: number;
+  /** Hearts match target (50 | 100); undefined (→ 100) for other games. */
+  heartsTargetScore?: number;
   /** Bot difficulty (Stage 46.0) for every game; undefined (→ 'normal') for legacy rooms. */
   botLevel?: BotLevel;
   /** Poker online bankroll stakes for the browser (§16): PUBLIC blinds + derived
@@ -213,7 +217,7 @@ export interface ChatMessage {
 // ---------------------------------------------------------------------------
 
 export type ClientMessage =
-  | { t: 'CREATE_ROOM'; name: string; playerCount?: 2 | 3 | 4 | 5 | 6; modeSelectionType: 'fixed' | 'dealer_choice'; password?: string; avatar?: string; turnTimerSec?: number; gameType?: GameType; variant?: DurakVariant; matchSize?: DebercMatchSize; tarneebVariant?: TarneebVariant; tarneebTargetScore?: number; preferansRules?: PreferansRuleOptions; tarneebRules?: TarneebRuleOptions; fiftyOneEliminationScore?: number; pokerSmallBlind?: number; pokerBigBlind?: number; pokerBlindGrowth?: number; botLevel?: BotLevel }
+  | { t: 'CREATE_ROOM'; name: string; playerCount?: 2 | 3 | 4 | 5 | 6; modeSelectionType: 'fixed' | 'dealer_choice'; password?: string; avatar?: string; turnTimerSec?: number; gameType?: GameType; variant?: DurakVariant; matchSize?: DebercMatchSize; tarneebVariant?: TarneebVariant; tarneebTargetScore?: number; preferansRules?: PreferansRuleOptions; tarneebRules?: TarneebRuleOptions; fiftyOneEliminationScore?: number; heartsTargetScore?: number; pokerSmallBlind?: number; pokerBigBlind?: number; pokerBlindGrowth?: number; botLevel?: BotLevel }
   | { t: 'JOIN_ROOM'; code: RoomCode; name: string; role?: SeatRole; password?: string; avatar?: string }
   | { t: 'RECONNECT'; code: RoomCode; reconnectToken: string }
   /**

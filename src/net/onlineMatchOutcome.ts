@@ -4,7 +4,8 @@
  * The canonical `online_match_participants.outcome` needs one game-agnostic
  * `seat → win | loss | draw` map. Every game already owns a summarizer that
  * resolves its own winners (King's highest total, Durak's non-fools, Deberc's and
- * Tarneeb's winning TEAM, Preferans's sole winner or draw, 51's sole winner), so
+ * Tarneeb's winning TEAM, Preferans's sole winner or draw, 51's sole winner, Hearts'
+ * lowest total — ties at the bottom all win), so
  * this module only NORMALISES those existing results — it invents no rule and
  * changes none.
  *
@@ -26,11 +27,13 @@ import { summarizeFinishedDebercGame } from './debercStats';
 import { summarizeFinishedTarneebGame } from './tarneebStats';
 import { summarizeFinishedPreferansGame } from './preferansStats';
 import { summarizeFinishedFiftyOneGame } from './fiftyOneStats';
+import { summarizeFinishedHeartsGame } from './heartsStats';
 import type { DurakState } from '../games/durak/types';
 import type { DebercState } from '../games/deberc/types';
 import type { TarneebState } from '../games/tarneeb/types';
 import type { PreferansState } from '../games/preferans/types';
 import type { FiftyOneState } from '../games/fiftyOne/types';
+import type { HeartsState } from '../games/hearts/types';
 
 export type SeatOutcome = 'win' | 'loss' | 'draw';
 
@@ -70,6 +73,12 @@ export function seatOutcomesFor(gameType: GameType, state: AnyGameState): Map<nu
         return normalize(summarizeFinishedPreferansGame(state as PreferansState).players);
       case 'fifty-one':
         return normalize(summarizeFinishedFiftyOneGame(state as FiftyOneState).players);
+      case 'hearts': {
+        // Lowest total wins; seats tied for the lowest all `win` (shared first place).
+        const h = state as HeartsState;
+        if (h.phase !== 'game_finished') return null;
+        return normalize(summarizeFinishedHeartsGame(h).players);
+      }
       default:
         return null; // poker (and any future game) — not part of this model yet
     }

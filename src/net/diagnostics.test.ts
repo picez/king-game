@@ -135,7 +135,7 @@ describe('buildDiagnostics — migration ledger + room storage (Stage 40.1)', ()
 });
 
 describe('availableGameIds + ffmpeg cache + env readers', () => {
-  it('lists all seven AVAILABLE game ids (incl. the released 51 + Poker)', () => {
+  it('lists all eight AVAILABLE game ids (incl. 51, Poker + Hearts)', () => {
     const ids = availableGameIds();
     const available = GAME_TYPES.filter((g) => GAME_CATALOG[g].status === 'available');
     for (const g of available) expect(ids).toContain(g);
@@ -143,7 +143,8 @@ describe('availableGameIds + ffmpeg cache + env readers', () => {
     // 51 (Stage 30.7) + Poker (Stage 37.4) are released → surfaced in the diagnostics list.
     expect(ids).toContain('fifty-one');
     expect(ids).toContain('poker');
-    expect(ids.length).toBe(7);
+    expect(ids.length).toBe(8);
+    expect(ids).toContain('hearts');
   });
 
   it('setFfmpegReady / getFfmpegReady round-trips the cached boot flag', () => {

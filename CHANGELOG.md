@@ -10,6 +10,16 @@ also reported at `GET /health/diagnostics` (`version` field).
 ## [Unreleased]
 
 ### Added
+- **Hearts («Черві») as the 8th multiplayer table game (Stage 47).** 4 players,
+  pass 3 left/right/across/none, 2♣ leads, no points on the first trick, hearts must be broken, Q♠ = 13,
+  shoot the moon; host target 50/100, lowest total wins (ties share first). Pure core in
+  `src/games/hearts/` (sequential private passing, redaction, easy/normal/hard bots), server-authoritative
+  online (`game_type='hearts'`, between-hands advance + card-free deal audit), score-only stats +
+  leaderboard API (no migration), online tracker + XP, 4 badges (catalog **74**; All-Rounder now needs
+  all 8 games), favorite game, quick-rules help, `HEARTS_RULES.md`. Table on the shared shell (pass phase
+  with direction, received cards highlighted, hearts-broken / Q♠ chips, hand summary with moon banner),
+  setup + host target picker, `MatchResult` finish with rematch, Profile stats + leaderboard tab, 7-step
+  tutorial, emblem `game-hearts.png`, i18n ×4, `layout:fold` scenes. The solitaire Hearts vs bots is unchanged.
 - **Level rewards, part 2 (Stage 46.1).** The level track now opens 10 kinds of cosmetic looks:
   - Public, at the table and in the lobby: frame, name colour, badge, **title** and **level avatars**.
     They are carried by the server-resolved `member.level`, and table seats in all 7 games show the

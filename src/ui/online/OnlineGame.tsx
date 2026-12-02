@@ -27,6 +27,8 @@ import PreferansOnlineGame from '../preferans/PreferansOnlineGame';
 import type { PreferansState } from '../../games/preferans/types';
 import FiftyOneOnlineGame from '../fiftyOne/FiftyOneOnlineGame';
 import type { FiftyOneState } from '../../games/fiftyOne/types';
+import HeartsOnlineGame from '../hearts/HeartsOnlineGame';
+import type { HeartsState } from '../../games/hearts/types';
 import { PokerOnlineGame, PokerActionLogButton, PokerActionLogPanel, useLogUnread } from '../poker';
 import PokerRebuyPanel from '../poker/PokerRebuyPanel';
 import PokerUnrankedDialog from '../poker/PokerUnrankedDialog';
@@ -475,6 +477,23 @@ export default function OnlineGame({ url, intent, onExit, signedIn = false, onJo
         {/* Like Tarneeb: no Leave-game pill (the board ✕ leaves, reconnectable);
             social keeps the compact control row + timer. */}
       </>
+    );
+  }
+
+  // Online Hearts (the 8th table game): its own screens, never King's GameRouter. The
+  // server drives bots, the sequential pass and the hand_complete advance. Like Tarneeb:
+  // no Leave-game pill (the board ✕ leaves, reconnectable); social keeps the row + timer.
+  if (net.room?.gameType === 'hearts') {
+    return roomLayout(
+      <HeartsOnlineGame
+        state={net.state as unknown as HeartsState}
+        myPlayerId={net.myPlayerId}
+        dispatch={net.dispatch}
+        onExit={leaveGameToMenu}
+        rematch={rematchUi}
+        disconnectedSeats={disconnectedSeats}
+        socialSlot={renderSocial(true, undefined, timerEl)}
+      />,
     );
   }
 

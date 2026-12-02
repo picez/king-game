@@ -22,6 +22,7 @@ describe('gameIconSrc helper (single source)', () => {
     // Stage 19.9: Preferans gained its own emblem (top hat); Stage 30.7: 51 gained its
     // own (two fanned cards). Every available game now has a PNG (emoji stays only as
     // GameIcon's onError fallback).
+    // Stage 37.4: Poker (a chip); Hearts: a cracked heart.
     for (const g of GAME_TYPES.filter((id) => GAME_CATALOG[id].status === 'available')) {
       const path = join(process.cwd(), 'public', 'visual', 'icons', `game-${g}.png`);
       expect(existsSync(path), `game-${g}.png should exist`).toBe(true);

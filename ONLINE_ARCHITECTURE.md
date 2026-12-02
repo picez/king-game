@@ -43,11 +43,11 @@ with a `t` discriminator.
   `gameType` is emitted from the room so the same server browser lists every card
   game. `hostAvatar` is re-sanitized to the emoji whitelist at the source (never
   free text); `hostConnected` is the host's live-socket flag (MVP connection-quality cue).
-  > **Multi-game online (seven games).** `CREATE_ROOM` takes an optional
-  > `gameType: 'king' | 'durak' | 'deberc' | 'tarneeb' | 'preferans' | 'fifty-one' | 'poker'`
+  > **Multi-game online (eight games).** `CREATE_ROOM` takes an optional
+  > `gameType: 'king' | 'durak' | 'deberc' | 'tarneeb' | 'preferans' | 'fifty-one' | 'poker' | 'hearts'`
   > (default King; unknown → `BAD_MESSAGE`) plus per-game options: Durak
   > `variant: 'simple' | 'transfer'`, Deberc `matchSize: 'small' | 'big'`, Poker a stakes
-  > preset, and a `playerCount` that ranges 2–6 by game (Durak may be **2**, Tarneeb is fixed
+  > preset, Hearts `heartsTargetScore: 50 | 100`, and a `playerCount` that ranges 2–6 by game (Durak may be **2**, Tarneeb is fixed
   > **4**, Preferans is fixed **3**, 51 is **2–4**, Poker is **2–6** — the shared room cap
   > `MAX_PLAYERS` is **6**). The client never assembles this intent per game by hand: the shared
   > pure `buildCreateIntent()` (`src/net/online.ts`) ALWAYS carries the selected `gameType`.

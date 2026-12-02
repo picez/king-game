@@ -12,6 +12,7 @@ export const screenLoaders = {
   preferans: () => import('./ui/preferans/PreferansLocalGame'),
   fiftyOne: () => import('./ui/fiftyOne/FiftyOneLocalGame'),
   poker: () => import('./ui/poker/PokerLocalGame'),
+  hearts: () => import('./ui/hearts/HeartsLocalGame'),
   online: () => import('./ui/online/OnlineGame'),
   solitaire: () => import('./ui/solitaire/SolitaireApp'),
 } as const;

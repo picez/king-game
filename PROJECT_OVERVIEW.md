@@ -54,7 +54,7 @@ running feature list see [`MVP_STATUS.md`](MVP_STATUS.md); for a quick live smok
 
 ## What it is
 
-A mobile-first web **card lounge** for seven games, playable **local pass-and-play** or
+A mobile-first web **card lounge** for eight games, playable **local pass-and-play** or
 **server-authoritative online**. React + TypeScript (Vite) client; a single Node
 (`ws`) server hosts the client, the `/ws` socket, and the `/api/*` HTTP surface on one
 origin. Postgres is **optional** — with no `DATABASE_URL` the app runs fully on
@@ -74,7 +74,7 @@ Store/Capacitor wrapper until the Android TWA is proven + a custom domain + stor
 PWA meta already ships (`index.html` apple-touch-icon/status-bar/standalone). The web/PWA stays the single
 source of truth; **no built native app exists yet**.
 
-## Supported games (7 released, local + online)
+## Supported games (8, local + online)
 
 | Game | Players | Notes |
 |------|---------|-------|
@@ -85,6 +85,7 @@ source of truth; **no built native app exists yet**.
 | **Preferans** | 3 | Solo contract auction + 2-card talon, 32-card — [`PREFERANS_RULES.md`](PREFERANS_RULES.md) |
 | **51** (Syrian 51) | 2–4 | Cutthroat rummy — form runs/sets, open with 51+, jokers wild, penalty scoring, host-configurable elimination score 210/310/410/510 (default 510) — [`51_RULES.md`](51_RULES.md) |
 | **Poker** | 2–6 | No-Limit Texas Hold'em — 2 hole cards + 5 community, four betting streets, side/split pots, best-5-of-7, last-player-standing. **Bankroll economy (Stage 37.7):** chip wallet + daily claim, 8 online stakes (buy-in 100 BB) with optional blind growth, atomic escrow, human-only tables; local free-play has a configurable stack. Oval table UI + showdown review + hand-rankings help — [`POKER_RULES.md`](POKER_RULES.md) |
+| **Hearts** | 4 | Unreleased, the 8th table game — pass 3 (left/right/across/none), avoid hearts and the Q♠, shoot the moon; target 50/100, lowest total wins. Core + online + stats done; the real table screens land in phase 2 (a placeholder table renders today) — [`HEARTS_RULES.md`](HEARTS_RULES.md) |
 
 Each records its own per-`game_type` **stats + leaderboard** (DB-backed, score-only —
 never cards). Deberc adds an aggregate combination breakdown.
@@ -161,7 +162,7 @@ TURN credential is env-only (never committed) and redacted from diagnostics/logs
   (reduced-motion aware). Visual direction: [`VISUAL_DIRECTION.md`](VISUAL_DIRECTION.md).
 - **Sound:** **alert-only, default OFF** — the only wired cue is a low-time turn warning
   (opt-in off/subtle/full). Plan: [`SOUND_DESIGN.md`](SOUND_DESIGN.md).
-- **Achievements:** **70** badges (14 solitaire-section badges in their own group, Unreleased; 34 as of v0.4.8 + **18 added in v0.5.0**: 14 from Stage 37.3, 4 Poker badges from Stage 37.4; + **4 Unreleased, Stage 41.8**: Misère, Clean Pass-Out, Kaboot, No Trumps Needed) derived from stats + a
+- **Achievements:** **74** badges (4 Hearts badges, Unreleased; 14 solitaire-section badges in their own group, Unreleased; 34 as of v0.4.8 + **18 added in v0.5.0**: 14 from Stage 37.3, 4 Poker badges from Stage 37.4; + **4 Unreleased, Stage 41.8**: Misère, Clean Pass-Out, Kaboot, No Trumps Needed) derived from stats + a
   post-game "unlocked" toast, browsed **per game** — a styled chip strip (**Global** + each game, **no
   "All" tab**, opens on Global). The **Stage 32.1** expansion added 15 (14→29), **Stage 37.0** added 5
   (29→34), **Stage 37.3** the full owner-requested pack of **14** (34→48) — each backed by **real

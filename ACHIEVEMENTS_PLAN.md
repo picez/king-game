@@ -339,3 +339,19 @@ score-only hand history — never a card.
 
 Solo Tarneeb records the same counters under `tarneeb-solo`; as with every other Tarneeb badge, only
 the canonical Pairs stats are read.
+
+## 10. Hearts — the 8th table game (catalog 70 → 74)
+
+Hearts («Черві») joined as the 8th multiplayer table game. That makes **All-Rounder** (a win in each
+game) and **Six-Game Regular** (played each game) require all **8** games, and `totalWins` /
+`totalGames` now include Hearts. The counters come from the score-only Hearts stats under
+`game_type = 'hearts'` (JSONB, no migration), filled from `HeartsState.telemetry`. Group `hearts`
+sorts between `poker` and `solitaire`. The solitaire badges `sol-hearts-win` / `sol-moon` are a
+separate thing: they read local solitaire stats only.
+
+| id | rarity | icon | rule |
+|---|---|---|---|
+| `hearts-winner` | common | ♥️ | `gamesWon ≥ 1` (ties at the lowest total all count as wins) |
+| `hearts-moon-shooter` | epic | 🌙 | `moonsShot ≥ 1` (took all 26 points in one hand) |
+| `hearts-queen-dodger` | rare | 👸 | `gamesWithoutQueen ≥ 1` (a finished match without taking the Q♠ once) |
+| `hearts-clean-sweep` | uncommon | 🧼 | `cleanHands ≥ 10` (hands with 0 points while nobody shot the moon) |

@@ -121,7 +121,7 @@ describe('accessibility', () => {
 
   it('the chips are a real tablist controlling one labelled tabpanel', () => {
     expect(out).toContain('role="tablist"');
-    expect((out.match(/role="tab"/g) ?? []).length).toBe(7);
+    expect((out.match(/role="tab"/g) ?? []).length).toBe(8);
     expect(out).toContain('role="tabpanel"');
     expect(out).toMatch(/aria-controls="[^"]+-body"/);
     expect(out).toMatch(/role="tabpanel"[^>]*aria-labelledby="[^"]+-tab-overall"/);
@@ -141,7 +141,7 @@ describe('accessibility', () => {
 
   it('every chip is a real button (keyboard reachable, not a div)', () => {
     const chips = out.slice(out.indexOf('online-tracker__chips'), out.indexOf('online-tracker__body'));
-    expect((chips.match(/<button type="button"/g) ?? []).length).toBe(7);
+    expect((chips.match(/<button type="button"/g) ?? []).length).toBe(8);
     expect(chips).not.toContain('<div role="tab"');
   });
 });
