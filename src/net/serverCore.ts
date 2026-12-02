@@ -153,6 +153,24 @@ export interface PokerEscrow {
   antiDumpPolicy?: PokerAntiDumpPolicy;
 }
 
+/** One applied move, as an admin watcher sees it (Stage 48). `seat` null = the server (a deal). */
+export interface WatchEntry { seq: number; at: number; seat: number | null; by: 'human' | 'ai' | 'server'; action: unknown; }
+export const WATCH_LOG_MAX = 600;
+
+/** Append to the admin watch log (ring buffer). */
+export function logWatch(room: ServerRoom, seat: number | null, by: WatchEntry['by'], action: unknown, now = Date.now()): void {
+  const seq = (room.watchSeq ?? 0) + 1;
+  room.watchSeq = seq;
+  const log = room.watchLog ?? (room.watchLog = []);
+  log.push({ seq, at: now, seat, by, action });
+  if (log.length > WATCH_LOG_MAX) log.splice(0, log.length - WATCH_LOG_MAX);
+}
+
+/** The watch-log entries after `afterSeq` (all when 0). */
+export function watchLogAfter(room: ServerRoom, afterSeq = 0): WatchEntry[] {
+  return (room.watchLog ?? []).filter((e) => e.seq > afterSeq);
+}
+
 export interface ServerRoom {
   code: string;
   mode: ServerMode;
@@ -182,6 +200,12 @@ export interface ServerRoom {
   botLevel?: BotLevel;
   /** When the current match was dealt (server ms) — the in-game «time played» clock (47.1). */
   matchStartedAt?: number;
+  /**
+   * (Stage 48) SERVER-ONLY, in memory: the moves of this room for an admin who WATCHES it
+   * (GET /api/admin/live/:code/watch). Never persisted, never in a snapshot / summary.
+   */
+  watchLog?: WatchEntry[];
+  watchSeq?: number;
   /** Poker online bankroll config (§16): host-chosen base blinds, server-derived buy-in
    *  (100 BB), and blind growth (0 = off). Undefined for local/other games/legacy. */
   pokerSmallBlind?: number;
@@ -1051,6 +1075,7 @@ export function startGame(room: ServerRoom, deal: DealContext = {}): OpResult {
   room.started = true;
   room.matchStartedAt = deal.now ?? Date.now(); // the «time played» clock (47.1)
   recordDeal(room, seed, deal.now ?? 0);
+  logWatch(room, null, 'server', { type: 'DEAL' }, deal.now ?? Date.now());
   return { ok: true };
 }
 
@@ -1179,6 +1204,7 @@ export function applyActionRequest(
     : def.reducer(state, action);
   if (next === state) return { ok: false, error: 'ILLEGAL_ACTION' };
   room.gameState = next;
+  logWatch(room, seat, room.members.get(clientId)?.type === 'ai' ? 'ai' : 'human', action);
 
   // King-only: backfill the chosen mode onto the current round's deal record (DC).
   if (gameType === 'king' && (action as GameAction).type === 'CHOOSE_MODE' && next) {

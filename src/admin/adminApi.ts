@@ -57,6 +57,7 @@ export function errorText(e: unknown): string {
     no_recipients: 'Немає отримувачів.',
     empty_text: 'Порожній текст.',
     room_not_found: 'Кімнату вже закрито.',
+    participating: 'Ваш акаунт бере участь у цій грі — спостерігати можна лише за чужими іграми.',
     nothing_to_clear: 'Активного оголошення немає.',
     nothing_to_reset: 'Немає статистики для скидання.',
     not_found: 'Не знайдено.',

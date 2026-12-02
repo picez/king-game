@@ -429,6 +429,11 @@ export async function logUserView(actor: Actor, targetId: string): Promise<void>
   await logAction(s, actor, 'user_view', { id: targetId, label: await labelOf(s, targetId) });
 }
 
+export async function logRoomWatch(actor: Actor, code: string, details: Record<string, unknown>): Promise<void> {
+  const s = await sql();
+  await logAction(s, actor, 'room_watch', null, { code, ...details });
+}
+
 export async function logRoomClose(actor: Actor, code: string, details: Record<string, unknown>): Promise<void> {
   const s = await sql();
   await logAction(s, actor, 'room_close', null, { code, ...details });

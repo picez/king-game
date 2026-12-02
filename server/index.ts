@@ -50,6 +50,7 @@ import type { MigrationStatus } from './db/migrationLedger';
 import { resolveStorageKind } from '../src/net/storageConfig';
 import { handleApiRequest, resolveSessionUserId, resolveAvatarImageUrl } from './api';
 import { setAdminRuntime, startLagSampler } from './admin/runtime';
+import { buildWatchRoom } from './admin/watch';
 import { installErrorCapture } from './admin/errorSink';
 import { startBackupScheduler } from './admin/cloudBackup';
 import { attachPresence, detachPresence, isOnline, presenceSocketsFor, onlineUserIds } from './friendsPresence';
@@ -1283,6 +1284,12 @@ setAdminRuntime({
     }
     for (const s of presenceSocketsFor(userId)) { try { (s as WebSocket).close(); } catch { /* closing */ } }
     return n;
+  },
+  // (Stage 48) Admin watch: the FULL state (unredacted) + the room's moves; routes.ts
+  // refuses it when any member (player or spectator) is the admin's own account.
+  watchRoom: (code, afterSeq) => {
+    const room = rooms.get(code);
+    return room ? buildWatchRoom(room, afterSeq) : null;
   },
 });
 startLagSampler();

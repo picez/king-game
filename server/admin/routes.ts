@@ -163,6 +163,21 @@ export async function handleAdminRoutes(h: RouteHelpers): Promise<void> {
       return h.json(200, { ok: true });
     }
 
+    // (Stage 48) watch a live game the admin takes NO part in: full state + moves.
+    if (a === 'live' && b && c === 'watch' && m === 'GET') {
+      const after = Math.max(0, Number(h.query.get('after') ?? 0) || 0);
+      const found = rt.watchRoom(b.toUpperCase(), after);
+      if (!found) return h.json(404, { error: 'room_not_found' });
+      // Never your own table: an account that sits (or spectates) in the room cannot watch it.
+      if (found.userIds.includes(actor.id)) return h.json(403, { error: 'participating' });
+      if (after === 0) {
+        await store.logRoomWatch(actor, found.view.code, {
+          gameType: found.view.gameType, started: found.view.started, players: found.view.seats.map((p) => p.name),
+        });
+      }
+      return h.json(200, found.view);
+    }
+
     // ── solitaire (verified wins)
     if (a === 'solitaire' && !b && m === 'GET') {
       const v = h.query.get('variant');

@@ -166,3 +166,23 @@ textarea.adm-input { width: 100%; resize: vertical; }
   .adm-card { padding: 0.75rem; }
   .adm-dl { grid-template-columns: 1fr; }
 }
+
+/* Stage 48 — watching a live game (all hands face up). */
+.adm-watch__seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin: 10px 0; }
+.adm-watch__seat { border: 1px solid var(--adm-line); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.adm-watch__seat--acting { border-color: #f0c23a; box-shadow: 0 0 0 2px rgba(240, 194, 58, 0.35); }
+.adm-watch__name { display: flex; align-items: center; gap: 6px; font-weight: 700; flex-wrap: wrap; }
+.adm-watch__row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 0.9rem; }
+.adm-watch__row > b { font-size: 0.8rem; opacity: 0.8; }
+.adm-watch__table { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
+.adm-watch__play { display: inline-flex; align-items: center; gap: 3px; margin-inline-end: 8px; }
+.adm-watch__nums { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.82rem; }
+.adm-cards { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.adm-pc { display: inline-block; min-width: 2.1em; padding: 1px 4px; border-radius: 4px; background: #f6f3ea; color: #15181f; font-weight: 700; font-size: 0.85rem; text-align: center; line-height: 1.4; }
+.adm-pc--red { color: #c8202e; }
+.adm-pc--joker { background: #ffe58a; }
+.adm-watch__facts, .adm-watch__raw { margin-top: 8px; }
+.adm-watch__raw pre { max-height: 360px; overflow: auto; font-size: 0.75rem; }
+.adm-watch__log { margin-top: 12px; }
+.adm-watch__moves { max-height: 360px; overflow: auto; margin: 0; padding-inline-start: 2.4em; font-size: 0.85rem; display: flex; flex-direction: column; gap: 2px; }
+.adm-watch__deal { list-style: none; font-weight: 700; opacity: 0.8; margin: 4px 0; }

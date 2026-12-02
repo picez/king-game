@@ -9,6 +9,16 @@ also reported at `GET /health/diagnostics` (`version` field).
 
 ## [Unreleased]
 
+### Added
+- **Admin: watch a live game (Stage 48).** Admin panel → Live → «👁 Watch» on a started room opens every
+  hand face up, the piles (deck, discard, talon…), the trick, Durak's table, 51's melds, the per-seat
+  numbers and the move log, refreshed every 1.5 s. Only a game the admin's account takes no part in
+  (no player or spectator seat in that room → otherwise `403 participating`); the room's players receive
+  nothing and the watcher is not a room member. Each open is written to the admin action log
+  (`room_watch`). Server: `GET /api/admin/live/:code/watch?after=<seq>` (`server/admin/watch.ts`), the
+  moves come from an in-memory per-room ring buffer (600, never persisted or sent to players);
+  client: one generic state reader for all 8 games (`src/admin/watchView.ts`). No migration.
+
 ## [0.9.0] — 2026-12-02 — Hearts with friends, levels and rewards, bot difficulty, voice relay
 
 Minor release. Database migrations `0017_user_looks.sql` and `0018_user_looks_more.sql` (both already

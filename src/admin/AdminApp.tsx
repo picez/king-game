@@ -4,6 +4,7 @@ import { AdminApiError, api } from './adminApi';
 import type { AdminBadge } from '../net/admin';
 import Overview from './Overview';
 import Live from './Live';
+import Watch from './Watch';
 import Users from './Users';
 import UserCard from './UserCard';
 import Appeals from './Appeals';
@@ -93,7 +94,7 @@ export default function AdminApp() {
       </nav>
       <main className="adm-main">
         {route.tab === 'overview' && <Overview />}
-        {route.tab === 'live' && <Live />}
+        {route.tab === 'live' && (route.arg ? <Watch code={route.arg} /> : <Live />)}
         {route.tab === 'users' && (route.arg ? <UserCard id={route.arg} /> : <Users />)}
         {route.tab === 'appeals' && <Appeals sub={route.arg} badge={badge} />}
         {route.tab === 'announcement' && <AnnouncementTab />}

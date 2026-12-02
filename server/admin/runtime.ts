@@ -4,7 +4,7 @@
 // live rooms and act on them without importing the monolith (no import cycle).
 // ---------------------------------------------------------------------------
 
-import type { AdminLiveRoom } from '../../src/net/admin';
+import type { AdminLiveRoom, AdminWatchRoom } from '../../src/net/admin';
 
 export interface AdminRuntime {
   liveRooms(): AdminLiveRoom[];
@@ -14,10 +14,12 @@ export interface AdminRuntime {
   onlineUserIds(): string[];
   /** Closes every live socket of the user (after a ban). Returns how many. */
   kickUser(userId: string): number;
+  /** (Stage 48) The full view of a live room + every account in it (for the participation check). */
+  watchRoom(code: string, afterSeq: number): { view: AdminWatchRoom; userIds: string[] } | null;
 }
 
 const empty: AdminRuntime = {
-  liveRooms: () => [], closeRoom: () => false, connections: () => 0, onlineUserIds: () => [], kickUser: () => 0,
+  liveRooms: () => [], closeRoom: () => false, connections: () => 0, onlineUserIds: () => [], kickUser: () => 0, watchRoom: () => null,
 };
 
 let current: AdminRuntime = empty;

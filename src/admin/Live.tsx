@@ -45,7 +45,10 @@ export default function Live() {
                 </td>
                 <td className="adm-num">{r.spectators}</td>
                 <td>{r.updatedAt ? fmtDate(new Date(r.updatedAt).toISOString()) : '—'}</td>
-                <td><button type="button" className="adm-btn adm-btn--danger" disabled={act.busy} onClick={() => void close(r)}>Закрити</button></td>
+                <td className="adm-row">
+                  {r.started && <button type="button" className="adm-btn" onClick={() => go('live', r.code)}>👁 Спостерігати</button>}
+                  <button type="button" className="adm-btn adm-btn--danger" disabled={act.busy} onClick={() => void close(r)}>Закрити</button>
+                </td>
               </tr>
             ))}
           </tbody>
