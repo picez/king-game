@@ -70,7 +70,7 @@ Offline: `adb -s emulator-5556 shell cmd connectivity airplane-mode enable|disab
 | Back button at the menu root asks "Exit Card Majlis?" | PASS | 2026-12-03 |
 | Privacy link opens in the browser (Chrome Custom Tab) | PASS | 2026-12-03 |
 | Fresh launch + 2x `pm clear` relaunch shows the menu (Klondike did not reappear) | PASS | 2026-12-03 |
-| Status bar dark navy with LIGHT icons | FAIL: bar is navy but icons are dark (`LIGHT_STATUS_BARS`, clock barely visible); Capacitor 9 SystemBars follows the device theme, see follow-up | 2026-12-03 |
+| Status bar dark navy with LIGHT icons (`plugins.SystemBars.style: 'DARK'`, Capacitor 9 otherwise follows the device theme) | PASS after fix (clock/battery clearly light, insets unchanged) | 2026-12-03 |
 | Guest bootstrap against prod (guest name, no Retry) | PASS | 2026-12-03 |
 | Online room create; copied link is `https://king-game-cqgd.onrender.com/?room=<CODE>` | PASS | 2026-12-03 |
 | Sticker picker absent in chat (Emoji / On table tabs only) | PASS | 2026-12-03 |

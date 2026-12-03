@@ -10,6 +10,9 @@ describe('Capacitor app build (Stage 51.8)', () => {
     expect(cfg).toContain("appId: 'com.cardmajlis.app'");
     expect(cfg).toContain("webDir: '../dist-app'");
     expect(cfg).toContain("androidScheme: 'https'");
+    // Light status-bar icons on the navy bar regardless of the device theme.
+    expect(cfg).toMatch(/SystemBars:\s*\{\s*style:\s*'DARK'\s*\}/);
+    expect(cfg).not.toContain('insetsHandling');
   });
 
   it('build-app.mjs sets the native env and strips the three paths', () => {
