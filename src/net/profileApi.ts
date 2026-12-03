@@ -151,9 +151,9 @@ export function googleStartUrl(base: string): string {
 /** POST /api/logout — revoke the current session. Returns true on success. */
 export async function logout(base: string): Promise<boolean> {
   const { ok } = await call<{ ok: boolean }>(base, '/api/logout', { method: 'POST' });
-  // App: the server revoked the bearer's session; drop the stored token (even on failure
-  // the user asked to sign out, and a dead token is useless).
-  if (ok && isNativeApp()) await saveAppToken(null);
+  // App: drop the stored token whether or not the server answered ok (the server revokes the
+  // bearer session when it can; the user asked to sign out, and a dead token is useless).
+  if (isNativeApp()) await saveAppToken(null);
   return ok;
 }
 
@@ -165,7 +165,10 @@ export async function deleteAccount(base: string): Promise<DeleteAccountResult> 
   const { ok, status } = await call<{ ok: boolean }>(base, '/api/me', {
     method: 'DELETE', body: JSON.stringify({ confirm: 'DELETE' }),
   });
-  if (ok) return 'ok';
+  if (ok) {
+    if (isNativeApp()) await saveAppToken(null); // the account (and its sessions) are gone
+    return 'ok';
+  }
   return status === 409 ? 'in_game' : 'error';
 }
 

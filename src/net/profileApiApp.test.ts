@@ -1,6 +1,6 @@
 // Stage 51.4 — app-mode token handling in profileApi.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ensureGuestSession, logout } from './profileApi';
+import { deleteAccount, ensureGuestSession, logout } from './profileApi';
 import { getAppTokenSync, saveAppToken } from '../platform/native';
 
 const body = (extra: object) => new Response(JSON.stringify({ user: { id: 'u', displayName: null, isGuest: true }, guestKey: 'k', settings: null, ...extra }));
@@ -21,6 +21,23 @@ describe('profileApi in the app', () => {
     await saveAppToken('abc');
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"ok":true}')));
     expect(await logout('https://x')).toBe(true);
+    expect(getAppTokenSync()).toBeNull();
+  });
+  it('clears the token even when the server answers non-ok', async () => {
+    vi.stubEnv('VITE_APP_TARGET', 'native');
+    await saveAppToken('abc');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })));
+    expect(await logout('https://x')).toBe(false);
+    expect(getAppTokenSync()).toBeNull();
+  });
+  it('clears the token after a successful account deletion only', async () => {
+    vi.stubEnv('VITE_APP_TARGET', 'native');
+    await saveAppToken('abc');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 409 })));
+    expect(await deleteAccount('https://x')).toBe('in_game');
+    expect(getAppTokenSync()).toBe('abc');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"ok":true}')));
+    expect(await deleteAccount('https://x')).toBe('ok');
     expect(getAppTokenSync()).toBeNull();
   });
   it('web: a token-less response still succeeds and nothing is stored', async () => {

@@ -7,6 +7,8 @@ import {
 import { uploadAvatar, deleteServerAvatar, type AvatarUploadResult, type AvatarUploadError } from '../net/avatarApi';
 import { compressAvatarForUpload } from '../net/avatarCompress';
 import type { AccountDiagnostics } from '../net/accountDiagnostics';
+import { isNativeApp } from '../platform/native';
+import { startAppSignIn, listenForAuthDeepLink } from '../platform/appSignIn';
 import { loadGuestKey, saveGuestKey, clearGuestKey } from '../net/prefs';
 import type { Lang } from '../i18n';
 import type { CardStyle, AnimationPreference, FavoriteGame, CardFaceTheme } from '../net/userSettings';
@@ -60,6 +62,10 @@ export interface Account {
   clearBanner: () => void;
   syncing: boolean;
   googleUrl: string;
+  /** Start Google sign-in: web = navigate to googleUrl; app = system browser + deep link (Stage 51.5). */
+  signIn: () => void;
+  /** Click handler for the sign-in `<a href={googleUrl}>`: in the app, cancels the navigation and runs signIn. */
+  onSignInClick: (e: { preventDefault: () => void }) => void;
   hydrate: () => Promise<void>;
   saveProgress: (input: SaveProgressInput) => Promise<void>;
   logout: () => Promise<void>;
@@ -125,6 +131,24 @@ export function useAccount(serverUrl: string, customServer: string | null = null
     }
     void hydrate();
   }, [hydrate]);
+
+  // App (Stage 51.5): one deep-link listener for the sign-in round trip through the system browser.
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    return listenForAuthDeepLink(base, (ok, error) => {
+      if (ok) { setBanner('success'); void hydrate(); } else setBanner(error === 'banned' ? 'banned' : 'error');
+    });
+  }, [base, hydrate]);
+
+  const signIn = useCallback(() => {
+    if (isNativeApp()) { void startAppSignIn(base).catch(() => setBanner('error')); return; }
+    window.location.href = googleStartUrl(base);
+  }, [base]);
+  const onSignInClick = useCallback((e: { preventDefault: () => void }) => {
+    if (!isNativeApp()) return;
+    e.preventDefault();
+    signIn();
+  }, [signIn]);
 
   const me = probe?.me ?? null;
   const serverReachable = probe?.serverReachable ?? false;
@@ -231,7 +255,7 @@ export function useAccount(serverUrl: string, customServer: string | null = null
     displayName: me?.user?.displayName ?? null, email: me?.email ?? null, serverTimer,
     avatarImageUrl: me?.avatarImageUrl ?? null,
     isAdmin: me?.admin === true,
-    banner, clearBanner: () => setBanner(null), syncing, googleUrl: googleStartUrl(base),
+    banner, clearBanner: () => setBanner(null), syncing, googleUrl: googleStartUrl(base), signIn, onSignInClick,
     hydrate, saveProgress, logout, deleteAccount, uploadAvatarImage, removeAvatarImage,
     pushName, pushAvatar, pushLang, pushTimer, pushCardStyle, pushAnimation, pushFavoriteGame, pushCardFaceTheme,
   };

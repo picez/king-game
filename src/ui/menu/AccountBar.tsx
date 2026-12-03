@@ -53,7 +53,7 @@ export default function AccountBar({ account, name, avatar, level = null }: Prop
               {t('account.logout')}
             </button>
           ) : account.authAvailable ? (
-            <a className="btn btn--primary btn--small account-bar__signin" href={account.googleUrl}>
+            <a className="btn btn--primary btn--small account-bar__signin" href={account.googleUrl} onClick={account.onSignInClick}>
               {t('account.signIn')}
             </a>
           ) : !account.loading && !account.serverReachable ? (

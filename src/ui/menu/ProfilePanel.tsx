@@ -322,7 +322,7 @@ export default function ProfilePanel({
           </div>
         ) : account.authAvailable ? (
           <div className="profile-account__row">
-            <a className="btn btn--primary btn--small profile-account__signin" href={account.googleUrl}>
+            <a className="btn btn--primary btn--small profile-account__signin" href={account.googleUrl} onClick={account.onSignInClick}>
               {t('account.google')}
             </a>
             <span className="profile-account__note field__hint">{t('account.signInCta')}</span>
@@ -365,7 +365,7 @@ export default function ProfilePanel({
                 Only offered when the API is same-origin AND we couldn't reach it (a 503
                 db_disabled server genuinely has no sign-in, so it's not offered there). */}
             {account.diagnostics.sameOrigin && !account.serverReachable && (
-              <a className="btn btn--outline btn--small profile-account__signin" href={account.googleUrl}>
+              <a className="btn btn--outline btn--small profile-account__signin" href={account.googleUrl} onClick={account.onSignInClick}>
                 {t('account.trySignIn')}
               </a>
             )}
