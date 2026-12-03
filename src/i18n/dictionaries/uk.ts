@@ -7,6 +7,8 @@ export const UK: Record<string, string> = {
   'app.updateTitle': 'Потрібне оновлення',
   'app.updateBody': 'Ця версія застосунку застаріла. Оновіть Card Majlis у Google Play, щоб продовжити.',
   'app.updateButton': 'Відкрити Google Play',
+  'app.inAppUpdateReady': 'Оновлення готове',
+  'app.inAppUpdateRestart': 'Перезапустити',
   'pwa.installTitle': 'Встановити Card Majlis',
   'pwa.installBody': 'Грайте швидше з головного екрана',
   'pwa.iosInstallHint': 'Натисніть «Поділитися», далі «На екран “Домівка”»',

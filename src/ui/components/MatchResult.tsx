@@ -13,7 +13,8 @@
 // ---------------------------------------------------------------------------
 
 import { MatchDuration } from './matchClock';
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { noteWin } from '../../platform/storeFeedback';
 import { GAME_CATALOG, type GameType } from '../../games/catalog';
 import { useI18n } from '../../i18n';
 import GameIcon from './GameIcon';
@@ -40,6 +41,9 @@ const SUIT_BY_PLACE = ['♠', '♥', '♦', '♣'];
 
 export default function MatchResult({ game, outcome, title, subtitle, seats = [], teams, children, actions }: Props) {
   const { t } = useI18n();
+  // Stage 52.4: the app counts a win once per finished game (Play review prompt, never mid-game).
+  const resultKey = `${game}|${title}|${JSON.stringify(teams ?? seats.map((x) => [x.key, x.place, x.value]))}`;
+  useEffect(() => { if (outcome === 'win') void noteWin(resultKey); }, [outcome, resultKey]);
   const celebrate = outcome === 'win' ? (teams ? 'teamWin' : 'win') : outcome === 'draw' ? 'draw' : 'loss';
   const split = teams ? { podium: [], rest: [] } : splitPodium(seats);
   const soleWinner = seats.filter((s) => s.place === 1).length === 1;
@@ -56,7 +60,7 @@ export default function MatchResult({ game, outcome, title, subtitle, seats = []
     <div className={`screen result-screen result-screen--${outcome}`}>
       <section className="result" aria-labelledby="result-title">
         <WinnerCelebration kind={celebrate}
-          resultKey={`${game}|${title}|${JSON.stringify(teams ?? seats.map((x) => [x.key, x.place, x.value]))}`} />
+          resultKey={resultKey} />
         <div className="result__game"><GameIcon game={game} size="sm" /><span>{t(GAME_CATALOG[game].titleKey)}</span></div>
         <div className="result__medallion" aria-hidden="true">{MEDALLION[outcome]}</div>
         <h1 id="result-title" className="result__title">{title}</h1>

@@ -7,6 +7,8 @@ export const DE: Record<string, string> = {
   'app.updateTitle': 'Update erforderlich',
   'app.updateBody': 'Diese Version der App ist veraltet. Aktualisiere Card Majlis bei Google Play, um fortzufahren.',
   'app.updateButton': 'Google Play öffnen',
+  'app.inAppUpdateReady': 'Update bereit',
+  'app.inAppUpdateRestart': 'Neu starten',
   'pwa.installTitle': 'Card Majlis installieren',
   'pwa.installBody': 'Schneller vom Startbildschirm spielen',
   'pwa.iosInstallHint': 'Auf „Teilen“ tippen, dann „Zum Home-Bildschirm“',

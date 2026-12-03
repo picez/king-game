@@ -15,6 +15,7 @@ import CardTrailLayer from './ui/effects/CardTrail';
 import { isNativeApp } from './platform/native';
 import { closeTopDomLayer, hasBackStep, installBackButton, runBackStep } from './platform/backButton';
 import { useKeepAwake } from './platform/keepAwake';
+import { startInAppUpdate, type InAppUpdate } from './platform/storeFeedback';
 import { useI18n } from './i18n';
 
 // Stage 44.2: each game screen is its own chunk (the menu no longer downloads all
@@ -85,6 +86,11 @@ export default function App() {
     });
   }, []);
 
+  // Stage 52.4: Play flexible update — downloads quietly, then offers a restart on the menu only.
+  const [updateReady, setUpdateReady] = useState(false);
+  const inAppUpdate = useRef<InAppUpdate | null>(null);
+  useEffect(() => { inAppUpdate.current = startInAppUpdate(() => setUpdateReady(true)); }, []);
+
   // Stage 52.2: the screen stays on at any game table (online, vs bots, solitaire).
   useKeepAwake(mode.kind !== 'menu');
 
@@ -139,6 +145,16 @@ export default function App() {
         </Suspense>
       )}
       {/* Install card is suppressed in a game; the thin update/offline strips stay. */}
+      {updateReady && mode.kind === 'menu' && (
+        <div className="pwa-strips" role="status" aria-live="polite">
+          <div className="pwa-banner pwa-banner--update">
+            <span className="pwa-banner__text"><span aria-hidden="true">🔄</span> {t('app.inAppUpdateReady')}</span>
+            <button type="button" className="btn btn--small pwa-banner__action" onClick={() => void inAppUpdate.current?.restart()}>
+              {t('app.inAppUpdateRestart')}
+            </button>
+          </div>
+        </div>
+      )}
       <PwaBanners pwa={pwa} inGame={mode.kind !== 'menu'} />
       {mode.kind !== 'menu' && <CardTrailLayer />}
     </>

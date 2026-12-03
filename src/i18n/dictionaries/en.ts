@@ -7,6 +7,8 @@ export const EN: Record<string, string> = {
   'app.updateTitle': 'Update required',
   'app.updateBody': 'This version of the app is out of date. Update Card Majlis on Google Play to continue.',
   'app.updateButton': 'Open Google Play',
+  'app.inAppUpdateReady': 'Update ready',
+  'app.inAppUpdateRestart': 'Restart',
   'pwa.installTitle': 'Install Card Majlis',
   'pwa.installBody': 'Play faster from your home screen',
   'pwa.iosInstallHint': 'Tap Share, then “Add to Home Screen”',

@@ -7,6 +7,8 @@ export const AR: Record<string, string> = {
   'app.updateTitle': 'التحديث مطلوب',
   'app.updateBody': 'هذا الإصدار من التطبيق قديم. حدّث Card Majlis من Google Play للمتابعة.',
   'app.updateButton': 'فتح Google Play',
+  'app.inAppUpdateReady': 'التحديث جاهز',
+  'app.inAppUpdateRestart': 'إعادة التشغيل',
   'pwa.installTitle': 'ثبّت Card Majlis',
   'pwa.installBody': 'العب أسرع من شاشتك الرئيسية',
   'pwa.iosInstallHint': 'اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية»',

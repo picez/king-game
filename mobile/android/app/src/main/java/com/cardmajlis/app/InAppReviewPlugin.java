@@ -14,6 +14,10 @@ public class InAppReviewPlugin extends Plugin {
 
     @PluginMethod
     public void requestReview(PluginCall call) {
+        if (getActivity() == null) {
+            call.resolve();
+            return;
+        }
         ReviewManager manager = ReviewManagerFactory.create(getContext());
         manager.requestReviewFlow().addOnCompleteListener(request -> {
             if (!request.isSuccessful()) {

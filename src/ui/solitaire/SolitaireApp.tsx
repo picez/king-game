@@ -15,6 +15,7 @@ import { preloadCardFaces } from '../components/cardArtCache';
 import SolitaireHub from './SolitaireHub';
 import SolitaireGame from './SolitaireGame';
 import SolitaireTutorial from './SolitaireTutorial';
+import { noteWin } from '../../platform/storeFeedback';
 import type { SolitaireId } from '../../solitaire/engine';
 import '../../styles/solitaire.css';
 
@@ -89,6 +90,7 @@ export default function SolitaireApp({ onExit }: Props) {
   const onChange = useCallback((s: Session) => {
     setSession(s);
     if (s.finished === 'won') {
+      void noteWin(`sol|${s.key}|${s.seed}|${s.moves.length}`);
       saveGame(null);
       setBadges(record(resultOf(s, true)));
       setRanked('pending');
