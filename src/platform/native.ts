@@ -46,6 +46,8 @@ interface PreferencesApi {
 }
 
 let memToken: string | null = null;
+/** Bumped by every save so a slower in-flight load never overwrites a newer token. */
+let tokenVersion = 0;
 
 function ls(): Storage | null {
   try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; }
@@ -53,15 +55,17 @@ function ls(): Storage | null {
 
 export async function loadAppToken(): Promise<string | null> {
   const prefs = nativePlugin<PreferencesApi>('Preferences');
+  const startedAt = tokenVersion;
   let v: string | null = null;
   try {
     v = prefs ? (await prefs.get({ key: TOKEN_KEY })).value : ls()?.getItem(TOKEN_KEY) ?? null;
   } catch { v = null; }
-  memToken = v || null;
+  if (startedAt === tokenVersion) memToken = v || null;
   return memToken;
 }
 
 export async function saveAppToken(t: string | null): Promise<void> {
+  tokenVersion++;
   memToken = t || null;
   const prefs = nativePlugin<PreferencesApi>('Preferences');
   try {

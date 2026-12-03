@@ -7,11 +7,18 @@ import './ui/components/appThemeStore' // stamps <html data-app-theme> (Stage 42
 import './ui/components/feltStore' // stamps <html data-felt> + loads the level felts (Stage 46.1)
 
 import { isAdminPath } from './net/admin'
+import { isNativeApp, loadAppToken } from './platform/native'
+import { installAppFetch } from './platform/appFetch'
 
 // Admin panel (Stage 44.0) lives at /admin as its own lazy chunk + stylesheet.
 const AdminApp = lazy(() => import('./admin/AdminApp'))
 
-void preloadInitialLang().then(() => {
+// App mode (Stage 51.4): bearer-token fetch; the stored token is loaded before first render.
+const appReady: Promise<unknown> = isNativeApp()
+  ? (installAppFetch(), loadAppToken())
+  : Promise.resolve();
+
+void Promise.all([preloadInitialLang(), appReady]).then(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       {isAdminPath(window.location.pathname)

@@ -9,6 +9,7 @@
  * Swapping transports is the only change required to go from local to online.
  */
 
+import { appWsProtocols } from '../platform/appFetch';
 import type { ClientMessage, ServerMessage } from './messages';
 
 export type ServerMessageHandler = (msg: ServerMessage) => void;
@@ -44,7 +45,7 @@ export class WebSocketTransport implements Transport {
 
   connect(): Promise<void> {
     return new Promise((resolve, reject) => {
-      const ws = new WebSocket(this.url);
+      const ws = new WebSocket(this.url, appWsProtocols());
       this.ws = ws;
       ws.onopen = () => {
         for (const m of this.queue) ws.send(JSON.stringify(m));

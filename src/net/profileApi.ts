@@ -12,6 +12,7 @@
 // tested without a network.
 // ---------------------------------------------------------------------------
 
+import { isNativeApp, saveAppToken } from '../platform/native';
 import type { Lang } from '../i18n';
 import type { CardStyle, AnimationPreference, FavoriteGame, CardFaceTheme } from './userSettings';
 
@@ -150,6 +151,9 @@ export function googleStartUrl(base: string): string {
 /** POST /api/logout — revoke the current session. Returns true on success. */
 export async function logout(base: string): Promise<boolean> {
   const { ok } = await call<{ ok: boolean }>(base, '/api/logout', { method: 'POST' });
+  // App: the server revoked the bearer's session; drop the stored token (even on failure
+  // the user asked to sign out, and a dead token is useless).
+  if (ok && isNativeApp()) await saveAppToken(null);
   return ok;
 }
 
@@ -172,10 +176,16 @@ export async function deleteAccount(base: string): Promise<DeleteAccountResult> 
 export async function ensureGuestSession(
   base: string, guestKey: string | null,
 ): Promise<{ user: ApiUser; guestKey: string; settings: GlobalSettingsDto | null } | null> {
-  const { ok, data } = await call<{ user: ApiUser; guestKey: string; settings: GlobalSettingsDto | null }>(
+  const { ok, data } = await call<{ user: ApiUser; guestKey: string; settings: GlobalSettingsDto | null; token?: string }>(
     base, '/api/guest-session', { method: 'POST', body: JSON.stringify(guestKey ? { guestKey } : {}) },
   );
-  return ok ? data : null;
+  if (!ok || !data) return null;
+  if (isNativeApp()) {
+    // The app has no cookie: the session token comes back in the body. No token = failure.
+    if (!data.token) return null;
+    await saveAppToken(data.token);
+  }
+  return data;
 }
 
 /** PATCH /api/profile — update display name. */
