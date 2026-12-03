@@ -6,6 +6,9 @@
 --                   com.cardmajlis.app://auth?code=… deep link, exchanged ONCE for a
 --                   session token (POST /api/app/session).
 -- Only SHA-256(raw + SESSION_SECRET) is stored, never the raw value.
+-- challenge = the app's PKCE-style S256 challenge (base64url SHA-256 of a verifier the
+-- app keeps): set on the ticket, carried through the OAuth state onto the code; the code
+-- is only exchanged with the matching verifier, so an intercepted deep link is useless.
 -- Idempotent: safe to re-run.
 
 CREATE TABLE IF NOT EXISTS app_login_codes (
@@ -15,6 +18,7 @@ CREATE TABLE IF NOT EXISTS app_login_codes (
   user_id     uuid REFERENCES users(id) ON DELETE CASCADE,
   expires_at  timestamptz NOT NULL,
   used_at     timestamptz,
+  challenge   text,
   created_at  timestamptz NOT NULL DEFAULT now()
 );
 

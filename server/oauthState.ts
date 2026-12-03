@@ -35,6 +35,8 @@ export interface OAuthStatePayload {
    * state cookie signed before this field existed still verifies (= web flow).
    */
   app?: boolean;
+  /** Stage 51.3: the app's S256 challenge from its ticket, copied onto the issued code. */
+  appChallenge?: string;
 }
 
 /** A URL-safe high-entropy token (default 256 bits). */

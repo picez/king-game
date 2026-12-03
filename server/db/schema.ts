@@ -394,6 +394,8 @@ export const appLoginCodes = pgTable('app_login_codes', {
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   /** Set by the one atomic consume; a used row is never accepted again. */
   usedAt: timestamp('used_at', { withTimezone: true }),
+  /** The app's S256 challenge (base64url SHA-256 of its verifier); the code needs the verifier. */
+  challenge: text('challenge'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

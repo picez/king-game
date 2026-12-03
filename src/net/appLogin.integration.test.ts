@@ -11,6 +11,10 @@
 // ---------------------------------------------------------------------------
 
 import { describe, it, expect } from 'vitest';
+import { pkceChallenge } from '../../server/appAuth';
+
+const VERIFIER = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
+const CHALLENGE = pkceChallenge(VERIFIER);
 
 const URL_ = process.env.TEST_DATABASE_URL;
 
@@ -27,21 +31,42 @@ describe.skipIf(!URL_)('app login codes on Postgres (Stage 51.3)', () => {
     const userId = await newAccount();
     const raw = await r.issueLoginCode('code', userId, 60);
     expect(raw).toMatch(/^[A-Za-z0-9_-]{40,}$/);
-    expect(await r.consumeLoginCode('code', raw, new Date())).toEqual({ userId });
+    expect(await r.consumeLoginCode('code', raw, new Date())).toEqual({ userId, challenge: null });
     expect(await r.consumeLoginCode('code', raw, new Date())).toBeNull();
   });
 
   it('a ticket without a guest consumes to userId null', async () => {
     const r = await repo();
     const raw = await r.issueLoginCode('ticket', null, 120);
-    expect(await r.consumeLoginCode('ticket', raw, new Date())).toEqual({ userId: null });
+    expect(await r.consumeLoginCode('ticket', raw, new Date())).toEqual({ userId: null, challenge: null });
+  });
+
+  it('a ticket hands back its challenge', async () => {
+    const r = await repo();
+    const raw = await r.issueLoginCode('ticket', null, 120, CHALLENGE);
+    expect(await r.consumeLoginCode('ticket', raw, new Date())).toEqual({ userId: null, challenge: CHALLENGE });
+  });
+
+  it('a bound code needs the matching challenge; a wrong one burns nothing', async () => {
+    const r = await repo();
+    const userId = await newAccount();
+    const raw = await r.issueLoginCode('code', userId, 60, CHALLENGE);
+    expect(await r.consumeLoginCode('code', raw, new Date(), pkceChallenge('wrong-verifier-wrong-verifier-wrong-verifier'))).toBeNull();
+    expect(await r.consumeLoginCode('code', raw, new Date(), CHALLENGE)).toEqual({ userId, challenge: CHALLENGE });
+    expect(await r.consumeLoginCode('code', raw, new Date(), CHALLENGE)).toBeNull();
+  });
+
+  it('a code with no bound challenge can never be exchanged with a verifier', async () => {
+    const r = await repo();
+    const raw = await r.issueLoginCode('code', await newAccount(), 60);
+    expect(await r.consumeLoginCode('code', raw, new Date(), CHALLENGE)).toBeNull();
   });
 
   it('the kind must match (a ticket is not a code)', async () => {
     const r = await repo();
     const raw = await r.issueLoginCode('ticket', null, 120);
     expect(await r.consumeLoginCode('code', raw, new Date())).toBeNull();
-    expect(await r.consumeLoginCode('ticket', raw, new Date())).toEqual({ userId: null });
+    expect(await r.consumeLoginCode('ticket', raw, new Date())).toEqual({ userId: null, challenge: null });
   });
 
   it('an expired code (ttl 0) is refused', async () => {

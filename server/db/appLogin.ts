@@ -22,31 +22,56 @@ async function sql(): Promise<Sql> {
   return conn.sql as unknown as Sql;
 }
 
-/** Mints a login secret valid for `ttlSec` seconds; returns the RAW value (stored hashed). */
-export async function issueLoginCode(kind: LoginCodeKind, userId: string | null, ttlSec: number): Promise<string> {
+/**
+ * Mints a login secret valid for `ttlSec` seconds; returns the RAW value (stored hashed).
+ * `challenge` = the app's S256 PKCE challenge, bound to the row (null = none).
+ */
+export async function issueLoginCode(
+  kind: LoginCodeKind, userId: string | null, ttlSec: number, challenge: string | null = null,
+): Promise<string> {
   const s = await sql();
   const raw = generateSessionToken();
   const expiresAt = new Date(Date.now() + Math.max(0, ttlSec) * 1000);
   // Housekeeping: rows are useless a moment after they expire; keep a day for forensics.
   await s`DELETE FROM app_login_codes WHERE expires_at < now() - interval '1 day'`;
   await s`
-    INSERT INTO app_login_codes (kind, code_hash, user_id, expires_at)
-    VALUES (${kind}, ${hashSessionToken(raw)}, ${userId}, ${expiresAt})`;
+    INSERT INTO app_login_codes (kind, code_hash, user_id, expires_at, challenge)
+    VALUES (${kind}, ${hashSessionToken(raw)}, ${userId}, ${expiresAt}, ${challenge})`;
   return raw;
 }
 
+export interface ConsumedLoginCode { userId: string | null; challenge: string | null }
+
 /**
- * Consumes a login secret exactly once. Returns its user (null = none) or null when the
- * value is unknown, of another kind, already used, or expired at `now`.
+ * Consumes a login secret exactly once. Returns its user (null = none) and bound challenge,
+ * or null when the value is unknown, of another kind, already used, or expired at `now`.
+ *
+ * With `requireChallenge`, the row is consumed ONLY if its stored challenge equals it — in
+ * the same atomic UPDATE. A wrong verifier therefore consumes nothing and learns nothing
+ * (the caller answers the same 400 as for an unknown code); an interceptor holding only
+ * the code can never exchange it, and the real app still can.
  */
-export async function consumeLoginCode(kind: LoginCodeKind, raw: string, now: Date): Promise<{ userId: string | null } | null> {
+export async function consumeLoginCode(
+  kind: LoginCodeKind, raw: string, now: Date, requireChallenge?: string,
+): Promise<ConsumedLoginCode | null> {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > 200) return null;
   const s = await sql();
-  const rows = await s`
-    UPDATE app_login_codes SET used_at = ${now}
-    WHERE code_hash = ${hashSessionToken(raw)} AND kind = ${kind}
-      AND used_at IS NULL AND expires_at > ${now}
-    RETURNING user_id`;
+  const hash = hashSessionToken(raw);
+  const rows = requireChallenge === undefined
+    ? await s`
+        UPDATE app_login_codes SET used_at = ${now}
+        WHERE code_hash = ${hash} AND kind = ${kind}
+          AND used_at IS NULL AND expires_at > ${now}
+        RETURNING user_id, challenge`
+    : await s`
+        UPDATE app_login_codes SET used_at = ${now}
+        WHERE code_hash = ${hash} AND kind = ${kind}
+          AND used_at IS NULL AND expires_at > ${now}
+          AND challenge = ${requireChallenge}
+        RETURNING user_id, challenge`;
   if (rows.length === 0) return null;
-  return { userId: (rows[0].user_id as string | null) ?? null };
+  return {
+    userId: (rows[0].user_id as string | null) ?? null,
+    challenge: (rows[0].challenge as string | null) ?? null,
+  };
 }

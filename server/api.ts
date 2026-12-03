@@ -41,7 +41,10 @@ import {
 } from './oauthState';
 import { adminEmails, handleAdminRoutes, handlePlayerFeedbackRoutes, type RouteHelpers } from './admin/routes';
 import { handleSolitaireRoutes } from './solitaire';
-import { bearerFrom, appVersionFrom, hasSessionCookie, isAppOrigin, appRedirect } from './appAuth';
+import {
+  bearerFrom, appVersionFrom, hasSessionCookie, isAppOrigin, appRedirect,
+  pkceChallenge, CHALLENGE_RE, VERIFIER_RE,
+} from './appAuth';
 
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? '')
   .split(',').map((s) => s.trim()).filter(Boolean);
@@ -712,17 +715,24 @@ async function handleGetPokerLeaderboard(req: IncomingMessage, res: ServerRespon
 // ── store app sign-in (Stage 51.3) ──────────────────────────────────────────
 // Google sign-in for the Capacitor app runs in the SYSTEM browser, which cannot hand
 // the app a cookie. The hand-over is two single-use secrets (server/db/appLogin.ts):
-//   1. POST /api/app/login-ticket → { ticket } (120 s; carries the app's guest);
+//   1. POST /api/app/login-ticket { codeChallenge } → { ticket } (120 s; carries the
+//      app's guest + its PKCE-style S256 challenge);
 //   2. GET /auth/google/start?app=1&ticket=… → Google → callback → 302
 //      com.cardmajlis.app://auth?code=… (60 s);
-//   3. POST /api/app/session { code } → { token } (a normal session, used as a bearer).
+//   3. POST /api/app/session { code, verifier } → { token } (a normal session, used as a
+//      bearer). The code only works with the verifier behind the ticket's challenge, so a
+//      deep link intercepted by another app (custom schemes are not exclusive) is useless.
 
 /**
  * POST /api/app/login-ticket — mints the ticket the app opens the browser with. Only a
  * cookie-less bearer can name the guest to merge, and only if that user IS a guest; a
- * signed-in account (or no bearer) yields a ticket with no guest.
+ * signed-in account (or no bearer) yields a ticket with no guest. `codeChallenge` (43-char
+ * base64url S256 of the app's secret verifier) is required → else 400 invalid_challenge.
  */
 async function handleAppLoginTicket(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const body = await readJsonBody(req);
+  const codeChallenge = typeof body.codeChallenge === 'string' ? body.codeChallenge : '';
+  if (!CHALLENGE_RE.test(codeChallenge)) return json(res, 400, { error: 'invalid_challenge' }, corsHeaders(req));
   let guestUserId: string | null = null;
   if (!hasSessionCookie(req) && bearerFrom(req) !== null) {
     const sessionUserId = await resolveUserId(req);
@@ -733,20 +743,24 @@ async function handleAppLoginTicket(req: IncomingMessage, res: ServerResponse): 
     }
   }
   const { issueLoginCode } = await import('./db/appLogin');
-  const ticket = await issueLoginCode('ticket', guestUserId, 120);
+  const ticket = await issueLoginCode('ticket', guestUserId, 120, codeChallenge);
   json(res, 200, { ticket }, corsHeaders(req));
 }
 
 /**
- * POST /api/app/session { code } — exchanges the one-time code from the deep link for a
- * session token, returned in the body (the app sends it as a bearer; no cookie is set).
- * Unknown / used / expired → 400 invalid_code; a ban landed since the callback → 403.
+ * POST /api/app/session { code, verifier } — exchanges the one-time code from the deep link
+ * for a session token, returned in the body (the app sends it as a bearer; no cookie is set).
+ * The code is consumed only when pkceChallenge(verifier) equals the challenge bound to it (in
+ * the same atomic UPDATE), so a wrong verifier burns nothing. Unknown / used / expired /
+ * wrong verifier → the same 400 invalid_code; a ban landed since the callback → 403.
  */
 async function handleAppSession(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const body = await readJsonBody(req);
   const code = typeof body.code === 'string' ? body.code : '';
+  const verifier = typeof body.verifier === 'string' ? body.verifier : '';
+  if (!code || !VERIFIER_RE.test(verifier)) return json(res, 400, { error: 'invalid_code' }, corsHeaders(req));
   const { consumeLoginCode } = await import('./db/appLogin');
-  const consumed = code ? await consumeLoginCode('code', code, new Date()) : null;
+  const consumed = await consumeLoginCode('code', code, new Date(), pkceChallenge(verifier));
   if (!consumed || !consumed.userId) return json(res, 400, { error: 'invalid_code' }, corsHeaders(req));
   const userId = consumed.userId;
   const { isBanned } = await import('./admin/store');
@@ -829,13 +843,15 @@ async function handleGoogleStart(req: IncomingMessage, res: ServerResponse): Pro
       : json(res, 503, { error: 'db_disabled', message: 'Sign-in requires a database.' }, corsHeaders(req));
   }
   let guestUserId: string | null = null;
+  let appChallenge: string | null = null;
   if (appMode) {
     // The guest comes ONLY from the app's single-use ticket; this browser's own session
     // cookie (a different person's, possibly) is ignored. No valid ticket → no sign-in.
     const { consumeLoginCode } = await import('./db/appLogin');
     const consumed = await consumeLoginCode('ticket', url.searchParams.get('ticket') ?? '', new Date());
-    if (!consumed) return redirectApp(res, appRedirect('error', 'error'));
+    if (!consumed || !consumed.challenge) return redirectApp(res, appRedirect('error', 'error'));
     guestUserId = consumed.userId;
+    appChallenge = consumed.challenge;
   } else {
     try { guestUserId = await resolveUserId(req); } catch { guestUserId = null; }
   }
@@ -844,7 +860,8 @@ async function handleGoogleStart(req: IncomingMessage, res: ServerResponse): Pro
   const { verifier, challenge } = makePkce();
   const nonce = randomToken(16);
   const cookie = signState({
-    state, codeVerifier: verifier, nonce, guestUserId, iat: nowSec(), ...(appMode ? { app: true } : {}),
+    state, codeVerifier: verifier, nonce, guestUserId, iat: nowSec(),
+    ...(appMode && appChallenge ? { app: true, appChallenge } : {}),
   }, statePepper());
   setStateCookie(res, cookie);
   res.writeHead(302, { location: buildAuthUrl(cfg, { state, codeChallenge: challenge, nonce }) });
@@ -918,8 +935,10 @@ async function handleGoogleCallback(req: IncomingMessage, res: ServerResponse): 
   if (appMode) {
     // Stage 51.3: hand the app a 60 s single-use code via its deep link; the app trades
     // it for a token at POST /api/app/session. No session is created here.
+    // The ticket's challenge rides the signed state onto the code (no challenge → no code).
+    if (!payload.appChallenge) return fail('error');
     const { issueLoginCode } = await import('./db/appLogin');
-    const raw = await issueLoginCode('code', userId, 60);
+    const raw = await issueLoginCode('code', userId, 60, payload.appChallenge);
     return redirectApp(res, appRedirect('code', raw), [clearState]);
   }
 

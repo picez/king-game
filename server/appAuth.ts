@@ -13,6 +13,7 @@
 // ---------------------------------------------------------------------------
 
 import type { IncomingMessage } from 'node:http';
+import { createHash } from 'node:crypto';
 import { SESSION_COOKIE, parseCookies } from '../src/net/cookies';
 
 /** Origins of the bundled app's WebView (Android, iOS). */
@@ -96,4 +97,14 @@ const APP_AUTH_LINK = 'com.cardmajlis.app://auth';
  */
 export function appRedirect(kind: 'code' | 'error', value: string): string {
   return `${APP_AUTH_LINK}?${kind}=${encodeURIComponent(value)}`;
+}
+
+/** A PKCE S256 challenge: 43 base64url chars (Stage 51.3). */
+export const CHALLENGE_RE = /^[A-Za-z0-9_-]{43}$/;
+/** A PKCE code verifier (RFC 7636 §4.1): 43–128 unreserved chars. */
+export const VERIFIER_RE = /^[A-Za-z0-9._~-]{43,128}$/;
+
+/** RFC 7636 S256: base64url(SHA-256(ASCII verifier)), no padding. */
+export function pkceChallenge(verifier: string): string {
+  return createHash('sha256').update(verifier, 'ascii').digest('base64url');
 }
