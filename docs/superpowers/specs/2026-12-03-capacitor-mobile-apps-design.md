@@ -117,10 +117,11 @@ Auth inside approach A:
    `Authorization: Bearer <token>`; `resolveUserId` accepts the header **or** the cookie.
 5. Guests: `POST /api/guest-session` returns a token too when called with a bearer-capable client
    flag, so "save progress" works in the app.
-6. WebSocket: the app sends the token as the first frame (`AUTH {token}`), not in the URL (URLs land in
-   logs), BEFORE any CREATE/JOIN/RECONNECT. The server resolves it into the same per-socket account
+6. WebSocket: the app sends the token in the upgrade's `Sec-WebSocket-Protocol` header
+   (`cardmajlis, appver.<v>, bearer.<token>`; refined in the plan from a first `AUTH` frame — it is
+   available at connect time, so nothing can arrive before it), not in the URL (URLs land in logs). The server resolves it into the same per-socket account
    the cookie fills today, so every account path (stats, avatar, level, `LEAVE_GAME_PERMANENTLY`, poker
-   wallet) works unchanged. A CREATE/JOIN that arrives before AUTH resolves waits for it.
+   wallet) works unchanged.
 7. Logout / delete account revoke the token server-side and clear it locally.
 8. CSRF: bearer requests carry no ambient credential, so the Origin check applies only to cookie
    requests.
