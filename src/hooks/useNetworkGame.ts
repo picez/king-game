@@ -11,7 +11,7 @@ import {
   planLeaveIntent, applyLeaveAccepted, applyLeaveRefusal, type PermanentLeaveStatus,
 } from '../net/permanentLeaveClient';
 import { onOnlineRoomEntered } from '../platform/push';
-import { subscribeAppActive } from '../platform/appActive';
+import { followAppState } from '../platform/appActive';
 
 export type { OnlineIntent };
 
@@ -455,11 +455,11 @@ export function useNetworkGame(url: string, intent: OnlineIntent): NetworkGame {
 
   // Stage 52.7: the store app tells the server when it goes to the background / returns,
   // so a "your turn" push is sent only when the player is not looking. No-op on the web.
-  const appActiveRef = useRef(true);
-  useEffect(() => subscribeAppActive((active) => {
-    appActiveRef.current = active;
-    transportRef.current?.send({ t: 'APP_STATE', active });
-  }), []);
+  const appStateRef = useRef<ReturnType<typeof followAppState>>({ connected: () => {}, stop: () => {} });
+  useEffect(() => {
+    appStateRef.current = followAppState(() => transportRef.current);
+    return () => appStateRef.current.stop();
+  }, []);
 
   // ── Connection lifecycle (StrictMode-safe; create/join sent exactly once) ──
   useEffect(() => {
@@ -490,7 +490,7 @@ export function useNetworkGame(url: string, intent: OnlineIntent): NetworkGame {
             transport.send(firstConnectMessage(intent));
           }
           // Stage 52.7: a socket opened while the app is in the background says so.
-          if (!appActiveRef.current) transport.send({ t: 'APP_STATE', active: false });
+          appStateRef.current.connected(transport);
         })
         .catch(() => {
           if (!liveRef.current || transportRef.current !== transport) return;

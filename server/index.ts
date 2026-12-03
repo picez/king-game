@@ -393,7 +393,7 @@ async function deliverFriendInvite(socket: WebSocket, senderUserId: string | nul
   for (const sock of targetSockets) send(sock, payload);
   // (Stage 52.7) Also a push when no app is looking: no live socket, or all in the background.
   if (shouldPushInvite(targetSockets.map((sock) => appBackground.get(sock) === true))) {
-    void pushNotifier().notifyInvite(verdict.toUserId, fromName, verdict.code);
+    void pushNotifier().notifyInvite(verdict.toUserId, fromName, verdict.code, senderUserId);
   }
 }
 

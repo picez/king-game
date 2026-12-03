@@ -5,7 +5,8 @@ import {
   installPush, onOnlineRoomEntered, setPushEnabled, pushAvailable, pushPreference, routePushTap, resetPushForTests,
 } from './push';
 import { subscribeInviteLinks, resetInviteLinksForTests } from './inviteLinks';
-import { subscribeAppActive } from './appActive';
+import { subscribeAppActive, followAppState, isAppActive, resetAppActiveForTests } from './appActive';
+import { saveAppToken } from './native';
 import { SESSION_KEY } from '../net/session';
 
 const HOST = 'https://king-game-cqgd.onrender.com';
@@ -40,6 +41,7 @@ function setup(opts: { perm?: Perm; answer?: Perm } = {}) {
 
 beforeEach(() => {
   resetPushForTests();
+  resetAppActiveForTests();
   resetInviteLinksForTests();
   vi.stubEnv('VITE_APP_TARGET', 'native');
   vi.stubEnv('VITE_PUSH', '1');
@@ -158,22 +160,110 @@ describe('notification tap', () => {
   });
 });
 
-describe('subscribeAppActive', () => {
-  it('follows appStateChange and unsubscribes', async () => {
+describe('sign-in changes', () => {
+  it('login / logout → guest re-registers under the new bearer; a null token does not', async () => {
+    const { plugin, fetchMock } = setup({ perm: 'granted' });
+    installPush();
+    await onOnlineRoomEntered();
+    await tick();
+    expect(plugin.register).toHaveBeenCalledTimes(1);
+    await saveAppToken('bearer-google-account');
+    await tick();
+    expect(plugin.register).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(2); // POST again; the fetch patch adds the NEW bearer
+    await saveAppToken('bearer-google-account'); // same token → nothing
+    await saveAppToken(null); // logout: the server already dropped this session's tokens
+    await tick();
+    expect(plugin.register).toHaveBeenCalledTimes(2);
+    await saveAppToken('bearer-new-guest');
+    await tick();
+    expect(plugin.register).toHaveBeenCalledTimes(3);
+    await saveAppToken(null);
+  });
+
+  it('nothing is registered on a sign-in change while notifications are off', async () => {
+    const { plugin } = setup({ perm: 'granted' });
+    localStorage.setItem('cardMajlis.pushPref', 'off');
+    installPush();
+    await saveAppToken('bearer-x');
+    await tick();
+    expect(plugin.register).not.toHaveBeenCalled();
+    await saveAppToken(null);
+  });
+});
+
+describe('failed DELETE', () => {
+  it('is retried at app start and on the next online room until it succeeds', async () => {
+    const { fetchMock } = setup({ perm: 'granted' });
+    installPush();
+    await onOnlineRoomEntered();
+    await tick();
+    fetchMock.mockImplementationOnce(async () => { throw new Error('offline'); });
+    await setPushEnabled(false);
+    expect(localStorage.getItem('cardMajlis.pushToken')).toBe('fcm-token-1234567890abcdef');
+    fetchMock.mockImplementationOnce(async () => ({ ok: false, status: 503, json: async () => ({}) }));
+    resetPushForTests();
+    installPush(); // app start
+    await tick();
+    expect(localStorage.getItem('cardMajlis.pushToken')).toBe('fcm-token-1234567890abcdef');
+    await onOnlineRoomEntered(); // next room: succeeds
+    expect(localStorage.getItem('cardMajlis.pushToken')).toBeNull();
+    expect(fetchMock).toHaveBeenLastCalledWith(`${HOST}/api/app/push-token`, expect.objectContaining({ method: 'DELETE' }));
+  });
+});
+
+describe('app foreground/background', () => {
+  function installApp() {
     let cb: (s: { isActive: boolean }) => void = () => {};
-    const remove = vi.fn();
-    vi.stubGlobal('window', { Capacitor: { Plugins: { App: { addListener: async (_e: string, f: typeof cb) => { cb = f; return { remove }; } } } } });
+    const addListener = vi.fn(async (_e: string, f: typeof cb) => { cb = f; return { remove: vi.fn() }; });
+    vi.stubGlobal('window', { Capacitor: { Plugins: { App: { addListener } } } });
+    return { fire: (isActive: boolean) => cb({ isActive }), addListener };
+  }
+
+  it('subscribeAppActive follows appStateChange through ONE native listener', async () => {
+    const { fire, addListener } = installApp();
     const seen: boolean[] = [];
     const off = subscribeAppActive((a) => seen.push(a));
+    const off2 = subscribeAppActive(() => {});
     await tick();
-    cb({ isActive: false }); cb({ isActive: true });
+    fire(false); fire(true);
     off();
-    cb({ isActive: false });
+    fire(false);
     expect(seen).toEqual([false, true]);
-    expect(remove).toHaveBeenCalled();
+    expect(isAppActive()).toBe(false);
+    expect(addListener).toHaveBeenCalledTimes(1);
+    off2();
   });
+
+  it('followAppState: sends every change on the current transport and tells a new socket it is backgrounded', async () => {
+    const { fire } = installApp();
+    const room = { send: vi.fn() };
+    const presence = { send: vi.fn() };
+    const a = followAppState(() => room);
+    const b = followAppState(() => presence); // the menu presence socket uses the same helper
+    await tick();
+    a.connected(room);
+    expect(room.send).not.toHaveBeenCalled(); // foreground: a fresh socket needs nothing
+    fire(false);
+    expect(room.send).toHaveBeenLastCalledWith({ t: 'APP_STATE', active: false });
+    expect(presence.send).toHaveBeenLastCalledWith({ t: 'APP_STATE', active: false });
+    const reconnected = { send: vi.fn() };
+    b.connected(reconnected);
+    expect(reconnected.send).toHaveBeenCalledWith({ t: 'APP_STATE', active: false });
+    fire(true);
+    expect(presence.send).toHaveBeenLastCalledWith({ t: 'APP_STATE', active: true });
+    a.stop(); b.stop();
+    fire(false);
+    expect(presence.send).toHaveBeenCalledTimes(2);
+  });
+
   it('is a no-op on the website', () => {
     vi.stubGlobal('window', {});
+    const t = { send: vi.fn() };
+    const f = followAppState(() => t);
+    f.connected(t);
+    f.stop();
     expect(() => subscribeAppActive(() => {})()).not.toThrow();
+    expect(t.send).not.toHaveBeenCalled();
   });
 });

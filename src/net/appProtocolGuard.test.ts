@@ -26,7 +26,7 @@ const CLIENT_TYPES = [
   'SEND_REACTION', 'SEND_CHAT', 'SEND_CHAT_MEDIA', 'FRIEND_INVITE', 'VOICE_JOIN', 'VOICE_LEAVE',
   'VOICE_SIGNAL_OFFER', 'VOICE_SIGNAL_ANSWER', 'VOICE_SIGNAL_ICE', 'VOICE_MUTE_STATE', 'REMATCH_READY',
   'REMATCH_DECLINE', 'POKER_REBUY_REQUEST', 'POKER_REBUY_DECLINE', 'LEAVE_GAME_PERMANENTLY', 'PING',
-  'APP_STATE', // Stage 52.7 — added (backward-compatible: old servers ignore it)
+  'APP_STATE', // Stage 52.7 — added; deploy the server first (an older server would answer it with BAD_MESSAGE)
 ] as const;
 
 const SERVER_TYPES = [

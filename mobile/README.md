@@ -112,7 +112,8 @@ Five plugins declare `@capacitor/core` peer `>=8` or `>=9`, so they install agai
 
 What it does: "Your turn" (when the player on the clock has no open socket in the room, or the app
 reported it is in the background; at most once a minute per player, never for bots) and a friend's
-room invite (also to a friend who is offline but has the app with notifications on). A tap opens the
+room invite (also to a friend who is offline but has the app with notifications on; at most one push
+per sender → friend every 30 s). Both the room socket and the menu presence socket report background. A tap opens the
 app and prefills the Join sheet with the room (or just foregrounds it if that room is the saved
 session). The app asks for permission the first time the player enters an online room, never at
 launch; Profile > «Сповіщення» turns it off (the server forgets this device's token) or on again.
@@ -144,6 +145,7 @@ notification arrives; tap → the app opens. Profile > Сповіщення > В
 
 Server details: `server/push/fcm.ts` (no SDK: service-account JWT signed with `node:crypto`, OAuth2
 access token cached until ~5 min before expiry, `POST https://fcm.googleapis.com/v1/projects/<id>/messages:send`;
-a 404/`UNREGISTERED` token is deleted), `server/push/notify.ts` (decisions, cooldown, texts in uk/en/de/ar
+10 s timeout per request; a `UNREGISTERED` / 404 `NOT_FOUND` token is deleted; failures are logged
+once a minute per status + error code, never the token; a PEM that does not parse → `disabled (invalid key)`), `server/push/notify.ts` (decisions, cooldown, texts in uk/en/de/ar
 by the player's saved language, Ukrainian otherwise), table `push_tokens` (tied to the bearer session:
 logout drops that device's tokens; account deletion cascades).

@@ -1,8 +1,9 @@
 // Stage 52.7 — push decisions, disabled mode, dead-token cleanup, language table.
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { generateKeyPairSync } from 'node:crypto';
 import {
   createPushNotifier, shouldPushTurn, shouldPushInvite, pushLang, turnMessage, inviteMessage,
-  initPush, resetPushForTests, PUSH_TEXT, TURN_PUSH_COOLDOWN_MS,
+  initPush, resetPushForTests, PUSH_TEXT, TURN_PUSH_COOLDOWN_MS, INVITE_PUSH_COOLDOWN_MS,
 } from '../../server/push/notify';
 import type { FcmClient } from '../../server/push/fcm';
 
@@ -96,7 +97,7 @@ describe('notifier', () => {
 
   it('deletes a token FCM reports as dead, keeps one that merely failed', async () => {
     const { n, deleted } = setup({ t1: 'invalid', t2: 'error' });
-    expect(await n.notifyInvite('u1', 'Ann', 'ROOM')).toBe(0);
+    expect(await n.notifyInvite('u1', 'Ann', 'ROOM', 'sender')).toBe(0);
     expect(deleted).toEqual(['t1']);
   });
 
@@ -104,7 +105,16 @@ describe('notifier', () => {
     const { n } = setup();
     expect(await n.hasTokens('u1')).toBe(true);
     expect(await n.hasTokens('u2')).toBe(false);
-    expect(await n.notifyInvite('u2', 'Ann', 'ROOM')).toBe(0);
+    expect(await n.notifyInvite('u2', 'Ann', 'ROOM', 'sender')).toBe(0);
+  });
+
+  it('invite pushes: 30 s cooldown per sender → friend pair', async () => {
+    const { n, advance } = setup();
+    expect(await n.notifyInvite('u1', 'Ann', 'ROOM', 's1')).toBe(2);
+    expect(await n.notifyInvite('u1', 'Ann', 'ROOM', 's1')).toBe(0);
+    expect(await n.notifyInvite('u1', 'Bob', 'ROOM', 's2')).toBe(2); // another sender is its own pair
+    advance(INVITE_PUSH_COOLDOWN_MS);
+    expect(await n.notifyInvite('u1', 'Ann', 'ROOM', 's1')).toBe(2);
   });
 
   it('disabled mode is a no-op', async () => {
@@ -112,7 +122,7 @@ describe('notifier', () => {
     const n = createPushNotifier({ client: null, listTokens, deleteDeadToken: async () => {}, userLang: async () => null, now: () => 0 });
     expect(n.enabled()).toBe(false);
     expect(await n.notifyTurn(turn)).toBe(0);
-    expect(await n.notifyInvite('u1', 'A', 'R')).toBe(0);
+    expect(await n.notifyInvite('u1', 'A', 'R', 's')).toBe(0);
     expect(await n.hasTokens('u1')).toBe(false);
     expect(listTokens).not.toHaveBeenCalled();
   });
@@ -131,10 +141,15 @@ describe('initPush', () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     expect(initPush(true, { FCM_SERVICE_ACCOUNT: '{bad' }).enabled()).toBe(false);
     resetPushForTests();
-    const sa = JSON.stringify({ project_id: 'p', client_email: 'e@x', private_key: 'k' });
+    const badKey = JSON.stringify({ project_id: 'p', client_email: 'e@x', private_key: 'k' });
+    expect(initPush(true, { FCM_SERVICE_ACCOUNT: badKey }).enabled()).toBe(false);
+    expect(String(log.mock.calls[1][0])).toContain('disabled (invalid key)');
+    resetPushForTests();
+    const pem = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+    const sa = JSON.stringify({ project_id: 'p', client_email: 'e@x', private_key: pem });
     expect(initPush(false, { FCM_SERVICE_ACCOUNT: sa }).enabled()).toBe(false);
     resetPushForTests();
     expect(initPush(true, { FCM_SERVICE_ACCOUNT: sa }).enabled()).toBe(true);
-    expect(log).toHaveBeenCalledTimes(3);
+    expect(log).toHaveBeenCalledTimes(4);
   });
 });

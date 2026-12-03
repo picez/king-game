@@ -64,9 +64,19 @@ export async function loadAppToken(): Promise<string | null> {
   return memToken;
 }
 
+const tokenListeners = new Set<(token: string | null) => void>();
+
+/** Stage 52.7: called after the app's sign-in token CHANGES (login, logout, guest → account). */
+export function onAppTokenChange(cb: (token: string | null) => void): () => void {
+  tokenListeners.add(cb);
+  return () => { tokenListeners.delete(cb); };
+}
+
 export async function saveAppToken(t: string | null): Promise<void> {
   tokenVersion++;
+  const changed = (t || null) !== memToken;
   memToken = t || null;
+  if (changed) for (const cb of [...tokenListeners]) { try { cb(memToken); } catch { /* non-fatal */ } }
   const prefs = nativePlugin<PreferencesApi>('Preferences');
   try {
     if (prefs) {

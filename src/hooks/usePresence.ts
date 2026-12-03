@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { WebSocketTransport } from '../net/transport';
+import { followAppState } from '../platform/appActive';
 import { fetchFriends, type FriendsData } from '../net/friendsApi';
 import type { FriendInvite } from './useNetworkGame';
 
@@ -56,6 +57,9 @@ export function usePresence(url: string, base: string, signedIn: boolean): Prese
     liveRef.current = true;
     if (!signedIn) { setData(null); setConnected(false); return; }
 
+    // Stage 52.7: the menu socket also reports background/foreground, so an invite to a
+    // player whose app sits backgrounded at the menu becomes a push.
+    const appState = followAppState(() => transportRef.current);
     const open = () => {
       if (!liveRef.current) return;
       const transport = new WebSocketTransport(url);
@@ -72,13 +76,14 @@ export function usePresence(url: string, base: string, signedIn: boolean): Prese
         reconnectRef.current = setTimeout(open, RECONNECT_MS); // keep presence alive at the menu
       });
       transport.connect()
-        .then(() => { if (liveRef.current) { setConnected(true); refetch(); } }) // server attaches presence from the cookie
+        .then(() => { if (liveRef.current) { setConnected(true); appState.connected(transport); refetch(); } }) // server attaches presence from the cookie
         .catch(() => { /* onClose schedules a retry */ });
     };
     open();
 
     return () => {
       liveRef.current = false;
+      appState.stop();
       if (reconnectRef.current) clearTimeout(reconnectRef.current);
       transportRef.current?.close();
       transportRef.current = null;

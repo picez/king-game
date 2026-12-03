@@ -8,12 +8,15 @@
 //  • permission is asked the first time the player enters an online room (never at launch);
 //  • the device token is sent to POST /api/app/push-token (bearer session);
 //  • Profile «Сповіщення»: off → DELETE the token + remember "off"; on → register again;
+//  • when the sign-in changes (login, logout → guest, guest → Google) the device registers
+//    again, so the token is re-owned by the new identity under the new bearer;
+//  • a DELETE that failed is retried (app start / next online room) while the token is kept;
 //  • a tap with data.room goes through the invite pipeline (Join sheet prefill), unless the
 //    saved online session is already that room (the app resumes it / offers Resume).
 // ---------------------------------------------------------------------------
 import { loadSession } from '../net/session';
 import { openInviteCode } from './inviteLinks';
-import { isNativeApp, nativePlugin, SERVER_HTTP } from './native';
+import { isNativeApp, nativePlugin, onAppTokenChange, SERVER_HTTP } from './native';
 
 type PermissionState = 'granted' | 'denied' | 'prompt' | 'prompt-with-rationale';
 interface ListenerHandle { remove(): Promise<void> | void }
@@ -74,6 +77,7 @@ export function routePushTap(data: Record<string, unknown> | undefined | null): 
 }
 
 let installed = false;
+let stopTokenWatch: (() => void) | null = null;
 
 /** Installs the native listeners once at startup (app only). */
 export function installPush(): void {
@@ -88,9 +92,30 @@ export function installPush(): void {
   }));
   listen(() => p.addListener('registrationError', () => { /* no Firebase / no Play services: stay silent */ }));
   listen(() => p.addListener('pushNotificationActionPerformed', (a) => routePushTap(a?.notification?.data)));
+  // A new sign-in identity: register again so the server re-owns the token under the new bearer.
+  stopTokenWatch = onAppTokenChange((bearer) => {
+    registeredThisRun = false;
+    if (bearer && pushPreference() === 'on') void registerIfGranted(p);
+  });
+  void retryPendingDelete();
 }
 
 let registeredThisRun = false;
+
+/** "Off" with a token still stored = a DELETE that has not reached the server yet. */
+async function retryPendingDelete(): Promise<void> {
+  const token = get(TOKEN_KEY);
+  if (pushPreference() !== 'off' || !token) return;
+  if (await sendToken('DELETE', token)) put(TOKEN_KEY, null);
+}
+
+async function registerIfGranted(p: PushApi): Promise<void> {
+  try {
+    if (!(await ensurePermission(p, false))) return;
+    registeredThisRun = true;
+    await p.register();
+  } catch { /* non-fatal */ }
+}
 
 async function ensurePermission(p: PushApi, ask: boolean): Promise<boolean> {
   const cur = (await p.checkPermissions()).receive;
@@ -106,9 +131,10 @@ async function ensurePermission(p: PushApi, ask: boolean): Promise<boolean> {
  */
 export async function onOnlineRoomEntered(): Promise<void> {
   const p = plugin();
-  if (!p || registeredThisRun) return;
+  if (!p) return;
   const pref = pushPreference();
-  if (pref === 'off') return;
+  if (pref === 'off') { await retryPendingDelete(); return; }
+  if (registeredThisRun) return;
   try {
     const granted = await ensurePermission(p, pref === null);
     if (pref === null) put(PREF_KEY, granted ? 'on' : 'off');
@@ -141,6 +167,8 @@ export async function setPushEnabled(enabled: boolean): Promise<PushPreference |
 
 /** Test-only reset. */
 export function resetPushForTests(): void {
+  stopTokenWatch?.();
+  stopTokenWatch = null;
   installed = false;
   registeredThisRun = false;
 }

@@ -7,10 +7,12 @@
 // so they are unit-tested without sockets.
 // ---------------------------------------------------------------------------
 
-import { createFcmClient, parseServiceAccount, type FcmClient, type PushMessage } from './fcm';
+import { createFcmClient, isUsablePrivateKey, parseServiceAccount, type FcmClient, type PushMessage } from './fcm';
 
 /** At most one "your turn" push per player per this window. */
 export const TURN_PUSH_COOLDOWN_MS = 60 * 1000;
+/** At most one invite push per sender → friend pair per this window. */
+export const INVITE_PUSH_COOLDOWN_MS = 30 * 1000;
 
 type PushLang = 'uk' | 'en' | 'de' | 'ar';
 
@@ -83,13 +85,17 @@ export interface PushNotifier {
   enabled(): boolean;
   /** Turn push if `shouldPushTurn` allows it (cooldown tracked here). Resolves to pushes sent. */
   notifyTurn(i: { userId: string | null | undefined; isHuman: boolean; socketOpen: boolean; background: boolean; roomCode: string }): Promise<number>;
-  notifyInvite(userId: string, fromName: string, roomCode: string): Promise<number>;
+  notifyInvite(userId: string, fromName: string, roomCode: string, fromUserId: string): Promise<number>;
   /** Whether the user has at least one stored token (an offline friend can still be invited). */
   hasTokens(userId: string): Promise<boolean>;
 }
 
 export function createPushNotifier(deps: PushDeps): PushNotifier {
   const lastTurnAt = new Map<string, number>();
+  const lastInviteAt = new Map<string, number>(); // `${from}>${to}`
+  const prune = (m: Map<string, number>, now: number, window: number) => {
+    if (m.size > 5000) for (const [k, at] of m) if (now - at >= window) m.delete(k);
+  };
 
   async function deliver(userId: string, build: (lang: PushLang) => PushMessage): Promise<number> {
     const client = deps.client;
@@ -117,13 +123,17 @@ export function createPushNotifier(deps: PushDeps): PushNotifier {
       const now = deps.now();
       if (!shouldPushTurn({ ...i, lastSentAt: lastTurnAt.get(i.userId), now })) return 0;
       lastTurnAt.set(i.userId, now);
-      if (lastTurnAt.size > 5000) {
-        for (const [k, at] of lastTurnAt) if (now - at >= TURN_PUSH_COOLDOWN_MS) lastTurnAt.delete(k);
-      }
+      prune(lastTurnAt, now, TURN_PUSH_COOLDOWN_MS);
       return deliver(i.userId, (lang) => turnMessage(lang, i.roomCode));
     },
-    async notifyInvite(userId, fromName, roomCode) {
+    async notifyInvite(userId, fromName, roomCode, fromUserId) {
       if (!deps.client) return 0;
+      const now = deps.now();
+      const key = `${fromUserId}>${userId}`;
+      const last = lastInviteAt.get(key);
+      if (last !== undefined && now - last < INVITE_PUSH_COOLDOWN_MS) return 0;
+      lastInviteAt.set(key, now);
+      prune(lastInviteAt, now, INVITE_PUSH_COOLDOWN_MS);
       return deliver(userId, (lang) => inviteMessage(lang, fromName, roomCode));
     },
     async hasTokens(userId) {
@@ -146,6 +156,7 @@ export function initPush(dbEnabled: boolean, env: NodeJS.ProcessEnv = process.en
   let client: FcmClient | null = null;
   if (!raw) console.log('[King] push notifications: disabled (FCM_SERVICE_ACCOUNT not set)');
   else if (!sa) console.log('[King] push notifications: disabled (FCM_SERVICE_ACCOUNT is not a valid service-account JSON)');
+  else if (!isUsablePrivateKey(sa.privateKey)) console.log('[King] push notifications: disabled (invalid key)');
   else if (!dbEnabled) console.log('[King] push notifications: disabled (no database for push tokens)');
   else {
     client = createFcmClient(sa);

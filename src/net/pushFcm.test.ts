@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { generateKeyPairSync, createVerify } from 'node:crypto';
 import {
-  buildJwtAssertion, createFcmClient, isInvalidTokenResponse, parseServiceAccount,
+  buildJwtAssertion, createFcmClient, isInvalidTokenResponse, isUsablePrivateKey, parseServiceAccount,
   FCM_SCOPE, GOOGLE_TOKEN_URI, type ServiceAccount,
 } from '../../server/push/fcm';
 
@@ -20,6 +20,10 @@ describe('service account parsing', () => {
   it('reads the downloaded JSON, un-escaping a \\n-escaped PEM', () => {
     expect(SA).toMatchObject({ projectId: 'cm-test', clientEmail: 'push@cm-test.iam.gserviceaccount.com', tokenUri: GOOGLE_TOKEN_URI });
     expect(SA.privateKey).toContain('-----BEGIN PRIVATE KEY-----\n');
+  });
+  it('the PEM is checked as a real private key', () => {
+    expect(isUsablePrivateKey(SA.privateKey)).toBe(true);
+    expect(isUsablePrivateKey('-----BEGIN PRIVATE KEY-----\nnope\n-----END PRIVATE KEY-----\n')).toBe(false);
   });
   it('rejects empty / malformed / incomplete values', () => {
     expect(parseServiceAccount(undefined)).toBeNull();
@@ -94,19 +98,58 @@ describe('FCM client', () => {
   });
 
   it('reports a dead token as invalid and other failures as error', async () => {
-    expect(await createFcmClient(SA, { fetch: fakeFetch(404, { error: { status: 'NOT_FOUND' } }).fn }).send('t', { title: '', body: '', data: {} })).toBe('invalid');
+    expect(await createFcmClient(SA, { fetch: fakeFetch(404, { error: { status: 'NOT_FOUND' } }).fn, log: () => {} }).send('t', { title: '', body: '', data: {} })).toBe('invalid');
     const unreg = { error: { status: 'INVALID_ARGUMENT', details: [{ errorCode: 'UNREGISTERED' }] } };
-    expect(await createFcmClient(SA, { fetch: fakeFetch(400, unreg).fn }).send('t', { title: '', body: '', data: {} })).toBe('invalid');
-    expect(await createFcmClient(SA, { fetch: fakeFetch(503).fn }).send('t', { title: '', body: '', data: {} })).toBe('error');
+    expect(await createFcmClient(SA, { fetch: fakeFetch(400, unreg).fn, log: () => {} }).send('t', { title: '', body: '', data: {} })).toBe('invalid');
+    expect(await createFcmClient(SA, { fetch: fakeFetch(503).fn, log: () => {} }).send('t', { title: '', body: '', data: {} })).toBe('error');
     const throwing = vi.fn(async () => { throw new Error('network'); });
-    expect(await createFcmClient(SA, { fetch: throwing }).send('t', { title: '', body: '', data: {} })).toBe('error');
+    expect(await createFcmClient(SA, { fetch: throwing, log: () => {} }).send('t', { title: '', body: '', data: {} })).toBe('error');
   });
 
   it('invalid-token classification', () => {
-    expect(isInvalidTokenResponse(404, null)).toBe(true);
+    expect(isInvalidTokenResponse(404, { error: { status: 'NOT_FOUND' } })).toBe(true);
+    expect(isInvalidTokenResponse(404, null)).toBe(false); // a bare 404 (proxy / wrong URL) is not a dead token
+    expect(isInvalidTokenResponse(404, '<html>not found</html>')).toBe(false);
     expect(isInvalidTokenResponse(403, { error: { details: [{ errorCode: 'SENDER_ID_MISMATCH' }] } })).toBe(true);
     expect(isInvalidTokenResponse(400, { error: { message: 'The registration token is not a valid FCM registration token', details: [{ errorCode: 'INVALID_ARGUMENT' }] } })).toBe(true);
     expect(isInvalidTokenResponse(400, { error: { message: 'Invalid JSON payload', details: [{ errorCode: 'INVALID_ARGUMENT' }] } })).toBe(false);
     expect(isInvalidTokenResponse(429, { error: { details: [{ errorCode: 'QUOTA_EXCEEDED' }] } })).toBe(false);
+  });
+
+  it('every Google request carries a timeout; a hung OAuth exchange maps to error and does not stick', async () => {
+    let hang = true;
+    const signals: Array<AbortSignal | undefined> = [];
+    const fn = vi.fn((url: string, init: { signal?: AbortSignal }) => {
+      signals.push(init.signal);
+      if (url === GOOGLE_TOKEN_URI && hang) {
+        return new Promise<never>((_res, rej) => init.signal?.addEventListener('abort', () => rej(init.signal?.reason)));
+      }
+      if (url === GOOGLE_TOKEN_URI) return Promise.resolve({ status: 200, ok: true, json: async () => ({ access_token: 'at', expires_in: 3600 }) });
+      return Promise.resolve({ status: 200, ok: true, json: async () => ({}) });
+    });
+    const lines: string[] = [];
+    const c = createFcmClient(SA, { fetch: fn, timeoutMs: 20, log: (l) => lines.push(l) });
+    const [a, b] = await Promise.all([c.send('t1', { title: '', body: '', data: {} }), c.send('t2', { title: '', body: '', data: {} })]);
+    expect([a, b]).toEqual(['error', 'error']);
+    expect(fn).toHaveBeenCalledTimes(1); // the two sends shared one exchange
+    expect(signals[0]).toBeInstanceOf(AbortSignal);
+    hang = false; // the in-flight exchange was cleared: the next send mints a fresh token
+    expect(await c.send('t3', { title: '', body: '', data: {} })).toBe('ok');
+    expect(signals.every((s) => s instanceof AbortSignal)).toBe(true);
+    expect(lines).toEqual(['[King] push send failed: status=timeout code=-']);
+  });
+
+  it('failures are logged rate-limited with status + code only (never the token)', async () => {
+    let now = 1_000_000;
+    const lines: string[] = [];
+    const body = { error: { status: 'RESOURCE_EXHAUSTED', details: [{ errorCode: 'QUOTA_EXCEEDED' }] } };
+    const c = createFcmClient(SA, { fetch: fakeFetch(429, body).fn, now: () => now, log: (l) => lines.push(l) });
+    await c.send('secret-token-1', { title: '', body: 'hello', data: {} });
+    await c.send('secret-token-2', { title: '', body: 'hello', data: {} });
+    expect(lines).toEqual(['[King] push send failed: status=429 code=QUOTA_EXCEEDED']);
+    now += 61_000;
+    await c.send('secret-token-3', { title: '', body: 'hello', data: {} });
+    expect(lines).toHaveLength(2);
+    expect(lines.join(' ')).not.toMatch(/secret|hello/);
   });
 });
