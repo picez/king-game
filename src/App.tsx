@@ -14,6 +14,7 @@ import ScreenLoadBoundary from './ui/components/ScreenLoadBoundary';
 import CardTrailLayer from './ui/effects/CardTrail';
 import { isNativeApp } from './platform/native';
 import { closeTopDomLayer, hasBackStep, installBackButton, runBackStep } from './platform/backButton';
+import { useKeepAwake } from './platform/keepAwake';
 import { useI18n } from './i18n';
 
 // Stage 44.2: each game screen is its own chunk (the menu no longer downloads all
@@ -83,6 +84,9 @@ export default function App() {
       confirmExit: () => window.confirm(backRef.current.t('app.exitConfirm')),
     });
   }, []);
+
+  // Stage 52.2: the screen stays on at any game table (online, vs bots, solitaire).
+  useKeepAwake(mode.kind !== 'menu');
 
   let content: ReactNode;
   if (mode.kind === 'local') {

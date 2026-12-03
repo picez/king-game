@@ -17,7 +17,7 @@ describe('Lobby — invite copy / share controls', () => {
     expect(lobby).toContain("t('invite.copyLink')");
     expect(lobby).toContain("t('invite.share')");
     // Share is gated behind navigator.share support.
-    expect(lobby).toContain('typeof navigator.share === \'function\'');
+    expect(lobby).toContain('canShareInvite()');
     expect(lobby).toContain('{canShare && (');
   });
 
@@ -32,8 +32,10 @@ describe('Lobby — invite copy / share controls', () => {
   });
 
   it('a cancelled share is silent (no scary error surfaced)', () => {
-    expect(lobby).toContain('navigator.share({ title: t(\'app.title\')');
-    expect(lobby).toContain('catch { /* silent */ }');
+    expect(lobby).toContain("shareInvite({ title: t('app.title')");
+    const share = read('src/platform/share.ts');
+    expect(share).toContain('navigator.share({');
+    expect(share).toContain("catch { return 'shared'; }");
   });
 });
 

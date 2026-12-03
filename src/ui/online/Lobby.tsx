@@ -6,6 +6,7 @@ import { useI18n } from '../../i18n';
 import { getGameCatalogEntry, DEFAULT_GAME_TYPE } from '../../games/catalog';
 import { buildInviteLink } from '../../net/invite';
 import { isNativeApp, SERVER_HTTP } from '../../platform/native';
+import { canShareInvite, shareInvite } from '../../platform/share';
 import GameIcon from '../components/GameIcon';
 import { teamDisplayName } from '../teamName';
 import { LookFrame, LookName } from '../components/LevelBadge';
@@ -82,7 +83,7 @@ export default function Lobby({ room, isHost, myPlayerId, myClientId, onStart, o
   // Stage 51.9: the app's own origin is https://localhost — its invites point at the server.
   const inviteLink = typeof window !== 'undefined'
     ? buildInviteLink(isNativeApp() ? SERVER_HTTP : window.location.origin, room.code) : '';
-  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function' && !!inviteLink;
+  const canShare = canShareInvite() && !!inviteLink;
   const [copied, setCopied] = useState<null | 'code' | 'link'>(null);
   const [copyFailed, setCopyFailed] = useState(false);
 
@@ -99,11 +100,10 @@ export default function Lobby({ room, isHost, myPlayerId, myClientId, onStart, o
     setCopyFailed(true);
   }
 
-  async function shareInvite() {
+  async function handleShare() {
     if (!canShare) return;
-    // A cancelled or unsupported share must NOT surface a scary error.
-    try { await navigator.share({ title: t('app.title'), text: t('invite.shareText'), url: inviteLink }); }
-    catch { /* silent */ }
+    // A cancelled or unsupported share must NOT surface a scary error (shareInvite swallows it).
+    await shareInvite({ title: t('app.title'), text: t('invite.shareText'), url: inviteLink });
   }
 
   function handleKick(clientId: string) {
@@ -164,7 +164,7 @@ export default function Lobby({ room, isHost, myPlayerId, myClientId, onStart, o
               </button>
             )}
             {canShare && (
-              <button type="button" className="btn btn--outline btn--small" onClick={() => void shareInvite()}>
+              <button type="button" className="btn btn--outline btn--small" onClick={() => void handleShare()}>
                 📤 {t('invite.share')}
               </button>
             )}
