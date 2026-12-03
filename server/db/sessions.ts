@@ -8,7 +8,7 @@
 // server never loads the driver. Nothing here touches gameplay.
 // ---------------------------------------------------------------------------
 
-import { eq, and, gt, isNull } from 'drizzle-orm';
+import { eq, and, gt, lt, isNull } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { sessions } from './schema';
 import { getDb } from './client';
@@ -72,4 +72,24 @@ export async function revokeSession(tokenHash: string, now: Date): Promise<void>
   const db = await database();
   await db.update(sessions).set({ revokedAt: now })
     .where(and(eq(sessions.tokenHash, tokenHash), isNull(sessions.revokedAt)));
+}
+
+/**
+ * Sliding renewal (Stage 52.3). Moves expires_at to now + ttl for a LIVE session that has
+ * less than half its TTL left — one UPDATE, guarded by revoked_at IS NULL and
+ * expires_at > now so a revoked/expired session can never be revived. The token itself
+ * is unchanged. Returns true when the row was extended.
+ */
+export async function renewSessionIfDue(tokenHash: string, now: Date, ttlSec: number): Promise<boolean> {
+  const db = await database();
+  const rows = await db.update(sessions)
+    .set({ expiresAt: new Date(now.getTime() + ttlSec * 1000) })
+    .where(and(
+      eq(sessions.tokenHash, tokenHash),
+      isNull(sessions.revokedAt),
+      gt(sessions.expiresAt, now),
+      lt(sessions.expiresAt, new Date(now.getTime() + (ttlSec * 1000) / 2)),
+    ))
+    .returning({ id: sessions.id });
+  return rows.length > 0;
 }

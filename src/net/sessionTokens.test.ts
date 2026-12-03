@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 // Server-only module (node:crypto). Tests run in the 'node' environment, so
 // importing it here is fine and needs no database.
 import {
-  generateSessionToken, hashSessionToken, sessionTtlSeconds, hashIp,
+  generateSessionToken, hashSessionToken, sessionTtlSeconds, hashIp, sessionRenewalDue,
 } from '../../server/sessionTokens';
 
 describe('session token generation', () => {
@@ -43,5 +43,22 @@ describe('hashIp', () => {
     expect(hashIp(null)).toBeNull();
     expect(hashIp('1.2.3.4', 'p')).toMatch(/^[0-9a-f]{32}$/);
     expect(hashIp('1.2.3.4', 'p')).not.toContain('1.2.3.4');
+  });
+});
+
+describe('sessionRenewalDue (Stage 52.3)', () => {
+  const ttl = 30 * 24 * 3600;
+  const now = new Date('2026-12-03T00:00:00.000Z');
+  const at = (secLeft: number) => new Date(now.getTime() + secLeft * 1000);
+  it('is due only when less than half the TTL is left', () => {
+    expect(sessionRenewalDue(at(ttl), now, ttl)).toBe(false);
+    expect(sessionRenewalDue(at(ttl / 2 + 1), now, ttl)).toBe(false);
+    expect(sessionRenewalDue(at(ttl / 2), now, ttl)).toBe(false);
+    expect(sessionRenewalDue(at(ttl / 2 - 1), now, ttl)).toBe(true);
+    expect(sessionRenewalDue(at(1), now, ttl)).toBe(true);
+  });
+  it('never renews an already expired session', () => {
+    expect(sessionRenewalDue(at(0), now, ttl)).toBe(false);
+    expect(sessionRenewalDue(at(-5), now, ttl)).toBe(false);
   });
 });

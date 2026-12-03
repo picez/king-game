@@ -220,6 +220,25 @@ async function resolveUserId(req: IncomingMessage): Promise<string | null> {
 }
 
 /**
+ * Sliding renewal (Stage 52.3), called from GET /api/me only: a live session with under
+ * half its TTL left gets expires_at = now + ttl. Same token; a cookie session also
+ * re-sends the cookie (same flags) with the fresh Max-Age. Never throws.
+ */
+async function renewSessionQuietly(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  try {
+    const cookie = hasSessionCookie(req);
+    const token = cookie ? parseCookies(req.headers.cookie)[SESSION_COOKIE] : bearerFrom(req);
+    if (!token) return;
+    const { renewSessionIfDue } = await import('./db/sessions');
+    if (await renewSessionIfDue(hashSessionToken(token), new Date(), sessionTtlSeconds()) && cookie) {
+      setSessionCookie(res, token);
+    }
+  } catch (err) {
+    logDbBrief('session renewal', err);
+  }
+}
+
+/**
  * DB-gated, never-throwing session resolver for the WebSocket layer (Stage 5).
  * The server reads the session cookie that rides the WS upgrade to NAME the
  * player for stats — it never trusts a client-sent userId. Returns null when no
@@ -287,6 +306,7 @@ async function handleMe(req: IncomingMessage, res: ServerResponse): Promise<void
   try {
     const userId = await resolveUserId(req);
     if (!userId) return json(res, 200, { authenticated: false, user: null }, corsHeaders(req));
+    await renewSessionQuietly(req, res);
     const { getProfile } = await import('./db/users');
     const profile = await getProfile(userId);
     if (!profile) return json(res, 200, { authenticated: false, user: null }, corsHeaders(req));

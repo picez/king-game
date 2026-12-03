@@ -52,3 +52,12 @@ export function hashIp(ip: string | null | undefined, pepper: string = process.e
   if (!ip) return null;
   return createHash('sha256').update(ip + pepper).digest('hex').slice(0, 32);
 }
+
+/**
+ * Sliding renewal (Stage 52.3): a live session is renewed once less than half of its
+ * TTL remains. Expired sessions (expiresAt <= now) are never due — they stay dead.
+ */
+export function sessionRenewalDue(expiresAt: Date, now: Date, ttlSec: number): boolean {
+  const leftMs = expiresAt.getTime() - now.getTime();
+  return leftMs > 0 && leftMs < (ttlSec * 1000) / 2;
+}
