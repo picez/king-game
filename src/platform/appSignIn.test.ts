@@ -146,4 +146,22 @@ describe('listenForAuthDeepLink', () => {
     await tick(); await tick();
     expect(done).toHaveBeenCalledWith(false, 'banned');
   });
+
+  it('cold start: handles the launch URL once even if appUrlOpen repeats it', async () => {
+    localStorage.setItem(VERIFIER_KEY, 'V'.repeat(43));
+    const url = 'com.cardmajlis.app://auth?code=cold1';
+    const w = (globalThis as unknown as { window: { Capacitor: { Plugins: { App: { getLaunchUrl?: unknown } } } } }).window;
+    w.Capacitor.Plugins.App.getLaunchUrl = vi.fn(async () => ({ url }));
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ token: 'tokC' })));
+    vi.stubGlobal('fetch', fetchMock);
+    const done = vi.fn();
+    listenForAuthDeepLink(BASE, done);
+    await tick(); await tick();
+    listener!({ url });
+    await tick(); await tick();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(done).toHaveBeenCalledWith(true);
+    expect(getAppTokenSync()).toBe('tokC');
+  });
 });

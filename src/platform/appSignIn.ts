@@ -14,6 +14,7 @@ interface BrowserApi { open(o: { url: string }): Promise<void>; close(): Promise
 interface ListenerHandle { remove(): Promise<void> | void }
 interface AppApi {
   addListener(name: 'appUrlOpen', cb: (e: { url: string }) => void): Promise<ListenerHandle> | ListenerHandle;
+  getLaunchUrl?(): Promise<{ url: string } | undefined | null>;
 }
 
 let memVerifier: string | null = null;
@@ -110,15 +111,23 @@ export function listenForAuthDeepLink(
   let handle: ListenerHandle | null = null;
   const stop = () => { stopped = true; void Promise.resolve(handle?.remove()).catch(() => {}); };
 
-  void Promise.resolve(app.addListener('appUrlOpen', (e) => {
-    const link = parseAuthDeepLink(e?.url ?? '');
+  let lastHandled: string | null = null;
+  const handle_ = (url: string) => {
+    const link = parseAuthDeepLink(url);
     if (!link) return;
+    if (url === lastHandled) return; // launch URL + appUrlOpen can both carry the same link
+    lastHandled = url;
     void (async () => {
       try { await nativePlugin<BrowserApi>('Browser')?.close(); } catch { /* nothing open on Android */ }
       if ('error' in link) { clearVerifier(); onDone(false, link.error); return; }
       const r = await exchange(base, link.code);
       if (r.ok) onDone(true); else onDone(false, r.error);
     })();
-  })).then((h) => { handle = h; if (stopped) stop(); }).catch(() => {});
+  };
+
+  void Promise.resolve(app.addListener('appUrlOpen', (e) => handle_(e?.url ?? '')))
+    .then((h) => { handle = h; if (stopped) stop(); }).catch(() => {});
+  // Cold start: the app was killed while the browser was open, so the link launched it.
+  void Promise.resolve(app.getLaunchUrl?.()).then((l) => { if (l?.url && !stopped) handle_(l.url); }).catch(() => {});
   return stop;
 }
