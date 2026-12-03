@@ -41,6 +41,7 @@ import {
 } from './oauthState';
 import { adminEmails, handleAdminRoutes, handlePlayerFeedbackRoutes, type RouteHelpers } from './admin/routes';
 import { handleSolitaireRoutes } from './solitaire';
+import { bearerFrom, appVersionFrom, hasSessionCookie, isAppOrigin } from './appAuth';
 
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? '')
   .split(',').map((s) => s.trim()).filter(Boolean);
@@ -74,12 +75,17 @@ function corsHeaders(req: IncomingMessage): Record<string, string> {
   const origin = req.headers.origin;
   if (!origin) return {};
   const host = req.headers.host;
-  if (!isOriginAllowed(origin, host, ALLOWED_ORIGINS)) return {};
-  return {
-    'access-control-allow-origin': origin,
-    'access-control-allow-credentials': 'true',
-    vary: 'Origin',
-  };
+  if (isOriginAllowed(origin, host, ALLOWED_ORIGINS)) {
+    return {
+      'access-control-allow-origin': origin,
+      'access-control-allow-credentials': 'true',
+      vary: 'Origin',
+    };
+  }
+  // Stage 51.2: the store app's WebView origin. The app authenticates by bearer and
+  // fetches with credentials omitted, so it gets NON-credentialed CORS only.
+  if (isAppOrigin(origin)) return { 'access-control-allow-origin': origin, vary: 'Origin' };
+  return {};
 }
 
 /** Reads + JSON-parses the request body (capped). Returns {} for empty/invalid. */
@@ -192,9 +198,16 @@ function clearSessionCookie(res: ServerResponse): void {
   ));
 }
 
-/** Resolves the current user id from the session cookie, or null. */
+/**
+ * Resolves the current user id from the session cookie, or null. Cookie first: a
+ * request carrying the session cookie is judged by the cookie alone. Only a request
+ * with NO session cookie may authenticate by a bearer token (the store app, Stage
+ * 51.2) — same session table, so an expired/revoked/unknown bearer is simply null.
+ */
 async function resolveUserId(req: IncomingMessage): Promise<string | null> {
-  const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+  const token = hasSessionCookie(req)
+    ? parseCookies(req.headers.cookie)[SESSION_COOKIE]
+    : bearerFrom(req);
   if (!token) return null;
   const { findValidSession } = await import('./db/sessions');
   const session = await findValidSession(hashSessionToken(token), new Date());
@@ -458,23 +471,29 @@ async function handleGuestSession(req: IncomingMessage, res: ServerResponse): Pr
     userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'].slice(0, 256) : null,
     ipHash: hashIp(clientIp(req)),
   });
-  setSessionCookie(res, token);
+  // Stage 51.2: the store app (X-App-Version) gets the token in the body and NO cookie;
+  // the website keeps the httpOnly cookie and never sees the token.
+  const appMode = appVersionFrom(req) !== null;
+  if (!appMode) setSessionCookie(res, token);
   const profile = await getProfile(user.id);
   json(res, 200, {
     authenticated: true,
     guestKey,
     user: publicUser(user),
     settings: profile?.settings ?? null,
+    ...(appMode ? { token } : {}),
   }, corsHeaders(req));
 }
 
 async function handleLogout(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+  // Stage 51.2: the app logs out the session named by its bearer; no cookie involved.
+  const appMode = appVersionFrom(req) !== null;
+  const token = appMode ? bearerFrom(req) : parseCookies(req.headers.cookie)[SESSION_COOKIE];
   if (token) {
     const { revokeSession } = await import('./db/sessions');
     await revokeSession(hashSessionToken(token), new Date());
   }
-  clearSessionCookie(res);
+  if (!appMode) clearSessionCookie(res);
   json(res, 200, { ok: true }, corsHeaders(req));
 }
 
@@ -912,7 +931,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     res.writeHead(204, {
       ...corsHeaders(req),
       'access-control-allow-methods': 'GET, POST, PATCH, PUT, DELETE, OPTIONS',
-      'access-control-allow-headers': 'content-type',
+      'access-control-allow-headers': 'content-type, authorization, x-app-version',
       'access-control-max-age': '600',
     });
     res.end();
@@ -962,8 +981,12 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     }, corsHeaders(req));
   }
 
-  // CSRF: cookie-authenticated mutations must carry an allowed Origin.
-  if (isMutatingMethod(method) && !isOriginAllowed(req.headers.origin, req.headers.host, ALLOWED_ORIGINS)) {
+  // CSRF: cookie-authenticated mutations must carry an allowed Origin. Stage 51.2: a
+  // request with NO session cookie that authenticates by bearer (or is the app asking for
+  // its first token, X-App-Version) carries no ambient credential → no CSRF surface. A
+  // request WITH the cookie is always Origin-checked, whatever Authorization it forges.
+  const cookielessApp = !hasSessionCookie(req) && (bearerFrom(req) !== null || appVersionFrom(req) !== null);
+  if (isMutatingMethod(method) && !cookielessApp && !isOriginAllowed(req.headers.origin, req.headers.host, ALLOWED_ORIGINS)) {
     return json(res, 403, { error: 'bad_origin', message: 'Origin not allowed for a state-changing request.' }, corsHeaders(req));
   }
 

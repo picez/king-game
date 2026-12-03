@@ -1,0 +1,88 @@
+// ---------------------------------------------------------------------------
+// Stage 51.2 — bearer-token sessions for the store app (Capacitor).
+//
+// The website keeps its SameSite=Lax session cookie + Origin check, unchanged.
+// The app (served from https://localhost / capacitor://localhost) carries the SAME
+// opaque session token as a bearer instead: `Authorization: Bearer <token>` on HTTP,
+// or a `bearer.<token>` entry in `Sec-WebSocket-Protocol` on the WS upgrade (browsers
+// cannot set headers on a WebSocket). A bearer is not an ambient credential, so a
+// cross-site page cannot make the browser attach it — which is why a cookie-less
+// bearer request may skip the CSRF Origin check (see server/api.ts).
+//
+// Everything here is pure (headers in, values out) and never throws.
+// ---------------------------------------------------------------------------
+
+import type { IncomingMessage } from 'node:http';
+import { SESSION_COOKIE, parseCookies } from '../src/net/cookies';
+
+/** Origins of the bundled app's WebView (Android, iOS). */
+export const APP_ORIGINS: readonly string[] = ['https://localhost', 'capacitor://localhost'];
+
+/** The WS subprotocol the app offers (and the server selects) alongside its credential entries. */
+export const WS_APP_PROTOCOL = 'cardmajlis';
+
+const TOKEN_RE = /^[A-Za-z0-9_-]{20,200}$/;
+const AUTH_RE = /^Bearer ([A-Za-z0-9_-]{20,200})$/i;
+const SEMVER_RE = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/;
+
+function headerString(v: string | string[] | undefined): string | null {
+  if (typeof v === 'string') return v;
+  if (Array.isArray(v) && typeof v[0] === 'string') return v[0];
+  return null;
+}
+
+/** The offered `Sec-WebSocket-Protocol` entries (trimmed, non-empty). */
+function offeredProtocols(req: IncomingMessage): string[] {
+  const raw = headerString(req.headers['sec-websocket-protocol']);
+  if (!raw) return [];
+  return raw.split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+/** The protocol entry value after `prefix`, or null. */
+function protocolValue(req: IncomingMessage, prefix: string): string | null {
+  for (const p of offeredProtocols(req)) {
+    if (p.startsWith(prefix)) return p.slice(prefix.length);
+  }
+  return null;
+}
+
+/** True when `origin` is one of the app's WebView origins. */
+export function isAppOrigin(origin: string | null | undefined): boolean {
+  return typeof origin === 'string' && APP_ORIGINS.includes(origin);
+}
+
+/**
+ * The bearer session token of this request: `Authorization: Bearer <token>`, else a
+ * `bearer.<token>` WS subprotocol entry. Token = 20–200 chars of `[A-Za-z0-9_-]`;
+ * anything else (spaces, padding, wrong scheme) → null.
+ */
+export function bearerFrom(req: IncomingMessage): string | null {
+  const auth = headerString(req.headers.authorization);
+  if (auth) {
+    const m = AUTH_RE.exec(auth);
+    if (m) return m[1];
+  }
+  const fromProtocol = protocolValue(req, 'bearer.');
+  return fromProtocol !== null && TOKEN_RE.test(fromProtocol) ? fromProtocol : null;
+}
+
+/**
+ * The app's version (`X-App-Version`, else a `appver.<semver>` WS subprotocol entry),
+ * or null — null means "not the app" (the website never sends it).
+ */
+export function appVersionFrom(req: IncomingMessage): string | null {
+  const header = headerString(req.headers['x-app-version']);
+  if (header && SEMVER_RE.test(header)) return header;
+  const fromProtocol = protocolValue(req, 'appver.');
+  return fromProtocol !== null && SEMVER_RE.test(fromProtocol) ? fromProtocol : null;
+}
+
+/** `ws` handleProtocols: select `cardmajlis` when offered; never echo a credential entry. */
+export function pickProtocol(protocols: Set<string>): string | false {
+  return protocols.has(WS_APP_PROTOCOL) ? WS_APP_PROTOCOL : false;
+}
+
+/** True when the request carries the web session cookie at all (even with an empty value). */
+export function hasSessionCookie(req: IncomingMessage): boolean {
+  return Object.prototype.hasOwnProperty.call(parseCookies(req.headers.cookie), SESSION_COOKIE);
+}

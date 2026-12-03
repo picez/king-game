@@ -96,6 +96,7 @@ import type { PokerState } from '../src/games/poker/types';
 import { ConnectionLimiter, DEFAULT_RATE_LIMITS, type RateLimitConfig } from '../src/net/rateLimit';
 import { IpConnectionLimiter, DEFAULT_IP_RATE_LIMITS, type IpRateLimitConfig } from '../src/net/ipRateLimit';
 import { HttpIpRateLimiter, DEFAULT_HTTP_RATE_LIMITS, httpLimitKind, isPrivateIp } from '../src/net/httpRateLimit';
+import { isAppOrigin, pickProtocol } from './appAuth';
 
 /**
  * Debug-safe lobby log for CREATE_ROOM / JOIN_ROOM / RECONNECT. Logs only
@@ -261,6 +262,8 @@ function isLoopbackIp(ip: string): boolean {
 function verifyOrigin(info: { origin?: string }): boolean {
   if (ALLOWED_ORIGINS.length === 0) return true;
   if (!info.origin) return true;
+  // Stage 51.2: the store app's WebView origins are always allowed (bearer auth).
+  if (isAppOrigin(info.origin)) return true;
   return ALLOWED_ORIGINS.includes(info.origin);
 }
 
@@ -1228,7 +1231,9 @@ const httpServer = createServer((req, res) => {
 // The client connects to wss://<host>/ws (production) or ws://<host>:PORT/ws
 // (LAN). `ws` accepts the upgrade on that path; normal GETs fall through to the
 // static handler above.
-const wss = new WebSocketServer({ server: httpServer, verifyClient: verifyOrigin });
+// Stage 51.2: the app offers `cardmajlis, appver.<v>, bearer.<token>`; we select only
+// `cardmajlis` (never echo the credential). A web client offering none is unaffected.
+const wss = new WebSocketServer({ server: httpServer, verifyClient: verifyOrigin, handleProtocols: (protocols) => pickProtocol(protocols) });
 
 // The operations the WS dispatch (wsHandlers.ts) needs — bundled once.
 const wsCtx: WsContext = {
