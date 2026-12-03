@@ -16,7 +16,7 @@ android {
     defaultConfig {
         applicationId "com.cardmajlis.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1000
+        versionCode 1001
         versionName rootPkgVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

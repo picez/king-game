@@ -9,6 +9,19 @@ also reported at `GET /health/diagnostics` (`version` field).
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-03 — Android app polish, push notifications, lighter package
+
+### Added — app polish (Stage 52)
+- **Screen stays on at the table** (keep-awake) while a game is open in the app.
+- **Native share for invites** — the invite link opens the Android share sheet.
+- **Midnight splash screen** and **tablets rotate** (the app is no longer locked to portrait on tablets).
+- **Play review prompt after wins** (a local in-app review plugin, `InAppReviewPlugin.java`).
+- **In-app updates** from Google Play, and **silent session renewal** so the app login does not expire.
+- **App package 18.4 -> 4.7 MB of assets** (WebP only in the app build).
+- **App crash reports in the admin panel** under the «Застосунок» label.
+- **Push notifications** for your turn and friend invites. Off until Firebase is configured
+  (`google-services.json` + `FCM_SERVICE_ACCOUNT`). Migration **`0020_push_tokens`** (device push tokens).
+
 ### Added — Capacitor Android app (Stage 51)
 - **Native Android app** (`mobile/`, package `com.cardmajlis.app`, Capacitor): wraps the app-mode web build
   (`npm run build:app` -> `dist-app/`) with a signed release APK/AAB. It replaces the TWA as the app path

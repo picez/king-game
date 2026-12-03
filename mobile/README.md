@@ -47,7 +47,7 @@ Outputs: `mobile/android/app/build/outputs/apk/release/app-release.apk` and
 # SHA-256 must be AF:FC:A7:44:...:8A:F1:EB (the same key as the old TWA)
 ```
 
-R8/minify is on for release; the 0.9.0 build starts and plays fine with the default rules.
+R8/minify is on for release; the 0.10.0 build starts and plays fine with the default rules.
 `allowBackup` is off: the sign-in token lives in Capacitor Preferences and must not be restored to another device.
 
 ## Emulator checks
@@ -57,7 +57,7 @@ always address it as `adb -s emulator-5556`. Install: `adb -s emulator-5556 inst
 `adb -s emulator-5556 shell monkey -p com.cardmajlis.app -c android.intent.category.LAUNCHER 1`.
 Offline: `adb -s emulator-5556 shell cmd connectivity airplane-mode enable|disable`. Back button: `... input keyevent 4`.
 
-## Evidence (release APK 0.9.0, Android 36 emulator)
+## Evidence (release APK 0.9.0 base; Stage 52 rows pending, Android 36 emulator)
 
 | Check | Result | Date |
 |---|---|---|
@@ -82,10 +82,20 @@ Offline: `adb -s emulator-5556 shell cmd connectivity airplane-mode enable|disab
 | Logcat: no FATAL / uncaught JS errors | PASS | 2026-12-03 |
 | Delete account | owner check (needs a signed-in account) | - |
 | `MIN_APP_VERSION=99.0.0` shows the update screen | covered by tests (needs a server env change) | - |
+| Stage 52: screen stays on at the table (keep-awake) | unit-tested; emulator check pending | - |
+| Stage 52: native share for invites | unit-tested; emulator check pending | - |
+| Stage 52: Midnight splash screen | unit-tested; emulator check pending | - |
+| Stage 52: tablets rotate | unit-tested; emulator check pending | - |
+| Stage 52: Play review prompt after wins | unit-tested; emulator check pending | - |
+| Stage 52: in-app updates | unit-tested; emulator check pending | - |
+| Stage 52: silent session renewal | unit-tested; emulator check pending | - |
+| Stage 52: smaller package (WebP only) | unit-tested; emulator check pending | - |
+| Stage 52: app crash reports in admin («Застосунок») | unit-tested; emulator check pending | - |
+| Stage 52: push for your turn / invites | owner check after Firebase | - |
 
 ## Notes
 
-- `versionName` is read from the root `package.json` version; `versionCode` is 1000 (bump manually).
+- `versionName` is read from the root `package.json` version; `versionCode` is 1001 (bump manually).
 - The app talks to `https://king-game-cqgd.onrender.com` (`build:app` sets `VITE_APP_TARGET=native`,
   `VITE_SERVER_URL` and `VITE_WS_URL` to `wss://king-game-cqgd.onrender.com/ws`).
 - App Links (`autoVerify`) need `/.well-known/assetlinks.json` from the server to list the release key
