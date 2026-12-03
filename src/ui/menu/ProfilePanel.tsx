@@ -591,6 +591,8 @@ export default function ProfilePanel({
         <p className="field__hint">{t('profile.animationHint')}</p>
       </div>
 
+      {/* Stage 51.9: the store app always talks to the production server — no server picker. */}
+      {!isNativeApp() && (<>
       <h3 className="profile-section-head">{t('profile.connection')}</h3>
 
       {/* Advanced connection (Stage 14.2): a normal player never sees a server
@@ -636,6 +638,7 @@ export default function ProfilePanel({
           )}
         </div>
       </details>
+      </>)}
 
       {/* Profile/settings auto-save locally, and auto-sync to the server on every
           change once there is a session (guest-session or signed-in). Before the

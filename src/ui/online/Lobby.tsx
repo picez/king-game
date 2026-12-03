@@ -5,6 +5,7 @@ import { PokerRecoveryBanner } from '../poker';
 import { useI18n } from '../../i18n';
 import { getGameCatalogEntry, DEFAULT_GAME_TYPE } from '../../games/catalog';
 import { buildInviteLink } from '../../net/invite';
+import { isNativeApp, SERVER_HTTP } from '../../platform/native';
 import GameIcon from '../components/GameIcon';
 import { teamDisplayName } from '../teamName';
 import { LookFrame, LookName } from '../components/LevelBadge';
@@ -78,7 +79,9 @@ export default function Lobby({ room, isHost, myPlayerId, myClientId, onStart, o
   // can both invite.
   // A frozen or settlement-pending Poker table blocks Start until the economy recovers (37.7.6).
   const pokerRecoveryBlocked = room.pokerRecovery === 'frozen' || room.pokerRecovery === 'settlement_pending';
-  const inviteLink = typeof window !== 'undefined' ? buildInviteLink(window.location.origin, room.code) : '';
+  // Stage 51.9: the app's own origin is https://localhost — its invites point at the server.
+  const inviteLink = typeof window !== 'undefined'
+    ? buildInviteLink(isNativeApp() ? SERVER_HTTP : window.location.origin, room.code) : '';
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function' && !!inviteLink;
   const [copied, setCopied] = useState<null | 'code' | 'link'>(null);
   const [copyFailed, setCopyFailed] = useState(false);

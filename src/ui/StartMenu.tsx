@@ -55,6 +55,8 @@ import { setCardBackStyle } from './components/cardBackStore';
 import { setCardFaceTheme } from './components/cardFaceStore';
 import { setMotionPreference } from './components/motionPreferenceStore';
 import { registerBackStep } from '../platform/backButton';
+import { isNativeApp } from '../platform/native';
+import { subscribeInviteLinks } from '../platform/inviteLinks';
 
 const ENV_WS_URL = (import.meta.env as Record<string, string | undefined>).VITE_WS_URL;
 
@@ -230,22 +232,27 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
   // consumed so it can't linger. A saved resumable room is left intact — the Join sheet
   // surfaces a Resume-vs-Join choice. Runs once on mount; StartMenu only renders
   // pre-game, so a link opened mid-reconnect is a no-op.
+  const prefillInvite = (invited: string) => {
+    setInvitedCode(invited);
+    setCode(invited);
+    setPane('join');
+  };
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const search = window.location.search;
     const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
     if (!params.has(INVITE_ROOM_PARAM)) return; // no invite → nothing to do
     const invited = roomCodeFromQuery(search); // normalized (upper/trim) or null
-    if (invited) {
-      setInvitedCode(invited);
-      setCode(invited);
-      setPane('join');
-    }
+    if (invited) prefillInvite(invited);
     // Consume the param either way (valid or not) so a refresh/back doesn't re-trigger.
     params.delete(INVITE_ROOM_PARAM);
     const qs = params.toString();
     window.history.replaceState({}, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
   }, []);
+  // Stage 51.9: in the store app an invite arrives as an App Link intent (the WebView URL
+  // never carries ?room=) — same prefill, never an auto-join.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => (isNativeApp() ? subscribeInviteLinks(prefillInvite) : undefined), []);
 
   // Room browser auto-refresh: while the Join pane is open, poll the room list on
   // a timer (the hook skips a tick if a fetch is still in flight, so requests never
@@ -528,7 +535,7 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
                 <span className="notif-badge" aria-label={`${inboxUnread} ${t('feedback.tab.inbox')}`}>{inboxUnread}</span>
               )}
             </button>
-            {account.isAdmin && (
+            {account.isAdmin && !isNativeApp() && ( /* no /admin in the store app (Stage 51.9) */
               <a className="tile tile--admin" href="/admin">
                 <span className="tile__icon" aria-hidden="true">🛡️</span>
                 <span className="tile__text">

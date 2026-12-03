@@ -9,13 +9,15 @@ import './ui/components/feltStore' // stamps <html data-felt> + loads the level 
 import { isAdminPath } from './net/admin'
 import { isNativeApp, loadAppToken } from './platform/native'
 import { installAppFetch } from './platform/appFetch'
+import { installInviteLinks } from './platform/inviteLinks'
 
 // Admin panel (Stage 44.0) lives at /admin as its own lazy chunk + stylesheet.
 const AdminApp = lazy(() => import('./admin/AdminApp'))
 
 // App mode (Stage 51.4): bearer-token fetch; the stored token is loaded before first render.
+// Incoming invite App Links (Stage 51.9) are captured from startup, before StartMenu mounts.
 const appReady: Promise<unknown> = isNativeApp()
-  ? (installAppFetch(), loadAppToken())
+  ? (installAppFetch(), installInviteLinks(), loadAppToken())
   : Promise.resolve();
 
 void Promise.all([preloadInitialLang(), appReady]).then(() => {

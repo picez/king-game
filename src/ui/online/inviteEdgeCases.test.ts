@@ -23,16 +23,18 @@ describe('invite effect — valid prefills, invalid is ignored, param always con
   });
   it('opens Join only for a VALID code (gated on roomCodeFromQuery)', () => {
     expect(effect).toContain('const invited = roomCodeFromQuery(search)');
-    expect(effect).toContain('if (invited) {');
-    expect(effect).toContain('setInvitedCode(invited)');
-    expect(effect).toContain("setPane('join')");
+    expect(effect).toContain('if (invited) prefillInvite(invited)');
+    // The prefill itself (shared with app invite links, Stage 51.9).
+    const prefill = menu.slice(menu.indexOf('const prefillInvite = (invited: string) => {'), menu.indexOf('useEffect(', menu.indexOf('const prefillInvite')));
+    expect(prefill).toContain('setInvitedCode(invited)');
+    expect(prefill).toContain("setPane('join')");
   });
   it('consumes the ?room param EVEN when invalid (outside the if-valid block)', () => {
     expect(effect).toContain('params.has(INVITE_ROOM_PARAM)');       // detect presence
     expect(effect).toContain('params.delete(INVITE_ROOM_PARAM)');    // always strip
     expect(effect).toContain('window.history.replaceState');
     // The delete happens after the (optional) setInvitedCode → invalid codes still strip.
-    expect(effect.indexOf('params.delete')).toBeGreaterThan(effect.indexOf('setInvitedCode'));
+    expect(effect.indexOf('params.delete')).toBeGreaterThan(effect.indexOf('prefillInvite(invited)'));
   });
   it('never auto-joins from the effect', () => {
     expect(effect).not.toContain('onOnline');

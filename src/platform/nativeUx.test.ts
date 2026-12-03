@@ -111,6 +111,14 @@ describe('wiring guards', () => {
     expect(p).toContain('href="/privacy.html"');
     expect(p).toContain("SERVER_HTTP + '/privacy'");
   });
+  it('Stage 51.9: no server picker / admin tile in the app; app invites use the server origin', () => {
+    expect(read('src/ui/menu/ProfilePanel.tsx')).toMatch(/\{!isNativeApp\(\) && \(<>\s*<h3 className="profile-section-head">\{t\('profile\.connection'\)\}/);
+    const menu = read('src/ui/StartMenu.tsx');
+    expect(menu).toContain('account.isAdmin && !isNativeApp() &&');
+    expect(menu).toContain('subscribeInviteLinks(prefillInvite)');
+    expect(read('src/ui/online/Lobby.tsx')).toContain('isNativeApp() ? SERVER_HTTP : window.location.origin');
+    expect(read('src/main.tsx')).toContain('installInviteLinks()');
+  });
 });
 
 describe('data-back-* markers (source guard)', () => {

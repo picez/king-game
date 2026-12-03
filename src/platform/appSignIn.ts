@@ -129,6 +129,9 @@ export function listenForAuthDeepLink(
       if (!takeVerifier()) return;
       clearVerifier();
     } else {
+      // No sign-in pending (e.g. Android re-delivers an old intent on a recents relaunch):
+      // nothing to exchange, so no false error banner either (Stage 51.9).
+      if (!takeVerifier()) return;
       if (handledUrls.has(url)) return; // codes are unique per attempt; launch URL / re-registration repeat them
       handledUrls.add(url);
     }

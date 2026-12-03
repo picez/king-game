@@ -39,7 +39,8 @@ describe('Lobby — invite copy / share controls', () => {
 
 describe('Lobby — invite link is same-origin + secret-free', () => {
   it('builds the link from the browser ORIGIN via buildInviteLink (not the ws URL)', () => {
-    expect(lobby).toContain('buildInviteLink(window.location.origin, room.code)');
+    // Stage 51.9: in the store app (origin https://localhost) the link points at the server.
+    expect(lobby).toContain('buildInviteLink(isNativeApp() ? SERVER_HTTP : window.location.origin, room.code)');
     // Never derive the invite from the ws/custom-server connection URL.
     expect(lobby).not.toMatch(/buildInviteLink\([^)]*\b(url|wsUrl|serverUrl|customServer)\b/);
   });

@@ -212,4 +212,18 @@ describe('listenForAuthDeepLink', () => {
     expect(done).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
   });
+  it('a code link with no pending sign-in (recents relaunch re-delivers an old intent) is ignored', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const w = (globalThis as unknown as { window: { Capacitor: { Plugins: { App: { getLaunchUrl?: unknown } } } } }).window;
+    w.Capacitor.Plugins.App.getLaunchUrl = vi.fn(async () => ({ url: 'com.cardmajlis.app://auth?code=old' }));
+    const done = vi.fn();
+    listenForAuthDeepLink(BASE, done);
+    await tick(); await tick();
+    listener!({ url: 'com.cardmajlis.app://auth?code=old2' });
+    await tick(); await tick();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(done).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+  });
 });
