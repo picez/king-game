@@ -82,15 +82,15 @@ Offline: `adb -s emulator-5556 shell cmd connectivity airplane-mode enable|disab
 | Logcat: no FATAL / uncaught JS errors | PASS | 2026-12-03 |
 | Delete account | owner check (needs a signed-in account) | - |
 | `MIN_APP_VERSION=99.0.0` shows the update screen | covered by tests (needs a server env change) | - |
-| Stage 52: screen stays on at the table (keep-awake) | unit-tested; emulator check pending | - |
-| Stage 52: native share for invites | unit-tested; emulator check pending | - |
-| Stage 52: Midnight splash screen | unit-tested; emulator check pending | - |
-| Stage 52: tablets rotate | unit-tested; emulator check pending | - |
-| Stage 52: Play review prompt after wins | unit-tested; emulator check pending | - |
-| Stage 52: in-app updates | unit-tested; emulator check pending | - |
-| Stage 52: silent session renewal | unit-tested; emulator check pending | - |
-| Stage 52: smaller package (WebP only) | unit-tested; emulator check pending | - |
-| Stage 52: app crash reports in admin («Застосунок») | unit-tested; emulator check pending | - |
+| Stage 52: screen stays on at the table (keep-awake) | ✅ KEEP_SCREEN_ON on the Klondike board; cleared after back to menu | emulator 0.10.0 release APK, 2026-12-03 |
+| Stage 52: native share for invites | ✅ Lobby «Share» opens the Android share sheet with the room link | emulator 0.10.0 release APK, 2026-12-03 |
+| Stage 52: Midnight splash screen | ✅ Midnight splash, hidden after first render | emulator 0.10.0 release APK, 2026-12-03 |
+| Stage 52: tablets rotate | ✅ phone (sw411dp) stays portrait with auto-rotate on; tablet: owner check | emulator 0.10.0 release APK, 2026-12-03 |
+| Stage 52: Play review prompt after wins | unit-tested; needs a Play-installed build (owner check) | - |
+| Stage 52: in-app updates | unit-tested; needs a Play-installed build (owner check) | - |
+| Stage 52: silent session renewal | unit-tested + Postgres integration (16/16) | - |
+| Stage 52: smaller package (WebP only) | ✅ faces + backs render from WebP; release APK 4.9 MB, AAB 5.7 MB | emulator 0.10.0 release APK, 2026-12-03 |
+| Stage 52: app crash reports in admin («Застосунок») | ✅ prod: app request 200, website request 404 | prod 0.10.0, 2026-12-03 |
 | Stage 52: push for your turn / invites | owner check after Firebase | - |
 
 ## Notes
