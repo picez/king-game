@@ -27,6 +27,13 @@ function firstFrame(stack: string): string {
   return stack.split('\n').find((l) => /^\s*at\s|@/.test(l))?.trim() ?? '';
 }
 
+/** A short, distinct text for a non-Error rejection (type + a JSON prefix, <= 100 chars). */
+function describeReason(reason: unknown): string {
+  let j = '';
+  try { j = JSON.stringify(reason) ?? ''; } catch { /* circular etc. */ }
+  return `Non-error rejection (${reason === null ? 'null' : typeof reason}) ${j.slice(0, 100)}`.trim();
+}
+
 export interface CrashReporterDeps {
   send: (p: CrashPayload) => void;
   screen: () => string;
@@ -41,7 +48,7 @@ export function createCrashReporter(deps: CrashReporterDeps) {
       try {
         if (sent >= MAX_PER_SESSION) return;
         const err = reason instanceof Error ? reason : null;
-        const message = stripQueries(err ? err.message : typeof reason === 'string' ? reason : 'Unknown error').slice(0, MESSAGE_MAX);
+        const message = stripQueries(err ? err.message : typeof reason === 'string' ? reason : describeReason(reason)).slice(0, MESSAGE_MAX);
         const stack = stripQueries(err?.stack ?? '').slice(0, STACK_MAX);
         const key = `${message}|${firstFrame(stack)}`;
         if (seen.has(key)) return;

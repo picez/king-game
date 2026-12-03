@@ -32,6 +32,12 @@ describe('createCrashReporter', () => {
     for (let i = 0; i < 9; i++) r.report(new Error(`m${i}`));
     expect(send).toHaveBeenCalledTimes(5);
   });
+  it('gives different non-Error rejections different messages', () => {
+    const { send, r } = mk();
+    r.report({ code: 1 }); r.report({ code: 2 });
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[0][0].message).toContain('object');
+  });
   it('handles non-Error reasons and never throws when send fails', () => {
     const send = vi.fn(() => { throw new Error('net'); });
     const r = createCrashReporter({ send, screen: () => 'online', version: '1' });

@@ -1004,7 +1004,11 @@ async function handleGoogleCallback(req: IncomingMessage, res: ServerResponse): 
 async function handleAppError(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const version = appVersionFrom(req);
   if (version === null) return json(res, 404, { error: 'not_found' }, corsHeaders(req));
-  if (!allowAppErrorReport(clientIp(req) ?? 'unknown')) {
+  const len = Number(req.headers['content-length']);
+  if (Number.isFinite(len) && len > APP_ERROR_BODY_MAX) {
+    return json(res, 413, { error: 'payload_too_large' }, corsHeaders(req));
+  }
+  if (!allowAppErrorReport(trustedClientIp(req))) {
     return json(res, 429, { error: 'rate_limited', message: 'Too many reports.' }, corsHeaders(req));
   }
   const item = sanitizeAppErrorReport(await readJsonBody(req, APP_ERROR_BODY_MAX), version);
@@ -1012,6 +1016,17 @@ async function handleAppError(req: IncomingMessage, res: ServerResponse): Promis
   const { upsertErrors } = await import('./admin/store');
   await upsertErrors([item]);
   json(res, 200, { ok: true }, corsHeaders(req));
+}
+
+/** TRUST_PROXY-aware peer IP (mirrors server/index.ts extractClientIp): XFF only behind a trusted proxy. */
+function trustedClientIp(req: IncomingMessage): string {
+  const t = (process.env.TRUST_PROXY ?? '').toLowerCase();
+  if (t === '1' || t === 'true' || t === 'yes') {
+    const xff = req.headers['x-forwarded-for'];
+    const first = (Array.isArray(xff) ? xff[0] : xff)?.split(',')[0]?.trim();
+    if (first) return first;
+  }
+  return req.socket?.remoteAddress ?? 'unknown';
 }
 
 function clientIp(req: IncomingMessage): string | null {

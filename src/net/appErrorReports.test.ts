@@ -1,8 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Readable } from 'node:stream';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
-  APP_ERROR_BODY_MAX, allowAppErrorReport, resetAppErrorLimiter, sanitizeAppErrorReport,
+  APP_ERROR_BODY_MAX, APP_ERROR_LIMITS, allowAppErrorReport, resetAppErrorLimiter, sanitizeAppErrorReport,
 } from '../../server/appErrorReports';
 
 const base = { message: 'boom', stack: 'Error: boom\n    at f (https://x.test/a.js:1:2)', screen: 'menu' };
@@ -49,15 +49,73 @@ describe('allowAppErrorReport', () => {
   });
 });
 
-describe('POST /api/app/error wiring', () => {
-  const api = readFileSync(join(__dirname, '../../server/api.ts'), 'utf8');
-  it('is app-only, rate limited, 8 KB capped, and stored via upsertErrors', () => {
-    expect(APP_ERROR_BODY_MAX).toBe(8 * 1024);
-    expect(api).toContain("path === '/api/app/error' && method === 'POST'");
-    const fn = api.slice(api.indexOf('async function handleAppError'));
-    expect(fn).toContain('version === null');
-    expect(fn).toContain('allowAppErrorReport');
-    expect(fn).toContain('APP_ERROR_BODY_MAX');
-    expect(fn).toContain('upsertErrors');
+describe('allowAppErrorReport — spoof resistance', () => {
+  it('evicts the oldest IPs on overflow instead of failing closed', () => {
+    resetAppErrorLimiter();
+    // Many distinct IPs, spread over time so the global cap is not hit.
+    for (let i = 0; i < APP_ERROR_LIMITS.MAX_TRACKED + 50; i++) {
+      allowAppErrorReport(`ip${i}`, Math.floor(i / 100) * (APP_ERROR_LIMITS.WINDOW_MS + 1));
+    }
+    expect(allowAppErrorReport('fresh', 1e12)).toBe(true);
+  });
+  it('has a global cap across all IPs', () => {
+    resetAppErrorLimiter();
+    let ok = 0;
+    for (let i = 0; i < 300; i++) if (allowAppErrorReport(`g${i}`, 5)) ok++;
+    expect(ok).toBe(APP_ERROR_LIMITS.MAX_GLOBAL);
+  });
+});
+
+const upsertErrors = vi.fn(async () => {});
+vi.mock('../../server/admin/store', () => ({ upsertErrors }));
+
+describe('POST /api/app/error through handleApiRequest', () => {
+  const call = async (headers: Record<string, string>, body: string, ip = '9.9.9.9') => {
+    const { handleApiRequest } = await import('../../server/api');
+    const req = Readable.from([Buffer.from(body)]) as unknown as IncomingMessage & { headers: Record<string, string> };
+    Object.assign(req, { method: 'POST', url: '/api/app/error', headers, socket: { remoteAddress: ip } });
+    const out = { status: 0 };
+    const res = {
+      headersSent: false, setHeader: () => {},
+      writeHead(s: number) { out.status = s; return this; }, end: () => {},
+    } as unknown as ServerResponse;
+    await handleApiRequest(req, res);
+    return out.status;
+  };
+  const good = JSON.stringify({ message: 'boom', stack: 'Error: boom\n at f (a.js:1:1)', screen: 'menu' });
+  beforeEach(() => { process.env.DATABASE_URL = 'postgres://x'; resetAppErrorLimiter(); upsertErrors.mockClear(); });
+  afterEach(() => { delete process.env.DATABASE_URL; delete process.env.TRUST_PROXY; });
+
+  it('rejects (CSRF 403) a non-app request', async () => {
+    expect(await call({}, good)).toBe(403);
+    expect(upsertErrors).not.toHaveBeenCalled();
+  });
+  it('stores an app: fingerprint row for an app request', async () => {
+    expect(await call({ 'x-app-version': '0.9.0' }, good)).toBe(200);
+    const items = upsertErrors.mock.calls[0] as unknown as [{ fingerprint: string; where: string }[]];
+    expect(items[0][0].fingerprint.startsWith('app:')).toBe(true);
+    expect(items[0][0].where).toBe('app:menu@0.9.0');
+  });
+  it('413 on an oversize Content-Length', async () => {
+    expect(await call({ 'x-app-version': '0.9.0', 'content-length': String(APP_ERROR_BODY_MAX + 1) }, good)).toBe(413);
+  });
+  it('429 after the per-IP limit; a forged X-Forwarded-For does not dodge it without TRUST_PROXY', async () => {
+    let last = 0;
+    for (let i = 0; i <= APP_ERROR_LIMITS.MAX_PER_WINDOW; i++) last = await call({ 'x-app-version': '0.9.0', 'x-forwarded-for': `1.2.3.${i}` }, good);
+    expect(last).toBe(429);
+  });
+});
+
+describe('app-only gate', () => {
+  it('a cookie-less request with a bearer but no X-App-Version is refused (403|404)', async () => {
+    process.env.DATABASE_URL = 'postgres://x';
+    const { handleApiRequest } = await import('../../server/api');
+    const req = Readable.from([Buffer.from('{}')]) as unknown as IncomingMessage;
+    Object.assign(req, { method: 'POST', url: '/api/app/error', headers: { authorization: 'Bearer abc' }, socket: { remoteAddress: '8.8.8.8' } });
+    let status = 0;
+    const res = { headersSent: false, setHeader: () => {}, writeHead(s: number) { status = s; return this; }, end: () => {} } as unknown as ServerResponse;
+    await handleApiRequest(req, res);
+    delete process.env.DATABASE_URL;
+    expect([403, 404]).toContain(status);
   });
 });

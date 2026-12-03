@@ -43,22 +43,31 @@ export function sanitizeAppErrorReport(body: Record<string, unknown>, appVersion
   };
 }
 
-// ── per-IP limiter: 30 reports / 10 min / IP (client itself caps at 5 per session) ──
+// ── limiters: 30 reports / 10 min / IP, plus 200 / 10 min across all IPs ──
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 30;
+const MAX_GLOBAL = 200;
 const MAX_TRACKED = 10_000;
 const hits = new Map<string, number[]>();
+let globalHits: number[] = [];
 
 export function allowAppErrorReport(ip: string, now: number = Date.now()): boolean {
-  if (hits.size > MAX_TRACKED) {
-    for (const [k, t] of hits) if (t.length === 0 || t[t.length - 1] <= now - WINDOW_MS) hits.delete(k);
-    if (hits.size > MAX_TRACKED) return false;
-  }
+  globalHits = globalHits.filter((t) => t > now - WINDOW_MS);
+  if (globalHits.length >= MAX_GLOBAL) return false;
   const recent = (hits.get(ip) ?? []).filter((t) => t > now - WINDOW_MS);
   if (recent.length >= MAX_PER_WINDOW) { hits.set(ip, recent); return false; }
   recent.push(now);
+  hits.delete(ip); // re-insert so Map order stays oldest-activity-first
   hits.set(ip, recent);
+  globalHits.push(now);
+  // Overflow evicts the oldest entries (never fails closed for real players).
+  while (hits.size > MAX_TRACKED) {
+    const oldest = hits.keys().next().value;
+    if (oldest === undefined) break;
+    hits.delete(oldest);
+  }
   return true;
 }
 
-export function resetAppErrorLimiter(): void { hits.clear(); }
+export function resetAppErrorLimiter(): void { hits.clear(); globalHits = []; }
+export const APP_ERROR_LIMITS = { MAX_PER_WINDOW, MAX_GLOBAL, MAX_TRACKED, WINDOW_MS } as const;
