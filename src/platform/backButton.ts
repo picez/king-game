@@ -54,10 +54,19 @@ export function runBackStep(): boolean {
   return false;
 }
 
-/** Close the topmost open dialog by replaying Escape (every layer already listens for it). */
+/**
+ * Close the topmost open dialog (last in document order). `data-back-close` (on the layer or a
+ * descendant) is clicked; `data-back-block` swallows the press; otherwise Escape is replayed and the
+ * press counts as handled only if the event was consumed or the layer went away.
+ */
 export function closeTopDomLayer(doc: Document = document): boolean {
-  const open = doc.querySelector('[role="dialog"]:not(.pwa-install), [aria-modal="true"]');
-  if (!open) return false;
-  doc.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-  return true;
+  const all = doc.querySelectorAll('[role="dialog"]:not(.pwa-install), [aria-modal="true"]');
+  const layer = all[all.length - 1] as HTMLElement | undefined;
+  if (!layer) return false;
+  const closer = (layer.matches('[data-back-close]') ? layer : layer.querySelector('[data-back-close]')) as HTMLElement | null;
+  if (closer) { closer.click(); return true; }
+  if (layer.matches('[data-back-block]') || layer.querySelector('[data-back-block]')) return true;
+  const ev = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+  doc.dispatchEvent(ev);
+  return ev.defaultPrevented || !doc.contains(layer);
 }

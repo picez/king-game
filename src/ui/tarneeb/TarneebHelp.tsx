@@ -26,6 +26,7 @@ export default function TarneebHelp({ onClose }: { onClose: () => void }) {
     <div
       className="tarneeb-help-overlay"
       role="dialog"
+      data-back-close
       aria-modal="true"
       aria-label={t('tarneeb.howToPlay')}
       onClick={onClose}

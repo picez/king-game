@@ -198,7 +198,7 @@ export default function DebercGameScreen({ state, humanId, apply, onExit, notice
       {showScore && <DebercScoreTable state={state} onClose={() => setShowScore(false)} />}
       {showTricks && <DebercTricksReview state={state} mySeat={meSeat} onClose={() => setShowTricks(false)} />}
       {showIntro && draw && (
-        <div className="deberc-firstdealer" role="dialog" aria-label={t('deberc.firstDealer')} onClick={() => setIntroDismissed(true)}>
+        <div className="deberc-firstdealer" role="dialog" data-back-block aria-label={t('deberc.firstDealer')} onClick={() => setIntroDismissed(true)}>
           <div className="deberc-firstdealer__card" onClick={(e) => e.stopPropagation()}>
             <h3 className="deberc-firstdealer__title">{t('deberc.firstDealer')}</h3>
             <div className="deberc-firstdealer__seats">

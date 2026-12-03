@@ -1,5 +1,5 @@
 // Stage 51.7 — native UX polish: no SW in the app, back button order, privacy link.
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { shouldRegisterServiceWorker } from '../pwa/usePwa';
 import { handleBack, installBackButton, registerBackStep, runBackStep, hasBackStep, closeTopDomLayer } from './backButton';
@@ -62,13 +62,44 @@ describe('back step registry + DOM layer', () => {
     runBackStep(); expect(b).toHaveBeenCalled(); expect(a).not.toHaveBeenCalled();
     ub(); ua(); expect(hasBackStep()).toBe(false); expect(runBackStep()).toBe(false);
   });
-  it('replays Escape only when a dialog is open', () => {
-    const dispatchEvent = vi.fn(); let open: object | null = null;
-    vi.stubGlobal('KeyboardEvent', class { constructor(public type: string, public init: object) {} });
-    const doc = { querySelector: () => open, dispatchEvent } as unknown as Document;
-    expect(closeTopDomLayer(doc)).toBe(false); expect(dispatchEvent).not.toHaveBeenCalled();
-    open = {};
-    expect(closeTopDomLayer(doc)).toBe(true); expect(dispatchEvent).toHaveBeenCalledTimes(1);
+  // minimal fake DOM: layers are plain objects
+  type Fake = { click?: () => void; closer?: boolean; block?: boolean; removed?: boolean };
+  function fakeDoc(layers: Fake[], onEsc?: (e: { defaultPrevented: boolean }) => void) {
+    const mk = (l: Fake) => ({
+      matches: () => false,
+      querySelector: (sel: string) => (sel === '[data-back-close]' ? (l.closer ? { click: l.click } : null)
+        : l.block ? {} : null),
+    });
+    const els = layers.map(mk);
+    return {
+      querySelectorAll: () => els,
+      contains: (el: unknown) => !layers[els.indexOf(el as never)]?.removed,
+      dispatchEvent: (e: { defaultPrevented: boolean }) => { onEsc?.(e); return true; },
+    } as unknown as Document;
+  }
+  beforeEach(() => {
+    vi.stubGlobal('KeyboardEvent', class { defaultPrevented = false; constructor(public type: string, public init: object) {} });
+  });
+  it('no layer -> false', () => { expect(closeTopDomLayer(fakeDoc([]))).toBe(false); });
+  it('clicks data-back-close of the TOPMOST layer only', () => {
+    const lower = vi.fn(); const top = vi.fn();
+    expect(closeTopDomLayer(fakeDoc([{ closer: true, click: lower }, { closer: true, click: top }]))).toBe(true);
+    expect(top).toHaveBeenCalledTimes(1); expect(lower).not.toHaveBeenCalled();
+  });
+  it('data-back-block swallows without Escape', () => {
+    const esc = vi.fn();
+    expect(closeTopDomLayer(fakeDoc([{ block: true }], esc))).toBe(true);
+    expect(esc).not.toHaveBeenCalled();
+  });
+  it('plain layer: Escape replayed; unhandled falls through (false)', () => {
+    const esc = vi.fn();
+    expect(closeTopDomLayer(fakeDoc([{}], esc))).toBe(false);
+    expect(esc).toHaveBeenCalledTimes(1);
+  });
+  it('plain layer: handled when Escape is consumed or the layer disappears', () => {
+    expect(closeTopDomLayer(fakeDoc([{}], (e) => { e.defaultPrevented = true; }))).toBe(true);
+    const l: Fake = {};
+    expect(closeTopDomLayer(fakeDoc([l], () => { l.removed = true; }))).toBe(true);
   });
 });
 
@@ -80,4 +111,20 @@ describe('wiring guards', () => {
     expect(p).toContain('href="/privacy.html"');
     expect(p).toContain("SERVER_HTTP + '/privacy'");
   });
+});
+
+describe('data-back-* markers (source guard)', () => {
+  const read = (p: string) => readFileSync(p, 'utf8');
+  const closable = [
+    'components/GameHelpModal', 'components/ScoreTrackerButton', 'deberc/DebercHelp', 'deberc/DebercScoreTable',
+    'deberc/DebercTricksReview', 'durak/DurakHelp', 'GameScreen', 'hearts/HeartsHelp', 'poker/PokerHandRankings',
+    'poker/PokerActionLog', 'poker/PokerUnrankedDialog', 'preferans/PreferansHelp', 'solitaire/SolitaireHub',
+    'solitaire/SolitaireGame', 'tarneeb/TarneebHelp', 'tarneeb/TarneebTricksReview',
+  ];
+  const blocked = [
+    'tarneeb/TarneebGameScreen', 'preferans/PreferansGameScreen', 'hearts/HeartsGameScreen',
+    'fiftyOne/FiftyOneGameScreen', 'online/PermanentLeaveControl', 'deberc/DebercGameScreen',
+  ];
+  it.each(closable)('%s carries data-back-close', (f) => { expect(read(`src/ui/${f}.tsx`)).toContain('data-back-close'); });
+  it.each(blocked)('%s carries data-back-block', (f) => { expect(read(`src/ui/${f}.tsx`)).toContain('data-back-block'); });
 });

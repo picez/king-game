@@ -377,7 +377,7 @@ function HandComplete({ state, humanSeat, online, onNext }: {
   const nameOf = (seat: number) => (seat === humanSeat ? t('tarneeb.you') : state.players[seat]?.name ?? '');
   const sign = (n: number) => (n > 0 ? `+${n}` : String(n));
   return (
-    <div className="hearts-handdone-overlay" role="dialog" aria-modal="true" aria-labelledby="hearts-handdone-title">
+    <div className="hearts-handdone-overlay" role="dialog" data-back-block aria-modal="true" aria-labelledby="hearts-handdone-title">
       <div className="hearts-handdone">
         <h2 id="hearts-handdone-title" className="hearts-handdone__title">
           {fill(t('heartsGame.handDone'), { n: h.handNumber })}

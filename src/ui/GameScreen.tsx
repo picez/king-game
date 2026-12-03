@@ -119,7 +119,7 @@ export default function GameScreen({ socialSlot }: Props = {}) {
       </div>
 
       {showRules && (
-        <div className="modal-overlay" onClick={() => setShowRules(false)} role="dialog" aria-modal="true" aria-label={`${modeLabel} — ${t('game.rules')}`}>
+        <div className="modal-overlay" onClick={() => setShowRules(false)} role="dialog" data-back-close aria-modal="true" aria-label={`${modeLabel} — ${t('game.rules')}`}>
           <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="modal-sheet__head">
               <h3>{modeLabel} — {t('game.rules')}</h3>

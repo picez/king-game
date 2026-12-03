@@ -207,7 +207,7 @@ export default function SolitaireGame({ session, stats, ranked, badges = [], onC
             )}
             <div className="sol-win__actions">
               <button type="button" className="btn btn--primary" onClick={onNewDeal}>{t('sol.newDeal')}</button>
-              <button type="button" className="btn btn--ghost" onClick={onExit}>{t('sol.toHub')}</button>
+              <button type="button" className="btn btn--ghost" data-back-close onClick={onExit}>{t('sol.toHub')}</button>
             </div>
           </div>
         </div>
@@ -237,7 +237,7 @@ export default function SolitaireGame({ session, stats, ranked, badges = [], onC
             )}
             <div className="sol-win__actions">
               <button type="button" className="btn btn--primary" onClick={onNewDeal}>{t('sol.newDeal')}</button>
-              <button type="button" className="btn btn--ghost" onClick={onExit}>{t('sol.toHub')}</button>
+              <button type="button" className="btn btn--ghost" data-back-close onClick={onExit}>{t('sol.toHub')}</button>
             </div>
           </div>
         </div>

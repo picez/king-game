@@ -434,7 +434,7 @@ function HandComplete({ state, humanSeat, onNext, online }: {
   const fmt = (n: number) => (n > 0 ? `+${n}` : String(n));
 
   return (
-    <div className="preferans-handdone-overlay" role="dialog" aria-modal="true">
+    <div className="preferans-handdone-overlay" role="dialog" data-back-block aria-modal="true">
       <div className="preferans-handdone">
         <h2 className="preferans-handdone__title">
           {allPass ? `🃏 ${t('preferans.allPass')}`

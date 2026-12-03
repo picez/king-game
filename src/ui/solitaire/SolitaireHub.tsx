@@ -66,7 +66,7 @@ export default function SolitaireHub({ stats, saved, busy, onStart, onResume, on
       </div>
 
       {rules && (
-        <div className="sol-modal" role="dialog" aria-modal="true" aria-label={t(`sol.${rules.id}.title`)} onClick={() => setRules(null)}>
+        <div className="sol-modal" role="dialog" data-back-close aria-modal="true" aria-label={t(`sol.${rules.id}.title`)} onClick={() => setRules(null)}>
           <div className="sol-modal__box" onClick={(e) => e.stopPropagation()}>
             <h3>{rules.icon} {t(`sol.${rules.id}.title`)}</h3>
             {t(`sol.${rules.id}.rules`).split('\n').map((line, i) => <p key={i}>{line}</p>)}

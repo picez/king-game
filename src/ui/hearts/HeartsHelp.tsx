@@ -21,7 +21,7 @@ export default function HeartsHelp({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   useEscToClose(onClose);
   return (
-    <div className="hearts-help-overlay" role="dialog" aria-modal="true" aria-label={t('tarneeb.howToPlay')} onClick={onClose}>
+    <div className="hearts-help-overlay" role="dialog" data-back-close aria-modal="true" aria-label={t('tarneeb.howToPlay')} onClick={onClose}>
       <div className="hearts-help" onClick={(e) => e.stopPropagation()}>
         <div className="hearts-help__head">
           <h2 className="hearts-help__title">{t('tarneeb.howToPlay')}</h2>

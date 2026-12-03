@@ -90,7 +90,7 @@ export default function DebercScoreTable({ state, onClose }: { state: DebercStat
   const { t } = useI18n();
   useEscToClose(onClose);
   return (
-    <div className="durak-help-overlay" role="dialog" aria-modal="true" aria-label={t('deberc.scoreTable')} onClick={onClose}>
+    <div className="durak-help-overlay" role="dialog" data-back-close aria-modal="true" aria-label={t('deberc.scoreTable')} onClick={onClose}>
       <div className="durak-help deberc-sheet-modal" onClick={(e) => e.stopPropagation()}>
         <div className="durak-help__head">
           <h2 className="durak-help__title">📊 {t('deberc.scoreTable')}</h2>

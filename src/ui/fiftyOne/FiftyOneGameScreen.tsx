@@ -724,7 +724,7 @@ function RoundComplete({ state, humanSeat, onNext }: { state: FiftyOneState; hum
   const r = state.lastRound!;
   const name = (seat: number) => (seat === humanSeat ? t('fiftyOne.you') : state.players[seat].name);
   return (
-    <div className="fiftyone-roundover-overlay" role="dialog" aria-modal="true">
+    <div className="fiftyone-roundover-overlay" role="dialog" data-back-block aria-modal="true">
       <div className="fiftyone-roundover">
         <h2 className="fiftyone-roundover__title">🏁 {r.winnerSeat === null ? t('fiftyOne.blocked') : t('fiftyOne.wins').replace('{name}', name(r.winnerSeat))}</h2>
         <table className="fiftyone-roundover__table">

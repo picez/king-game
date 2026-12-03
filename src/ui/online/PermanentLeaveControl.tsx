@@ -49,7 +49,7 @@ export default function PermanentLeaveControl({ state, onConfirm }: Props) {
 
       {open && (
         <div className="permleave-backdrop" role="presentation">
-          <div className="permleave-dialog" role="dialog" aria-modal="true" aria-labelledby="permleave-title">
+          <div className="permleave-dialog" role="dialog" data-back-block aria-modal="true" aria-labelledby="permleave-title">
             <h3 className="permleave-dialog__title" id="permleave-title">{t('permanentLeave.title')}</h3>
             <ul className="permleave-dialog__points">
               <li>{t('permanentLeave.irreversible')}</li>

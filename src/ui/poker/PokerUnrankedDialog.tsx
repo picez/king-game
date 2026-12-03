@@ -93,6 +93,7 @@ export default function PokerUnrankedDialog({ onConfirm, onCancel, pending = fal
           <button
             type="button"
             className="btn btn--ghost poker-policy-cancel"
+            data-back-close
             onClick={onCancel}
             disabled={pending}
           >

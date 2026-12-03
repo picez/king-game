@@ -69,7 +69,7 @@ export function PokerActionLogPanel(
       <div className="poker-log-panel__head">
         <span>🧾 {t('poker.log.title')}</span>
         <button type="button" className="btn btn--ghost btn--small"
-          onClick={onClose} aria-label={t('btn.back')}>✕</button>
+          data-back-close onClick={onClose} aria-label={t('btn.back')}>✕</button>
       </div>
       {rows.length === 0
         ? <p className="poker-log__empty">—</p>

@@ -27,7 +27,7 @@ export default function TarneebTricksReview({ state, mySeat, onClose }: { state:
   const heading = solo ? t('tarneeb.myTricks') : t('tarneeb.teamTricks');
 
   return (
-    <div className="durak-help-overlay" role="dialog" aria-modal="true" aria-label={heading} onClick={onClose}>
+    <div className="durak-help-overlay" role="dialog" data-back-close aria-modal="true" aria-label={heading} onClick={onClose}>
       <div className="durak-help tarneeb-tricks-modal" onClick={(e) => e.stopPropagation()}>
         <div className="durak-help__head">
           <h2 className="durak-help__title">🃏 {heading} · {myTricks.length}</h2>

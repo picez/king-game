@@ -22,7 +22,7 @@ export default function DebercHelp({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   useEscToClose(onClose);
   return (
-    <div className="durak-help-overlay" role="dialog" aria-modal="true" aria-label={t('deberc.howToPlay')} onClick={onClose}>
+    <div className="durak-help-overlay" role="dialog" data-back-close aria-modal="true" aria-label={t('deberc.howToPlay')} onClick={onClose}>
       <div className="durak-help" onClick={(e) => e.stopPropagation()}>
         <div className="durak-help__head">
           <h2 className="durak-help__title">{t('deberc.howToPlay')}</h2>

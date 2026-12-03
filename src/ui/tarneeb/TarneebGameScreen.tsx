@@ -381,7 +381,7 @@ function HandComplete({ state, humanSeat, onNext, online }: {
   const fmt = (n: number) => (n > 0 ? `+${n}` : String(n));
 
   return (
-    <div className="tarneeb-handdone-overlay" role="dialog" aria-modal="true">
+    <div className="tarneeb-handdone-overlay" role="dialog" data-back-block aria-modal="true">
       <div className="tarneeb-handdone">
         <h2 className="tarneeb-handdone__title">
           {hand.made ? `✅ ${t('tarneeb.contractMade')}` : `❌ ${t('tarneeb.contractFailed')}`}
@@ -438,7 +438,7 @@ function SoloHandComplete({ state, humanSeat, onNext, online }: {
   const nameOf = (seat: number) => (seat === humanSeat ? t('tarneeb.you') : state.players[seat].name);
 
   return (
-    <div className="tarneeb-handdone-overlay" role="dialog" aria-modal="true">
+    <div className="tarneeb-handdone-overlay" role="dialog" data-back-block aria-modal="true">
       <div className="tarneeb-handdone">
         <h2 className="tarneeb-handdone__title">
           {hand.made ? `✅ ${t('tarneeb.contractMade')}` : `❌ ${t('tarneeb.contractFailed')}`}

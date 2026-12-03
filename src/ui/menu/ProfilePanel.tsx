@@ -657,7 +657,9 @@ export default function ProfilePanel({
           onClick={(e) => { // Stage 51.7: in the app open the policy in the system browser
             if (!isNativeApp()) return;
             e.preventDefault();
-            nativePlugin<{ open(o: { url: string }): Promise<void> }>('Browser')?.open({ url: SERVER_HTTP + '/privacy' });
+            const url = SERVER_HTTP + '/privacy';
+            const browser = nativePlugin<{ open(o: { url: string }): Promise<void> }>('Browser');
+            if (browser) void browser.open({ url }); else window.open(url, '_blank');
           }}>{t('legal.privacy')}</a>
         <DeleteAccount account={account} />
       </div>

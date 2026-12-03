@@ -24,7 +24,7 @@ export default function GameHelpModal({ game, onClose }: Props) {
   const entry = gameHelp(game);
 
   return (
-    <div className="game-help-overlay" role="dialog" aria-modal="true"
+    <div className="game-help-overlay" role="dialog" data-back-close aria-modal="true"
       aria-label={`${t('help.howToPlay')} — ${t(`gameType.${game}`)}`} onClick={onClose}>
       <div className="game-help" onClick={(e) => e.stopPropagation()}>
         <div className="game-help__head">

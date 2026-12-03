@@ -26,6 +26,7 @@ export default function PreferansHelp({ onClose }: { onClose: () => void }) {
     <div
       className="preferans-help-overlay"
       role="dialog"
+      data-back-close
       aria-modal="true"
       aria-label={t('preferans.howToPlay')}
       onClick={onClose}

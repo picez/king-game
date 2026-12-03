@@ -33,7 +33,7 @@ export default function ScoreTrackerButton({ className = '' }: Props) {
       </button>
 
       {open && (
-        <div className="modal-overlay" onClick={() => setOpen(false)} role="dialog" aria-modal="true">
+        <div className="modal-overlay" onClick={() => setOpen(false)} role="dialog" data-back-close aria-modal="true">
           <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="modal-sheet__head">
               <h3>{t('track.title')}</h3>

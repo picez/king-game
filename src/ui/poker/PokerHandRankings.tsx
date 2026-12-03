@@ -40,7 +40,7 @@ export default function PokerHandRankings({ onClose }: { onClose: () => void }) 
   }, [onClose]);
 
   return (
-    <div className="poker-help-overlay" role="dialog" aria-modal="true" aria-label={t('poker.help.title')} onClick={onClose}>
+    <div className="poker-help-overlay" role="dialog" data-back-close aria-modal="true" aria-label={t('poker.help.title')} onClick={onClose}>
       <div className="poker-help" onClick={(e) => e.stopPropagation()}>
         <header className="poker-help__head">
           <h3 className="poker-help__title">{t('poker.help.title')}</h3>
