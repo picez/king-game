@@ -185,6 +185,13 @@ describe('wiring source guards', () => {
     expect(logout).toContain('revokeSession(hashSessionToken(');
   });
 
+  it('the early 429 / 500 answers for /api carry CORS headers (app can read them, Stage 51.9)', () => {
+    const block = index.slice(index.indexOf('const limitKind = httpLimitKind('), index.indexOf('if (SERVE_STATIC)'));
+    expect(block).toMatch(/writeHead\(429, \{\s*\.\.\.corsHeaders\(req\)/);
+    expect(block).toMatch(/writeHead\(500, \{ \.\.\.corsHeaders\(req\)/);
+    expect(api).toContain('export function corsHeaders(');
+  });
+
   it('the WS server accepts app origins and negotiates the cardmajlis protocol', () => {
     const verify = index.slice(index.indexOf('function verifyOrigin'), index.indexOf('// ── Server state'));
     expect(verify).toContain('isAppOrigin(info.origin)');

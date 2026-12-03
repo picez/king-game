@@ -74,8 +74,9 @@ function json(res: ServerResponse, status: number, body: unknown, headers: Recor
  * in LAN/dev (no allowlist), when it matches the request Host — so the Vite dev
  * client (localhost:5173 → server :3001) can call the API without opening the
  * API to arbitrary sites. Returns the header bag (empty if not echoed).
+ * Exported for server/index.ts's early 429/500 answers (Stage 51.9).
  */
-function corsHeaders(req: IncomingMessage): Record<string, string> {
+export function corsHeaders(req: IncomingMessage): Record<string, string> {
   const origin = req.headers.origin;
   if (!origin) return {};
   const host = req.headers.host;

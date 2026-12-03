@@ -115,6 +115,17 @@ export async function mergeGuestInto(guestUserId: string, targetUserId: string):
       await tx.execute(sql`UPDATE solitaire_results SET user_id = ${targetUserId} WHERE user_id = ${guestUserId}`);
     }
 
+    // Active days (Stage 51 — admin DAU/last-active) follow the player; PK (user_id, day), so
+    // a day both were active collapses into the account's row. Skipped before 0015.
+    const hasActivity = await tx.execute(sql`SELECT to_regclass('public.activity_days') IS NOT NULL AS ok`);
+    if ((hasActivity as unknown as Array<{ ok: boolean }>)[0]?.ok) {
+      await tx.execute(sql`
+        INSERT INTO activity_days (user_id, day)
+          SELECT ${targetUserId}::uuid, day FROM activity_days WHERE user_id = ${guestUserId}
+        ON CONFLICT DO NOTHING`);
+      await tx.execute(sql`DELETE FROM activity_days WHERE user_id = ${guestUserId}`);
+    }
+
     // Carry over a custom display name only if the target has none.
     if ((!target.displayName || !target.displayName.trim()) && guest.displayName?.trim()) {
       await tx.update(users).set({ displayName: guest.displayName, updatedAt: new Date() })

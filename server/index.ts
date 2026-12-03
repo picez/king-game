@@ -48,7 +48,7 @@ import { resolveTrickAdvanceMs } from '../src/net/serverTiming';
 import { isDbEnabled, probeDbState, probeMigrationLedger } from './db/client';
 import type { MigrationStatus } from './db/migrationLedger';
 import { resolveStorageKind } from '../src/net/storageConfig';
-import { handleApiRequest, resolveSessionUserId, resolveAvatarImageUrl } from './api';
+import { handleApiRequest, resolveSessionUserId, resolveAvatarImageUrl, corsHeaders } from './api';
 import { setAdminRuntime, startLagSampler } from './admin/runtime';
 import { buildWatchRoom } from './admin/watch';
 import { installErrorCapture } from './admin/errorSink';
@@ -1206,7 +1206,10 @@ const httpServer = createServer((req, res) => {
     if (limitKind && !sharedProxyPeer && !(IP_LIMIT_EXEMPT_LOOPBACK && isLoopbackIp(ip))) {
       const verdict = httpLimiter.check(ip, limitKind, Date.now());
       if (!verdict.ok) {
+        // Stage 51.9: CORS too, so the app (https://localhost) can READ the 429 instead of
+        // seeing an opaque network error.
         res.writeHead(429, {
+          ...corsHeaders(req),
           'content-type': 'application/json', 'cache-control': 'no-store',
           'retry-after': String(verdict.retryAfterSec),
         });
@@ -1217,7 +1220,7 @@ const httpServer = createServer((req, res) => {
     void handleApiRequest(req, res).catch((err) => {
       console.error('[King] /api handler crashed:', String(err?.message ?? err));
       if (!res.headersSent) {
-        res.writeHead(500, { 'content-type': 'application/json' });
+        res.writeHead(500, { ...corsHeaders(req), 'content-type': 'application/json' });
         res.end(JSON.stringify({ error: 'internal' }));
       }
     });

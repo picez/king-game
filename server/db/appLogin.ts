@@ -38,7 +38,7 @@ export async function issueLoginCode(
   await s`DELETE FROM app_login_codes WHERE expires_at < now() - interval '1 day'`;
   await s`
     INSERT INTO app_login_codes (kind, code_hash, user_id, expires_at, challenge, guest_user_id)
-    VALUES (${kind}, ${hashSessionToken(raw)}, ${userId}, ${expiresAt}, ${challenge}, ${guestUserId})`;
+    VALUES (${kind}, ${hashSessionToken(raw)}, ${userId}, ${expiresAt.toISOString()}::timestamptz, ${challenge}, ${guestUserId})`;
   return raw;
 }
 
@@ -59,16 +59,18 @@ export async function consumeLoginCode(
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > 200) return null;
   const s = await sql();
   const hash = hashSessionToken(raw);
+  // postgres.js cannot bind a JS Date into a tagged query here — pass ISO + cast.
+  const at = now.toISOString();
   const rows = requireChallenge === undefined
     ? await s`
-        UPDATE app_login_codes SET used_at = ${now}
+        UPDATE app_login_codes SET used_at = ${at}::timestamptz
         WHERE code_hash = ${hash} AND kind = ${kind}
-          AND used_at IS NULL AND expires_at > ${now}
+          AND used_at IS NULL AND expires_at > ${at}::timestamptz
         RETURNING user_id, challenge, guest_user_id`
     : await s`
-        UPDATE app_login_codes SET used_at = ${now}
+        UPDATE app_login_codes SET used_at = ${at}::timestamptz
         WHERE code_hash = ${hash} AND kind = ${kind}
-          AND used_at IS NULL AND expires_at > ${now}
+          AND used_at IS NULL AND expires_at > ${at}::timestamptz
           AND challenge = ${requireChallenge}
         RETURNING user_id, challenge, guest_user_id`;
   if (rows.length === 0) return null;
