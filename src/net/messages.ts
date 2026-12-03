@@ -328,7 +328,13 @@ export type ClientMessage =
    * client must not drop its session until that ACK arrives.
    */
   | { t: 'LEAVE_GAME_PERMANENTLY' }
-  | { t: 'PING' };
+  | { t: 'PING' }
+  /**
+   * Stage 52.7 — the store app went to the background (`active: false`) or came back.
+   * Stored per socket; only decides whether a "your turn" / invite push is sent. The
+   * website never sends it.
+   */
+  | { t: 'APP_STATE'; active: boolean };
 
 // ---------------------------------------------------------------------------
 // Server → Client messages

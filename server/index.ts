@@ -98,6 +98,7 @@ import { IpConnectionLimiter, DEFAULT_IP_RATE_LIMITS, type IpRateLimitConfig } f
 import { HttpIpRateLimiter, DEFAULT_HTTP_RATE_LIMITS, httpLimitKind, isPrivateIp } from '../src/net/httpRateLimit';
 import { isAppOrigin, pickProtocol, appVersionFrom } from './appAuth';
 import { isBelowMinVersion } from '../src/net/appVersion';
+import { initPush, pushNotifier, shouldPushInvite } from './push/notify';
 
 /**
  * Debug-safe lobby log for CREATE_ROOM / JOIN_ROOM / RECONNECT. Logs only
@@ -274,6 +275,9 @@ const sockets = new Map<string, WebSocket>();              // clientId → socke
 // WS-level liveness: true once a socket has answered our latest ping. A socket
 // still false at the next heartbeat tick is dead → terminated (see HEARTBEAT).
 const socketAlive = new WeakMap<WebSocket, boolean>();
+// Stage 52.7: true while the store app on this socket reported it is in the background
+// (APP_STATE active:false). Drives the "your turn" / invite push decisions only.
+const appBackground = new WeakMap<WebSocket, boolean>();
 const advanceTimers = new Map<string, ReturnType<typeof setTimeout>>(); // code → timer
 const botTimers = new Map<string, ReturnType<typeof setTimeout>>();     // code → bot-move timer
 const turnTimers = new Map<string, ReturnType<typeof setTimeout>>();    // code → human turn-timeout
@@ -366,9 +370,12 @@ async function deliverFriendInvite(socket: WebSocket, senderUserId: string | nul
     const { areFriends } = await import('./db/friends');
     friends = typeof toUserId === 'string' ? await areFriends(senderUserId, toUserId) : false;
   } catch { return; }
+  const targetOnline = typeof toUserId === 'string' && isOnline(toUserId);
+  // (Stage 52.7) An offline friend with the store app can still get the invite as a push.
+  const targetPushable = !targetOnline && friends && typeof toUserId === 'string'
+    && await pushNotifier().hasTokens(toUserId);
   const verdict = verifyFriendInvite({
-    senderUserId, senderRoomCode: roomCode, toUserId, areFriends: friends,
-    targetOnline: typeof toUserId === 'string' && isOnline(toUserId),
+    senderUserId, senderRoomCode: roomCode, toUserId, areFriends: friends, targetOnline, targetPushable,
   });
   if (!verdict.ok) {
     // Surface an actionable failure back to the SENDER as a non-fatal toast (Stage 25.7).
@@ -382,7 +389,12 @@ async function deliverFriendInvite(socket: WebSocket, senderUserId: string | nul
     t: 'FRIEND_INVITE_RECEIVED',
     fromUserId: senderUserId, fromName, code: verdict.code, gameType: s.room.gameType, at: Date.now(),
   };
-  for (const sock of presenceSocketsFor(verdict.toUserId)) send(sock as WebSocket, payload);
+  const targetSockets = presenceSocketsFor(verdict.toUserId) as WebSocket[];
+  for (const sock of targetSockets) send(sock, payload);
+  // (Stage 52.7) Also a push when no app is looking: no live socket, or all in the background.
+  if (shouldPushInvite(targetSockets.map((sock) => appBackground.get(sock) === true))) {
+    void pushNotifier().notifyInvite(verdict.toUserId, fromName, verdict.code);
+  }
 }
 
 /** Broadcast the current rematch progress to everyone in the room (public clientIds only). */
@@ -782,6 +794,27 @@ function broadcastAndAdvance(room: ServerRoom, opts: { turnAdvanced?: boolean } 
   maybeRecordFinished(room);
   if (opts.turnAdvanced) beginTurnDeadline(room, Date.now()); // a new turn → a fresh deadline
   armRoomTimer(room, Date.now());
+  if (opts.turnAdvanced) maybePushTurn(room);
+}
+
+/**
+ * (Stage 52.7) "Your turn" push for the human now on the clock, when their app is not on
+ * the table (no open socket in this room, or it reported background). Bots never; the
+ * per-player 60 s cooldown and the token lookup live in the notifier. Best-effort.
+ */
+function maybePushTurn(room: ServerRoom): void {
+  const notifier = pushNotifier();
+  if (!notifier.enabled() || isRoomFinished(room)) return;
+  const screen = publicScreenOf(room);
+  if (screen === 'trick_complete' || screen === 'round_scoring') return; // not a turn yet
+  const acting = actingMember(room);
+  if (!acting || acting.type !== 'human' || !acting.userId) return;
+  const sock = socketOf(acting);
+  const socketOpen = acting.connected && !!sock && sock.readyState === sock.OPEN;
+  void notifier.notifyTurn({
+    userId: acting.userId, isHuman: true, socketOpen,
+    background: !!sock && appBackground.get(sock) === true, roomCode: room.code,
+  });
 }
 
 /**
@@ -1427,6 +1460,8 @@ wss.on('connection', (socket: WebSocket, request: IncomingMessage) => {
     // Friends (Stage 25.2): a room invite is handled here (it needs the socket's resolved
     // userId + presence, which the room dispatch doesn't carry). Everything else → dispatch.
     if (msg.t === 'FRIEND_INVITE') { void deliverFriendInvite(socket, resolvedUserId, sessionRef, msg.toUserId); return; }
+    // Stage 52.7: the store app reports foreground/background (push decisions only).
+    if (msg.t === 'APP_STATE') { appBackground.set(socket, msg.active === false); return; }
     // Rematch / Play again (Stage 25.9): restart the same finished game in the same room.
     if (msg.t === 'REMATCH_READY' || msg.t === 'REMATCH_DECLINE') { handleRematch(sessionRef, msg.t === 'REMATCH_DECLINE'); return; }
     // (38.0.5) The PERMANENT active-game forfeit. Its own message — never LEAVE_ROOM,
@@ -1704,6 +1739,7 @@ process.on('SIGTERM', () => { void shutdown(); });
  * rejects here and exits — the non-DB default path is unaffected.
  */
 async function bootstrap(): Promise<void> {
+  initPush(isDbEnabled()); // Stage 52.7: one log line; a no-op until FCM_SERVICE_ACCOUNT is set
   storage = await createStorage();
   if (storage.init) await storage.init();
 

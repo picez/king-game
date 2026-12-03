@@ -518,8 +518,32 @@ async function handleLogout(req: IncomingMessage, res: ServerResponse): Promise<
   if (token) {
     const { revokeSession } = await import('./db/sessions');
     await revokeSession(hashSessionToken(token), new Date());
+    // Stage 52.7: this device's push tokens (registered under this bearer session) go too,
+    // so a signed-out phone never gets the account's notifications.
+    if (appMode) {
+      const { deletePushTokensForSession } = await import('./db/pushTokens');
+      await deletePushTokensForSession(hashSessionToken(token));
+    }
   }
   if (!appMode) clearSessionCookie(res);
+  json(res, 200, { ok: true }, corsHeaders(req));
+}
+
+/**
+ * POST / DELETE /api/app/push-token { token } (Stage 52.7) — the store app stores or removes
+ * this device's FCM token. App requests only (X-App-Version + bearer); the token is tied to
+ * the bearer session so logout drops it. DELETE only removes the caller's own token.
+ */
+async function handlePushToken(req: IncomingMessage, res: ServerResponse, userId: string, method: 'POST' | 'DELETE'): Promise<void> {
+  const { isValidPushToken, upsertPushToken, deletePushToken } = await import('./db/pushTokens');
+  const body = await readJsonBody(req, 4 * 1024);
+  if (!isValidPushToken(body.token)) return json(res, 400, { error: 'invalid_token' }, corsHeaders(req));
+  if (method === 'DELETE') {
+    await deletePushToken(body.token, userId);
+    return json(res, 200, { ok: true }, corsHeaders(req));
+  }
+  const bearer = bearerFrom(req);
+  await upsertPushToken(body.token, userId, bearer ? hashSessionToken(bearer) : null);
   json(res, 200, { ok: true }, corsHeaders(req));
 }
 
@@ -1267,6 +1291,12 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       const other = decodeURIComponent(path.slice('/api/friends/'.length));
       if (!other || other.includes('/')) return json(res, 400, { error: 'invalid_request' }, corsHeaders(req));
       const u = await requireAccount(); if (!u) return; return await handleDeleteFriend(req, res, u, other);
+    }
+
+    // Store-app push token (Stage 52.7): app requests only; guests allowed (turn pushes).
+    if (path === '/api/app/push-token' && (method === 'POST' || method === 'DELETE')) {
+      if (appVersionFrom(req) === null || hasSessionCookie(req)) return json(res, 404, { error: 'not_found' }, corsHeaders(req));
+      const u = await requireUser(); if (!u) return; return await handlePushToken(req, res, u, method);
     }
 
     if (path === '/api/profile' && method === 'PATCH') {

@@ -23,6 +23,14 @@ describe('verifyFriendInvite — authorisation', () => {
     expect(verifyFriendInvite({ ...base, targetOnline: false })).toEqual({ ok: false, reason: 'offline' });
   });
 
+  it('(52.7) an offline friend with a push token can be invited; friendship + room still required', () => {
+    const off = { ...base, targetOnline: false, targetPushable: true };
+    expect(verifyFriendInvite(off)).toEqual({ ok: true, toUserId: 'friend', code: 'ABCD' });
+    expect(verifyFriendInvite({ ...off, areFriends: false })).toEqual({ ok: false, reason: 'not_friends' });
+    expect(verifyFriendInvite({ ...off, senderRoomCode: null })).toEqual({ ok: false, reason: 'not_in_room' });
+    expect(verifyFriendInvite({ ...off, targetPushable: false })).toEqual({ ok: false, reason: 'offline' });
+  });
+
   it('the room code is NEVER a client value — it is always the sender\'s own room', () => {
     // There is no client `code` field in the check; the verdict returns senderRoomCode.
     const v = verifyFriendInvite({ ...base, senderRoomCode: 'WXYZ' });

@@ -19,6 +19,11 @@ export interface FriendInviteCheck {
   areFriends: boolean;
   /** Presence: does the target have a live authenticated socket on this instance? */
   targetOnline: boolean;
+  /**
+   * (Stage 52.7) The target is offline but has a store-app push token, so the invite
+   * can still reach them as a notification. Absent/false = the old online-only rule.
+   */
+  targetPushable?: boolean;
 }
 
 export type FriendInviteVerdict =
@@ -49,6 +54,6 @@ export function verifyFriendInvite(c: FriendInviteCheck): FriendInviteVerdict {
     return { ok: false, reason: 'bad_target' };
   }
   if (!c.areFriends) return { ok: false, reason: 'not_friends' };
-  if (!c.targetOnline) return { ok: false, reason: 'offline' };
+  if (!c.targetOnline && !c.targetPushable) return { ok: false, reason: 'offline' };
   return { ok: true, toUserId: c.toUserId, code: c.senderRoomCode };
 }

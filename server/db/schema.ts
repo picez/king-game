@@ -402,3 +402,20 @@ export const appLoginCodes = pgTable('app_login_codes', {
 });
 
 export type AppLoginCodesTable = typeof appLoginCodes;
+
+// ---------------------------------------------------------------------------
+// Stage 52.7 — the store app's push tokens (migration 0020_push_tokens.sql).
+// ---------------------------------------------------------------------------
+
+export const pushTokens = pgTable('push_tokens', {
+  /** The FCM registration token of one device. */
+  token: text('token').primaryKey(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  /** The bearer session that registered it; logout removes that device's tokens. */
+  sessionId: uuid('session_id').references(() => sessions.id, { onDelete: 'cascade' }),
+  platform: text('platform').notNull().default('android'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type PushTokensTable = typeof pushTokens;
