@@ -27,11 +27,15 @@ function firstFrame(stack: string): string {
   return stack.split('\n').find((l) => /^\s*at\s|@/.test(l))?.trim() ?? '';
 }
 
-/** A short, distinct text for a non-Error rejection (type + a JSON prefix, <= 100 chars). */
+/** A short text for a non-Error rejection: type + up to 5 key names only, never values (privacy). */
 function describeReason(reason: unknown): string {
-  let j = '';
-  try { j = JSON.stringify(reason) ?? ''; } catch { /* circular etc. */ }
-  return `Non-error rejection (${reason === null ? 'null' : typeof reason}) ${j.slice(0, 100)}`.trim();
+  let keys = '';
+  try {
+    if (reason !== null && typeof reason === 'object') {
+      keys = Object.keys(reason).slice(0, 5).map((k) => k.slice(0, 30)).join(',');
+    }
+  } catch { /* exotic proxies */ }
+  return `Non-error rejection (${reason === null ? 'null' : typeof reason}) ${keys}`.trim();
 }
 
 export interface CrashReporterDeps {

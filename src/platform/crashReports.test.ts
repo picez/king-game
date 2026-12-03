@@ -32,11 +32,18 @@ describe('createCrashReporter', () => {
     for (let i = 0; i < 9; i++) r.report(new Error(`m${i}`));
     expect(send).toHaveBeenCalledTimes(5);
   });
-  it('gives different non-Error rejections different messages', () => {
+  it('describes non-Error rejections by type and key names only, never values', () => {
     const { send, r } = mk();
-    r.report({ code: 1 }); r.report({ code: 2 });
+    r.report({ code: 1, secretText: 'hello player Ivan' });
+    r.report({ a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, ['k'.repeat(40)]: 1 });
     expect(send).toHaveBeenCalledTimes(2);
-    expect(send.mock.calls[0][0].message).toContain('object');
+    const m0 = send.mock.calls[0][0].message;
+    expect(m0).toContain('object');
+    expect(m0).toContain('code,secretText');
+    expect(m0).not.toContain('Ivan');
+    expect(m0).not.toContain('{');
+    expect(send.mock.calls[1][0].message).toContain('a,b,c,d,e');
+    expect(send.mock.calls[1][0].message).not.toContain(',f');
   });
   it('handles non-Error reasons and never throws when send fails', () => {
     const send = vi.fn(() => { throw new Error('net'); });

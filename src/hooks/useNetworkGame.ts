@@ -374,6 +374,8 @@ export function useNetworkGame(url: string, intent: OnlineIntent): NetworkGame {
         break;
       }
       case 'ERROR': {
+        // An older server does not know APP_STATE and answers BAD_MESSAGE: not a table error.
+        if (msg.code === 'BAD_MESSAGE' && typeof msg.message === 'string' && msg.message.includes('APP_STATE')) break;
         // §17 — a refused rebuy is a panel state, never the game error surface.
         if (msg.code === 'INSUFFICIENT_CHIPS' || msg.code === 'REBUY_NOT_ALLOWED') {
           setPokerRebuy({ status: msg.code === 'INSUFFICIENT_CHIPS' ? 'insufficient' : 'refused', balance: null });

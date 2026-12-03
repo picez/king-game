@@ -137,8 +137,15 @@ Owner steps:
    content (paste as is). Save → redeploy (not during live games). The log must then show
    `push notifications: enabled (FCM project <id>)`.
 5. Apply migration **`0020_push_tokens.sql`** in prod (`npm run db:migrate`, local backup first).
+   When enabling Firebase also add a monochrome (white-on-transparent) notification icon
+   `ic_stat_notify` under `mobile/android/app/src/main/res/drawable*/` and, in `AndroidManifest.xml`
+   inside `<application>`, `<meta-data android:name="com.google.firebase.messaging.default_notification_icon"
+   android:resource="@drawable/ic_stat_notify" />`; without it Android shows a grey square.
 6. Rebuild the app with the json in place (`npm run build:app` must print `push notifications: on`),
    `npx cap sync android`, build + upload the AAB as usual.
+
+Release note: once app 0.10.0 is in the store, do not roll the server back below Stage 52, and
+always apply migration 0020 before deploying the server.
 
 Check on a phone: enter an online room → allow notifications → go home → when your turn comes the
 notification arrives; tap → the app opens. Profile > Сповіщення > Вимкнено → no more pushes.

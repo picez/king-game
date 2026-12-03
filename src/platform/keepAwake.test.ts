@@ -29,4 +29,12 @@ describe('startKeepAwake', () => {
     expect(log).toEqual(['on', 'off', 'on', 'off']);
     expect(remove).toHaveBeenCalled();
   });
+  it('ignores a late appStateChange after cleanup', async () => {
+    const { log, fire } = install();
+    const stop = startKeepAwake();
+    await Promise.resolve(); await Promise.resolve();
+    stop();
+    fire(true);
+    expect(log).toEqual(['on', 'off']);
+  });
 });

@@ -521,8 +521,12 @@ async function handleLogout(req: IncomingMessage, res: ServerResponse): Promise<
     // Stage 52.7: this device's push tokens (registered under this bearer session) go too,
     // so a signed-out phone never gets the account's notifications.
     if (appMode) {
-      const { deletePushTokensForSession } = await import('./db/pushTokens');
-      await deletePushTokensForSession(hashSessionToken(token));
+      try {
+        const { deletePushTokensForSession } = await import('./db/pushTokens');
+        await deletePushTokensForSession(hashSessionToken(token));
+      } catch (err) {
+        logDbBrief('logout push cleanup', err); // never fail a logout over this
+      }
     }
   }
   if (!appMode) clearSessionCookie(res);

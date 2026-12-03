@@ -18,7 +18,7 @@ export function startKeepAwake(): () => void {
   let removed = false;
   let handle: { remove(): void } | null = null;
   try {
-    void Promise.resolve(nativePlugin<AppApi>('App')?.addListener('appStateChange', ({ isActive }) => call(isActive ? 'keepAwake' : 'allowSleep')))
+    void Promise.resolve(nativePlugin<AppApi>('App')?.addListener('appStateChange', ({ isActive }) => { if (removed) return; call(isActive ? 'keepAwake' : 'allowSleep'); }))
       .then((h) => { if (!h) return; if (removed) h.remove(); else handle = h; })
       .catch(() => {});
   } catch { /* non-fatal */ }
