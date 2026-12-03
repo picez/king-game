@@ -38,6 +38,7 @@
   <li><b>Чат і голос.</b> Повідомлення чату кімнати тримаються в пам'яті сервера лише під час гри (останні 50) і не записуються в базу. Голосовий чат іде напряму між гравцями (за потреби через ретранслятор Cloudflare) і не записується.</li>
   <li><b>Відгуки.</b> Скарги та побажання, які ви надсилаєте з гри, разом із вашим профілем.</li>
   <li><b>Діагностика застосунку.</b> Якщо застосунок Android аварійно завершує роботу або виникає помилка, він надсилає на наш сервер технічний звіт (текст помилки, версія застосунку, розділ, де це сталося). Звіти не містять чату чи імен, не передаються третім сторонам і потрібні лише для виправлення помилок; старші за 30 днів видаляються.</li>
+  <li><b>Сповіщення застосунку.</b> Якщо ви дозволите сповіщення в застосунку Android, ми зберігаємо токен push-сповіщень вашого пристрою (Firebase Cloud Messaging), щоб надсилати ігрові сповіщення («Ваш хід», запрошення друга). Текст сповіщення (код кімнати, ім'я друга) доставляє Google. Токен видаляється, коли ви вимикаєте «Сповіщення» в профілі, виходите з акаунта або видаляєте акаунт.</li>
   <li><b>Технічні дані.</b> IP-адреса використовується в пам'яті для захисту від зловживань (обмеження частоти запитів). З кожною сесією для безпеки ми зберігаємо незворотний хеш IP-адреси (не саму адресу) і рядок браузера/пристрою (user agent). На сайті вас тримає в системі сесійне cookie, у застосунку — токен входу, збережений на вашому пристрої.</li>
 </ul>
 <p>Ми <b>не показуємо рекламу</b>, не використовуємо сторонню аналітику і <b>не продаємо</b> ваші дані.</p>
@@ -50,6 +51,7 @@
   <li><b>Render</b> — хостинг сервера і бази даних.</li>
   <li><b>Google</b> — лише для входу, якщо ви його обрали.</li>
   <li><b>Cloudflare</b> — ретрансляція голосового зв'язку (аудіо не зберігається).</li>
+  <li><b>Google Firebase Cloud Messaging</b> — доставка сповіщень застосунку, якщо ви їх дозволили.</li>
 </ul>
 <p>Інші гравці бачать ваше ігрове ім'я, аватар, рівень і публічну статистику в рейтингах. Ел. пошту не бачить ніхто, крім адміністратора гри.</p>
 
@@ -82,6 +84,7 @@
   <li><b>Chat and voice.</b> Room chat is kept in server memory only while the room lives (last 50 messages) and never written to the database. Voice goes directly between players (through a Cloudflare relay when needed) and is never recorded.</li>
   <li><b>Feedback.</b> Bug reports and ideas you send from the game, linked to your profile.</li>
   <li><b>App diagnostics.</b> If the Android app crashes or hits an error, it sends a technical report to our own server (the error text, app version and the part of the app where it happened). Reports contain no chat or names, are not shared with third parties, and are used only to fix bugs; they are deleted after 30 days.</li>
+  <li><b>App notifications.</b> If you allow notifications in the Android app, we store your device's push token (Firebase Cloud Messaging) to send game notifications ("Your turn", a friend's invite). Google delivers the notification text (room code, friend's name). The token is deleted when you turn Notifications off in your profile, sign out, or delete your account.</li>
   <li><b>Technical data.</b> Your IP address is used in memory to limit abuse (rate limiting). With each session we store, for security, a one-way hash of the IP address (never the address itself) and the browser/device string (user agent). On the website a session cookie keeps you signed in; in the app, a sign-in token stored on your device does.</li>
 </ul>
 <p>We show <b>no ads</b>, use no third-party analytics and <b>never sell</b> your data.</p>
@@ -94,6 +97,7 @@
   <li><b>Render</b> — hosting of the server and database.</li>
   <li><b>Google</b> — sign-in only, if you choose it.</li>
   <li><b>Cloudflare</b> — voice relay (audio is not stored).</li>
+  <li><b>Google Firebase Cloud Messaging</b> — delivery of app notifications, if you allow them.</li>
 </ul>
 <p>Other players see your game name, avatar, level and public stats on leaderboards. Nobody but the game administrator can see your email.</p>
 

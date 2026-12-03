@@ -107,3 +107,43 @@ Five plugins declare `@capacitor/core` peer `>=8` or `>=9`, so they install agai
 - Push builds without `google-services.json`: `android/app/build.gradle` applies the google-services plugin only if the file exists.
 - Splash: Midnight `#0B0E15` + launcher artwork (`drawable/splash_icon.xml`); `main.tsx` hides it after the first render, the 4 s auto-hide is a safety net.
 - Orientation: no manifest lock; `MainActivity` locks portrait only when `smallestScreenWidthDp < 600`, tablets rotate.
+
+## Push notifications (Stage 52.7) — off until the owner configures Firebase
+
+What it does: "Your turn" (when the player on the clock has no open socket in the room, or the app
+reported it is in the background; at most once a minute per player, never for bots) and a friend's
+room invite (also to a friend who is offline but has the app with notifications on). A tap opens the
+app and prefills the Join sheet with the room (or just foregrounds it if that room is the saved
+session). The app asks for permission the first time the player enters an online room, never at
+launch; Profile > «Сповіщення» turns it off (the server forgets this device's token) or on again.
+
+Until both halves below are done nothing changes: the server logs one line
+`push notifications: disabled (FCM_SERVICE_ACCOUNT not set)`, and an APK built without
+`google-services.json` never calls the native `register()` (it would crash without Firebase) and
+shows no toggle — `npm run build:app` prints `push notifications: off (no google-services.json)`.
+
+Owner steps:
+
+1. https://console.firebase.google.com → **Add project** (any name, e.g. `card-majlis`; Analytics not needed).
+2. In the project: **Add app → Android**, package name **`com.cardmajlis.app`** (nickname optional,
+   SHA-1 not needed for messaging). Download **`google-services.json`** and put it at
+   **`mobile/android/app/google-services.json`**. It is git-ignored — keep your own copy.
+3. Google Cloud console of the same project → **IAM & Admin → Service accounts → Create service
+   account** (e.g. `push-sender`), role **Firebase Cloud Messaging API Admin**. Open it → **Keys →
+   Add key → JSON** → a file downloads. Check **APIs & Services** has **Firebase Cloud Messaging API**
+   enabled (it is by default for Firebase projects).
+4. Render → the web service → **Environment** → add **`FCM_SERVICE_ACCOUNT`** = the whole JSON file
+   content (paste as is). Save → redeploy (not during live games). The log must then show
+   `push notifications: enabled (FCM project <id>)`.
+5. Apply migration **`0020_push_tokens.sql`** in prod (`npm run db:migrate`, local backup first).
+6. Rebuild the app with the json in place (`npm run build:app` must print `push notifications: on`),
+   `npx cap sync android`, build + upload the AAB as usual.
+
+Check on a phone: enter an online room → allow notifications → go home → when your turn comes the
+notification arrives; tap → the app opens. Profile > Сповіщення > Вимкнено → no more pushes.
+
+Server details: `server/push/fcm.ts` (no SDK: service-account JWT signed with `node:crypto`, OAuth2
+access token cached until ~5 min before expiry, `POST https://fcm.googleapis.com/v1/projects/<id>/messages:send`;
+a 404/`UNREGISTERED` token is deleted), `server/push/notify.ts` (decisions, cooldown, texts in uk/en/de/ar
+by the player's saved language, Ukrainian otherwise), table `push_tokens` (tied to the bearer session:
+logout drops that device's tokens; account deletion cascades).

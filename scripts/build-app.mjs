@@ -14,13 +14,18 @@ const OUT = 'dist-app';
 const WS = 'wss://king-game-cqgd.onrender.com/ws';
 
 const vite = join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js');
+// Stage 52.7: push notifications need Firebase config in the native project; without it
+// the plugin's register() would crash the app, so the web side only enables push when
+// the (git-ignored) google-services.json is present at build time.
+const PUSH = existsSync(join(ROOT, 'mobile', 'android', 'app', 'google-services.json')) ? '1' : '';
+console.log(`[build-app] push notifications: ${PUSH ? 'on (google-services.json found)' : 'off (no google-services.json)'}`);
 const res = spawnSync(process.execPath, [vite, 'build', '--outDir', OUT, '--mode', 'app'], {
   cwd: ROOT,
   stdio: 'inherit',
   // VITE_WS_URL is what the client's connection layer reads (net/online defaultServerUrl);
   // VITE_SERVER_URL is kept for the platform seam. Inside the app the page origin is
   // https://localhost, so without VITE_WS_URL the socket would point at the wrong host.
-  env: { ...process.env, VITE_APP_TARGET: 'native', VITE_SERVER_URL: WS, VITE_WS_URL: WS },
+  env: { ...process.env, VITE_APP_TARGET: 'native', VITE_SERVER_URL: WS, VITE_WS_URL: WS, VITE_PUSH: PUSH },
 });
 if (res.status !== 0) process.exit(res.status ?? 1);
 

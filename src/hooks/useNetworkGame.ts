@@ -10,6 +10,8 @@ import { saveSession, clearSession } from '../net/session';
 import {
   planLeaveIntent, applyLeaveAccepted, applyLeaveRefusal, type PermanentLeaveStatus,
 } from '../net/permanentLeaveClient';
+import { onOnlineRoomEntered } from '../platform/push';
+import { subscribeAppActive } from '../platform/appActive';
 
 export type { OnlineIntent };
 
@@ -275,6 +277,7 @@ export function useNetworkGame(url: string, intent: OnlineIntent): NetworkGame {
         applyRoom(msg.room);
         setStatus(msg.room.started ? 'in_game' : 'lobby');
         setConnectionEpoch((e) => e + 1); // signals voice to rebuild the mesh after a reconnect
+        void onOnlineRoomEntered(); // Stage 52.7: app only — first time asks for notifications
         break;
       }
       case 'ROOM_UPDATE': {
@@ -450,6 +453,14 @@ export function useNetworkGame(url: string, intent: OnlineIntent): NetworkGame {
     }
   }, []);
 
+  // Stage 52.7: the store app tells the server when it goes to the background / returns,
+  // so a "your turn" push is sent only when the player is not looking. No-op on the web.
+  const appActiveRef = useRef(true);
+  useEffect(() => subscribeAppActive((active) => {
+    appActiveRef.current = active;
+    transportRef.current?.send({ t: 'APP_STATE', active });
+  }), []);
+
   // ── Connection lifecycle (StrictMode-safe; create/join sent exactly once) ──
   useEffect(() => {
     liveRef.current = true;
@@ -478,6 +489,8 @@ export function useNetworkGame(url: string, intent: OnlineIntent): NetworkGame {
           } else {
             transport.send(firstConnectMessage(intent));
           }
+          // Stage 52.7: a socket opened while the app is in the background says so.
+          if (!appActiveRef.current) transport.send({ t: 'APP_STATE', active: false });
         })
         .catch(() => {
           if (!liveRef.current || transportRef.current !== transport) return;

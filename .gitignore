@@ -53,3 +53,6 @@ mobile/android/**/*.keystore
 mobile/android/app/src/main/assets/public/
 mobile/android/app/src/main/assets/capacitor.config.json
 mobile/android/app/src/main/assets/capacitor.plugins.json
+
+# Firebase config for push notifications (Stage 52.7) — owner-held, never committed
+mobile/android/app/google-services.json

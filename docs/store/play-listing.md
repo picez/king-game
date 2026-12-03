@@ -65,7 +65,7 @@ Card Majlis مجلس ورق للأصدقاء. ثماني ألعاب طاولة: 
 
 | Question | Answer |
 |---|---|
-| Does the app collect or share user data? | Collects; does not share with third parties for their own use. Processors only: Render (hosting), Google (sign-in), Cloudflare (voice relay). |
+| Does the app collect or share user data? | Collects; does not share with third parties for their own use. Processors only: Render (hosting), Google (sign-in; Firebase Cloud Messaging for app notifications), Cloudflare (voice relay). |
 | Personal info: email address | Collected, only when signing in with Google; used for the account; required for the account feature, optional for the app. |
 | Personal info: name | Collected: the display name the player chooses (and Google profile name on sign-in). |
 | Photos | Collected, optional: a profile picture the player chooses to upload (stored as a processed, compressed WebP copy), else the Google profile picture URL or an emoji avatar. Nothing is read from the device without the player picking a file. |
@@ -73,6 +73,7 @@ Card Majlis مجلس ورق للأصدقاء. ثماني ألعاب طاولة: 
 | User IDs | Collected: an internal account id, or an anonymous guest key for a guest profile. |
 | Messages / user-generated content | Collected: player feedback (bug reports, ideas, player reports) sent from the game is stored with the profile so an admin can read and reply. |
 | App info / device | Collected for security: each session stores a one-way hash of the IP address (the raw IP is only used in memory for rate limiting) and the user agent string. In the app the sign-in token is stored on the device. |
+| Device or other IDs: push token | Collected, optional: when the player allows notifications, the device's FCM push token is stored to send game notifications ("your turn", friend invites). Deleted when the player turns Profile > Notifications off, signs out, or deletes the account. |
 | App info: crash logs / diagnostics | Collected, not shared: the app sends error reports (error text, app version, screen) to our own server only to fix bugs; no chat, no names, no third-party crash service; deleted after 30 days. |
 | Audio | Voice chat is peer-to-peer (WebRTC; a Cloudflare relay only when needed). Not recorded, not stored. Microphone is asked only when the player turns voice on. |
 | Location, contacts, financial, health | Not collected. Room chat lives in server memory only while the room exists and is never written to the database (feedback messages: see above). |

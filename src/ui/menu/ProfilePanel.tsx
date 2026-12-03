@@ -31,6 +31,7 @@ import { type GameType } from '../../games/catalog';
 import { SUPPORTED_FAVORITE_GAMES, sanitizeFavoriteGame, type FavoriteGame } from '../../net/userSettings';
 import { gameIconSrc } from '../../visual/visualAssets';
 import { isNativeApp, nativePlugin, SERVER_HTTP } from '../../platform/native';
+import { pushAvailable, pushPreference, setPushEnabled, type PushPreference } from '../../platform/push';
 
 const TIMER_OPTIONS = [0, 30, 60, 90] as const;
 /** Emoji fallback per favorite-able game (used if the emblem PNG 404s). */
@@ -108,6 +109,9 @@ export default function ProfilePanel({
   const customAvatar = useCustomAvatar();
   const avatarFileRef = useRef<HTMLInputElement>(null);
   const [avatarError, setAvatarError] = useState<string | null>(null);
+  // Stage 52.7: app-only notifications toggle (null = never asked → shown as off).
+  const [push, setPush] = useState<PushPreference | 'denied' | null>(() => pushPreference());
+  const [pushBusy, setPushBusy] = useState(false);
   // Server-SYNCED avatar (Stage 17.2): signed-in only, uploaded via the dedicated
   // multipart endpoint (NOT settings). Its own busy/error state so the two avatar
   // paths (synced vs this-device) never share UI state.
@@ -590,6 +594,25 @@ export default function ProfilePanel({
         </div>
         <p className="field__hint">{t('profile.animationHint')}</p>
       </div>
+
+      {pushAvailable() && (
+        <div className="field">
+          <label className="field__label">{t('profile.notifications')}</label>
+          <div className="segmented segmented--inline" role="radiogroup" aria-label={t('profile.notifications')}>
+            {(['on', 'off'] as const).map((v) => (
+              <button key={v} type="button" role="radio" aria-checked={(push === 'on') === (v === 'on')} disabled={pushBusy}
+                className={`segmented__tab ${(push === 'on') === (v === 'on') ? 'segmented__tab--active' : ''}`}
+                onClick={() => {
+                  setPushBusy(true);
+                  void setPushEnabled(v === 'on').then(setPush).finally(() => setPushBusy(false));
+                }}>
+                {t(v === 'on' ? 'profile.notificationsOn' : 'profile.notificationsOff')}
+              </button>
+            ))}
+          </div>
+          <p className="field__hint">{t(push === 'denied' ? 'profile.notificationsDenied' : 'profile.notificationsHint')}</p>
+        </div>
+      )}
 
       {/* Stage 51.9: the store app always talks to the production server — no server picker. */}
       {!isNativeApp() && (<>

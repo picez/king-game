@@ -39,6 +39,15 @@ function onUrl(url: string): void {
 }
 
 /**
+ * Hands a room code from another native source (a push notification tap, Stage 52.7) to
+ * the same prefill-the-Join-sheet pipeline. Invalid codes are ignored.
+ */
+export function openInviteCode(raw: string): void {
+  const code = roomCodeFromQuery(`?room=${encodeURIComponent(String(raw ?? ''))}`);
+  if (code) deliver(code);
+}
+
+/**
  * StartMenu subscribes while mounted. A code that arrived while it was not mounted is
  * delivered once, right away. Returns the unsubscribe function.
  */
