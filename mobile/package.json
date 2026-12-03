@@ -1,0 +1,14 @@
+{
+  "name": "card-majlis-mobile",
+  "private": true,
+  "version": "0.9.0",
+  "description": "Capacitor Android wrapper for the Card Majlis app-mode build (Stage 51.8)",
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/app": "^9.0.0",
+    "@capacitor/browser": "^9.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/preferences": "^9.0.0"
+  }
+}

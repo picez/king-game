@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Midnight navy (same value as the TWA themeColor in android-twa/app/build.gradle). -->
+    <color name="colorPrimary">#0B0E15</color>
+    <color name="colorPrimaryDark">#0B0E15</color>
+    <color name="colorAccent">#E0B24A</color>
+    <color name="splash_bg">#0B0E15</color>
+</resources>

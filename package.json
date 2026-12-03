@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "build:app": "node scripts/build-app.mjs",
     "build": "tsc && vite build && node scripts/strip-preview.mjs",
     "preview": "vite preview",
     "test": "vitest run",

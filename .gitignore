@@ -40,3 +40,16 @@ android-twa/**/.gradle/
 
 # Agent plan workspaces (local scratch)
 .superpowers/
+
+# Capacitor Android app (Stage 51.8)
+dist-app/
+mobile/node_modules/
+mobile/android/app/build/
+mobile/android/build/
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/**/*.jks
+mobile/android/**/*.keystore
+mobile/android/app/src/main/assets/public/
+mobile/android/app/src/main/assets/capacitor.config.json
+mobile/android/app/src/main/assets/capacitor.plugins.json

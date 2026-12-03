@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Card Majlis</string>
+    <string name="title_activity_main">Card Majlis</string>
+    <string name="package_name">com.cardmajlis.app</string>
+    <string name="custom_url_scheme">com.cardmajlis.app</string>
+</resources>
