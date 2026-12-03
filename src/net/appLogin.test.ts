@@ -2,10 +2,12 @@
 // Pure tests (deep-link builder, signed state round-trip) + source-shape guards on the
 // wiring in server/api.ts and the migration. The DB half lives in
 // appLogin.integration.test.ts (skipped without TEST_DATABASE_URL).
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { appRedirect, pkceChallenge, CHALLENGE_RE, VERIFIER_RE } from '../../server/appAuth';
+import {
+  appRedirect, pkceChallenge, CHALLENGE_RE, VERIFIER_RE, applyAppLoginGuest, type AppLoginGuestDeps,
+} from '../../server/appAuth';
 import { signState, verifyState, type OAuthStatePayload } from '../../server/oauthState';
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
@@ -48,6 +50,41 @@ describe('pkceChallenge (RFC 7636 S256)', () => {
   });
 });
 
+describe('applyAppLoginGuest — the ticket guest is merged only after the verifier, never promoted', () => {
+  function deps(profiles: Record<string, { isGuest: boolean } | null>) {
+    const merge = vi.fn(async () => ({ merged: true }));
+    const d: AppLoginGuestDeps = {
+      getProfile: vi.fn(async (id: string) => profiles[id] ?? null),
+      mergeGuestInto: merge,
+    };
+    return { d, merge };
+  }
+
+  it('a live guest different from the account is merged once into it', async () => {
+    const { d, merge } = deps({ G: { isGuest: true } });
+    expect(await applyAppLoginGuest(d, { accountId: 'A', guestUserId: 'G' })).toBe(true);
+    expect(merge).toHaveBeenCalledTimes(1);
+    expect(merge).toHaveBeenCalledWith('G', 'A');
+  });
+  it('no guest → nothing', async () => {
+    const { d, merge } = deps({});
+    expect(await applyAppLoginGuest(d, { accountId: 'A', guestUserId: null })).toBe(false);
+    expect(d.getProfile).not.toHaveBeenCalled();
+    expect(merge).not.toHaveBeenCalled();
+  });
+  it('the "guest" is already an account (or gone) → nothing', async () => {
+    const { d, merge } = deps({ G: { isGuest: false } });
+    expect(await applyAppLoginGuest(d, { accountId: 'A', guestUserId: 'G' })).toBe(false);
+    expect(await applyAppLoginGuest(d, { accountId: 'A', guestUserId: 'missing' })).toBe(false);
+    expect(merge).not.toHaveBeenCalled();
+  });
+  it('the guest IS the account → nothing', async () => {
+    const { d, merge } = deps({ A: { isGuest: true } });
+    expect(await applyAppLoginGuest(d, { accountId: 'A', guestUserId: 'A' })).toBe(false);
+    expect(merge).not.toHaveBeenCalled();
+  });
+});
+
 describe('signed OAuth state carries the app flag', () => {
   it('round-trips app: true and the app challenge', () => {
     const ch = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
@@ -83,13 +120,38 @@ describe('wiring source guards (server/api.ts)', () => {
 
   it('callback in app mode issues a 60 s one-time code and never sets the session cookie', () => {
     const fn = api.slice(api.indexOf('async function handleGoogleCallback'), api.indexOf('function clientIp'));
-    expect(fn).toContain("issueLoginCode('code', userId, 60, payload.appChallenge)");
+    expect(fn).toContain("issueLoginCode('code', userId, 60, payload.appChallenge, payload.guestUserId)");
     expect(fn).toContain("if (!payload.appChallenge) return fail('error')");
     expect(fn).toContain("appRedirect('code', raw)");
     expect(fn).toContain("'banned'");
     const appBranch = fn.slice(fn.indexOf('if (appMode)', fn.indexOf('isBanned')), fn.indexOf('// Issue a fresh session'));
     expect(appBranch).not.toContain('SESSION_COOKIE');
     expect(appBranch).not.toContain('createSession');
+  });
+
+  it('app-mode callback resolves the account from the Google identity alone (no promote, no merge)', () => {
+    const fn = api.slice(api.indexOf('async function handleGoogleCallback'), api.indexOf('function clientIp'));
+    const start = fn.indexOf('if (appMode) {', fn.indexOf('findUserByProviderAccount'));
+    expect(start).toBeGreaterThan(0);
+    const appBranch = fn.slice(start, fn.indexOf('} else if (existing) {', start));
+    expect(appBranch).toContain('userId = existing ?? await createAccountUser(profile);');
+    expect(appBranch.replace(/\/\/.*$/gm, '')).not.toMatch(/promoteGuestToAccount|mergeGuestInto|guestUserId/);
+    // The account-resolution branch runs BEFORE linkProviderAccount and the web branch.
+    expect(start).toBeLessThan(fn.indexOf('linkProviderAccount(userId'));
+  });
+
+  it('the code exchange applies the guest only after the verifier-bound consume and the ban check', () => {
+    const fn = api.slice(api.indexOf('async function handleAppSession'), api.indexOf('// ── Google OAuth'));
+    const consume = fn.indexOf("consumeLoginCode('code'");
+    const ban = fn.indexOf('isBanned(userId)');
+    const apply = fn.indexOf('applyAppLoginGuest(');
+    const session = fn.indexOf('createSession(');
+    expect(consume).toBeGreaterThan(0);
+    expect(consume).toBeLessThan(ban);
+    expect(ban).toBeLessThan(apply);
+    expect(apply).toBeLessThan(session);
+    expect(fn).toContain('guestUserId: consumed.guestUserId');
+    expect(fn).not.toContain('promoteGuestToAccount');
   });
 
   it('the login ticket lives 120 s and only ever carries a cookie-less bearer guest', () => {
@@ -122,9 +184,14 @@ describe('migration 0019_app_login.sql', () => {
     expect(sql).toMatch(/user_id\s+uuid REFERENCES users\(id\) ON DELETE CASCADE/);
     expect(sql).toMatch(/used_at\s+timestamptz/);
     expect(sql).toMatch(/challenge\s+text,/);
+    expect(sql).toMatch(/guest_user_id uuid REFERENCES users\(id\) ON DELETE SET NULL/);
+    expect(sql).toContain('ALTER TABLE app_login_codes ADD COLUMN IF NOT EXISTS challenge text;');
+    expect(sql).toContain('ALTER TABLE app_login_codes ADD COLUMN IF NOT EXISTS guest_user_id uuid');
+    expect(sql).toMatch(/CREATE INDEX IF NOT EXISTS \w+ ON app_login_codes \(user_id\)/);
   });
   it('the schema mirrors it', () => {
     expect(read('server/db/schema.ts')).toContain("pgTable('app_login_codes'");
     expect(read('server/db/schema.ts')).toContain("challenge: text('challenge')");
+    expect(read('server/db/schema.ts')).toContain("guestUserId: uuid('guest_user_id')");
   });
 });

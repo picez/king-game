@@ -108,3 +108,27 @@ export const VERIFIER_RE = /^[A-Za-z0-9._~-]{43,128}$/;
 export function pkceChallenge(verifier: string): string {
   return createHash('sha256').update(verifier, 'ascii').digest('base64url');
 }
+
+/** What applyAppLoginGuest needs (injected, so the decision is unit-testable without a DB). */
+export interface AppLoginGuestDeps {
+  getProfile(userId: string): Promise<{ isGuest: boolean } | null>;
+  mergeGuestInto(guestUserId: string, targetUserId: string): Promise<unknown>;
+}
+
+/**
+ * Stage 51.3 — the ONLY place an app sign-in touches the ticket's guest, called after the
+ * verifier-bound code exchange succeeded (so it is the app that minted the ticket). A live
+ * guest that differs from the account is MERGED into it (merge revokes the guest's
+ * sessions); it is never promoted in place, so a guest bearer can never end up attached to
+ * an account. Returns true when a merge was requested.
+ */
+export async function applyAppLoginGuest(
+  deps: AppLoginGuestDeps, input: { accountId: string; guestUserId: string | null },
+): Promise<boolean> {
+  const { accountId, guestUserId } = input;
+  if (!guestUserId || guestUserId === accountId) return false;
+  const guest = await deps.getProfile(guestUserId);
+  if (!guest || !guest.isGuest) return false;
+  await deps.mergeGuestInto(guestUserId, accountId);
+  return true;
+}

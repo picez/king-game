@@ -25,9 +25,11 @@ async function sql(): Promise<Sql> {
 /**
  * Mints a login secret valid for `ttlSec` seconds; returns the RAW value (stored hashed).
  * `challenge` = the app's S256 PKCE challenge, bound to the row (null = none).
+ * `guestUserId` (code rows) = the ticket's guest, applied only after the verifier check.
  */
 export async function issueLoginCode(
-  kind: LoginCodeKind, userId: string | null, ttlSec: number, challenge: string | null = null,
+  kind: LoginCodeKind, userId: string | null, ttlSec: number,
+  challenge: string | null = null, guestUserId: string | null = null,
 ): Promise<string> {
   const s = await sql();
   const raw = generateSessionToken();
@@ -35,12 +37,12 @@ export async function issueLoginCode(
   // Housekeeping: rows are useless a moment after they expire; keep a day for forensics.
   await s`DELETE FROM app_login_codes WHERE expires_at < now() - interval '1 day'`;
   await s`
-    INSERT INTO app_login_codes (kind, code_hash, user_id, expires_at, challenge)
-    VALUES (${kind}, ${hashSessionToken(raw)}, ${userId}, ${expiresAt}, ${challenge})`;
+    INSERT INTO app_login_codes (kind, code_hash, user_id, expires_at, challenge, guest_user_id)
+    VALUES (${kind}, ${hashSessionToken(raw)}, ${userId}, ${expiresAt}, ${challenge}, ${guestUserId})`;
   return raw;
 }
 
-export interface ConsumedLoginCode { userId: string | null; challenge: string | null }
+export interface ConsumedLoginCode { userId: string | null; challenge: string | null; guestUserId: string | null }
 
 /**
  * Consumes a login secret exactly once. Returns its user (null = none) and bound challenge,
@@ -62,16 +64,17 @@ export async function consumeLoginCode(
         UPDATE app_login_codes SET used_at = ${now}
         WHERE code_hash = ${hash} AND kind = ${kind}
           AND used_at IS NULL AND expires_at > ${now}
-        RETURNING user_id, challenge`
+        RETURNING user_id, challenge, guest_user_id`
     : await s`
         UPDATE app_login_codes SET used_at = ${now}
         WHERE code_hash = ${hash} AND kind = ${kind}
           AND used_at IS NULL AND expires_at > ${now}
           AND challenge = ${requireChallenge}
-        RETURNING user_id, challenge`;
+        RETURNING user_id, challenge, guest_user_id`;
   if (rows.length === 0) return null;
   return {
     userId: (rows[0].user_id as string | null) ?? null,
     challenge: (rows[0].challenge as string | null) ?? null,
+    guestUserId: (rows[0].guest_user_id as string | null) ?? null,
   };
 }

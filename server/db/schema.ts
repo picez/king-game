@@ -396,6 +396,8 @@ export const appLoginCodes = pgTable('app_login_codes', {
   usedAt: timestamp('used_at', { withTimezone: true }),
   /** The app's S256 challenge (base64url SHA-256 of its verifier); the code needs the verifier. */
   challenge: text('challenge'),
+  /** Code rows: the ticket's guest, merged only at the verifier-proven exchange. */
+  guestUserId: uuid('guest_user_id').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

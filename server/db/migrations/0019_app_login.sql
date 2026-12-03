@@ -9,6 +9,9 @@
 -- challenge = the app's PKCE-style S256 challenge (base64url SHA-256 of a verifier the
 -- app keeps): set on the ticket, carried through the OAuth state onto the code; the code
 -- is only exchanged with the matching verifier, so an intercepted deep link is useless.
+-- guest_user_id (code rows) = the ticket's guest. It is merged into the account ONLY at
+-- the verifier-proven exchange (POST /api/app/session) — never promoted in place by the
+-- OAuth callback, so a guest's bearer can never end up attached to someone's account.
 -- Idempotent: safe to re-run.
 
 CREATE TABLE IF NOT EXISTS app_login_codes (
@@ -19,7 +22,13 @@ CREATE TABLE IF NOT EXISTS app_login_codes (
   expires_at  timestamptz NOT NULL,
   used_at     timestamptz,
   challenge   text,
+  guest_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
   created_at  timestamptz NOT NULL DEFAULT now()
 );
 
+-- Columns added while 0019 was still unreleased: keep re-runs over an older copy safe.
+ALTER TABLE app_login_codes ADD COLUMN IF NOT EXISTS challenge text;
+ALTER TABLE app_login_codes ADD COLUMN IF NOT EXISTS guest_user_id uuid REFERENCES users(id) ON DELETE SET NULL;
+
 CREATE INDEX IF NOT EXISTS app_login_codes_expires_idx ON app_login_codes (expires_at);
+CREATE INDEX IF NOT EXISTS app_login_codes_user_idx ON app_login_codes (user_id);

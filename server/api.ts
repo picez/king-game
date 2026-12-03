@@ -43,7 +43,7 @@ import { adminEmails, handleAdminRoutes, handlePlayerFeedbackRoutes, type RouteH
 import { handleSolitaireRoutes } from './solitaire';
 import {
   bearerFrom, appVersionFrom, hasSessionCookie, isAppOrigin, appRedirect,
-  pkceChallenge, CHALLENGE_RE, VERIFIER_RE,
+  pkceChallenge, CHALLENGE_RE, VERIFIER_RE, applyAppLoginGuest,
 } from './appAuth';
 
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? '')
@@ -766,6 +766,18 @@ async function handleAppSession(req: IncomingMessage, res: ServerResponse): Prom
   const { isBanned } = await import('./admin/store');
   if (await isBanned(userId).catch(() => false)) return json(res, 403, { error: 'banned' }, corsHeaders(req));
 
+  // Only now — the verifier proved this is the app that minted the ticket — fold its guest
+  // into the account. A failed merge costs the guest's progress, never the sign-in.
+  if (consumed.guestUserId) {
+    try {
+      const { getProfile } = await import('./db/users');
+      const { mergeGuestInto } = await import('./db/merge');
+      await applyAppLoginGuest({ getProfile, mergeGuestInto }, { accountId: userId, guestUserId: consumed.guestUserId });
+    } catch (e) {
+      console.error('[King] app sign-in guest merge failed:', String((e as Error)?.message ?? e).split('\n')[0].slice(0, 200));
+    }
+  }
+
   const token = generateSessionToken();
   const { createSession } = await import('./db/sessions');
   await createSession({
@@ -909,7 +921,13 @@ async function handleGoogleCallback(req: IncomingMessage, res: ServerResponse): 
 
   const existing = await findUserByProviderAccount('google', identity.sub);
   let userId: string;
-  if (existing) {
+  if (appMode) {
+    // Stage 51.3: the account comes from the Google identity ALONE. The ticket's guest is
+    // neither promoted nor merged here — anyone can mint a ticket for their own guest and
+    // hand the start URL to someone else. It rides the code row and is merged only at the
+    // verifier-proven exchange (POST /api/app/session → applyAppLoginGuest).
+    userId = existing ?? await createAccountUser(profile);
+  } else if (existing) {
     userId = existing;
     if (payload.guestUserId && payload.guestUserId !== existing) {
       const { mergeGuestInto } = await import('./db/merge');
@@ -938,7 +956,7 @@ async function handleGoogleCallback(req: IncomingMessage, res: ServerResponse): 
     // The ticket's challenge rides the signed state onto the code (no challenge → no code).
     if (!payload.appChallenge) return fail('error');
     const { issueLoginCode } = await import('./db/appLogin');
-    const raw = await issueLoginCode('code', userId, 60, payload.appChallenge);
+    const raw = await issueLoginCode('code', userId, 60, payload.appChallenge, payload.guestUserId);
     return redirectApp(res, appRedirect('code', raw), [clearState]);
   }
 
