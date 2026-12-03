@@ -9,6 +9,20 @@ also reported at `GET /health/diagnostics` (`version` field).
 
 ## [Unreleased]
 
+### Added — Capacitor Android app (Stage 51)
+- **Native Android app** (`mobile/`, package `com.cardmajlis.app`, Capacitor): wraps the app-mode web build
+  (`npm run build:app` -> `dist-app/`) with a signed release APK/AAB. It replaces the TWA as the app path
+  (`android-twa/` is archived). Runbook and evidence table: `mobile/README.md`.
+- **Bearer-token auth for the app.** The server accepts `Authorization: Bearer` sessions next to the cookie
+  (`server/appAuth.ts`); the app keeps its token in Capacitor Preferences (no Android backup).
+- **App sign-in with PKCE.** Google sign-in runs in the system browser (Custom Tab) and returns through the
+  `com.cardmajlis.app://auth?code=...` deep link; the code is exchanged once for a token. Migration
+  **`0019_app_login`** (single-use login tickets/codes).
+- **Version gate.** `MIN_APP_VERSION` makes old app builds show an «update required» screen.
+- **Native back button.** Closes the topmost panel (`data-back-close` / `data-back-block` markers) and asks
+  before leaving at the menu root; no service worker, admin or install prompt inside the app.
+- **Play listing draft** in `docs/store/play-listing.md` (uk/en/de/ar, data-safety answers).
+
 ### Added — store readiness (Stage 50)
 - **Delete account.** Profile → «Видалити акаунт» (bottom of the page; two steps, ×4 languages) calls the new
   `DELETE /api/me` (`{ confirm: 'DELETE' }`): the `users` row goes, the schema cascades the player's own data

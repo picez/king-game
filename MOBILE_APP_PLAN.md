@@ -1,5 +1,11 @@
 # Mobile App Strategy — Android / iOS Plan (Stage 33.0)
 
+> **UPDATE (Stage 51, 2026-12-03): Capacitor is the app path; the TWA is archived.** The Android app is now a
+> Capacitor project in [`mobile/`](mobile/) (package `com.cardmajlis.app`, same signing key as the old TWA,
+> bearer-token auth + PKCE app sign-in through the system browser, see `mobile/README.md`). The TWA
+> recommendation below is kept as history; `android-twa/` is no longer built. iOS phase 2 (Capacitor +
+> WKWebView) waits for an Apple developer account.
+
 > **STATUS: DESIGNED (33.0); READINESS (33.1); SCAFFOLD (33.2); BUILD RUNBOOK (33.3); iOS DECISION (33.5);
 > iOS PWA HARDENING (33.6) DONE; BUILD TRIAGE (33.4) + OWNER-BUILD TRIAGE HARDENING (33.7) — awaiting owner
 > logs.** Stages 33.0–33.6 shipped as the **v0.4.2 "mobile app readiness"** patch (docs + the web-only iOS

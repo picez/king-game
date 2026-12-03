@@ -14,7 +14,7 @@ Use this file as the first read of a new session. It is intentionally short: per
 - Recent reconnect work: 5-minute orphan room TTL, same-user cross-device room discovery/reclaim via `FIND_MY_ROOMS -> MY_ROOMS -> RECLAIM_ROOM`.
 - Syrian 51: released local+online+stats+achievement; configurable elimination score 210/310/410/510; Count cards calculator; discard-to-open; joker replacement; meld cards use uniform slots.
 - Tutorials: scripted tutorials for 7 games (Poker added in Stage 37.4), not live practice; Hearts has a hub placeholder until phase 2. Hearts is now the 8th table game — All-Rounder needs all 8 games.
-- Android: TWA in `android-twa/`; a signed release APK/AAB (0.7.1) opens full-screen (server serves `assetlinks.json` for the release key). Google Play needs the Play App-Signing SHA-256 in `ANDROID_CERT_SHA256`.
+- Android: **Capacitor app in `mobile/`** (Stage 51; runbook + evidence table in `mobile/README.md`; signed builds go to the owner key folder `CardMajlisKeys/builds/`, never the repo). The old TWA in `android-twa/` is archived. Google Play needs the Play App-Signing SHA-256 in `ANDROID_CERT_SHA256`.
 - iOS: PWA-only for now; no native wrapper yet.
 
 ## Important rules / gotchas
@@ -29,6 +29,7 @@ Use this file as the first read of a new session. It is intentionally short: per
 
 
 ## Open / likely next work
+- **Stage 51 (Capacitor app) is on branch `capacitor-app`, not merged.** Open: apply prod migration `0019_app_login` after the deploy (local backup first); then the sign-in, online-room, delete-account and update-screen checks on the emulator (rows marked pending in `mobile/README.md`). Play Console identity/verification and the store submission are owner-only. iOS phase 2 (Capacitor + WKWebView) waits for an Apple developer account.
 - Daily: start with `npm run feedback:digest` (open bugs/wishes/complaints + server errors from prod) and fix those first.
 - Owner backlog of 2026-12-02 is done (bot difficulty, levels part 2, Hearts with people). Stages 48–49 are Unreleased — ship them in the next release.
 - Owner-only checks on real phones: victory tune after a match, voice «Приглушати фон», admin watch of a live game, solitaire drag & drop.

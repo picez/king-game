@@ -21,15 +21,60 @@ export JAVA_HOME="C:/Program Files/Android/Android Studio/jbr"   # Android Studi
 Gradle needs the SDK path: create `mobile/android/local.properties` (git-ignored) with
 `sdk.dir=C\:/Users/<you>/AppData/Local/Android/Sdk`.
 
-## Release (signed)
+## Release (signed APK + AAB)
 
 Release signing reads environment variables only (never commit keys). Without them the
-release build still configures, but is unsigned.
+release build still configures, but is unsigned. The owner-held key lives outside the repo
+(`C:\Users\User\CardMajlisKeys\`: `card-majlis-release.jks` and `KEYSTORE_PASSWORD.txt` with
+`keystore=`, `alias=`, `storePassword=`, `keyPassword=` lines). Map them to the env vars without printing them:
 
 ```bash
-export CM_KEYSTORE=/path/to/release.jks CM_KEYSTORE_PASS=... CM_KEY_ALIAS=... CM_KEY_PASS=...
-./gradlew assembleRelease         # APK;  ./gradlew bundleRelease for the Play .aab
+f=/c/Users/User/CardMajlisKeys/KEYSTORE_PASSWORD.txt
+g(){ grep -E "^$1=" "$f" | head -1 | cut -d= -f2- | tr -d '\r'; }
+export CM_KEYSTORE="C:/Users/User/CardMajlisKeys/card-majlis-release.jks"
+export CM_KEYSTORE_PASS="$(g storePassword)" CM_KEY_ALIAS="$(g alias)" CM_KEY_PASS="$(g keyPassword)"
+export JAVA_HOME="C:/Program Files/Android/Android Studio/jbr"
+npm run build:app && cd mobile && npx cap sync android && cd android \
+  && ./gradlew assembleRelease bundleRelease
 ```
+
+Outputs: `mobile/android/app/build/outputs/apk/release/app-release.apk` and
+`.../bundle/release/app-release.aab`. Copy them to `C:\Users\User\CardMajlisKeys\builds\CardMajlis-<version>-capacitor.apk/.aab`
+(never into the repo). Verify the signature:
+
+```bash
+"$LOCALAPPDATA/Android/Sdk/build-tools/<ver>/apksigner.bat" verify --print-certs app-release.apk
+# SHA-256 must be AF:FC:A7:44:...:8A:F1:EB (the same key as the old TWA)
+```
+
+R8/minify is on for release; the 0.9.0 build starts and plays fine with the default rules.
+`allowBackup` is off: the sign-in token lives in Capacitor Preferences and must not be restored to another device.
+
+## Emulator checks
+
+AVD `Medium_Phone_API_36.1` (start with PowerShell `Start-Process emulator.exe -avd Medium_Phone_API_36.1 -port 5556`),
+always address it as `adb -s emulator-5556`. Install: `adb -s emulator-5556 install -r app-release.apk`; launch:
+`adb -s emulator-5556 shell monkey -p com.cardmajlis.app -c android.intent.category.LAUNCHER 1`.
+Offline: `adb -s emulator-5556 shell cmd connectivity airplane-mode enable|disable`. Back button: `... input keyevent 4`.
+
+## Evidence (release APK 0.9.0, Android 36 emulator)
+
+| Check | Result | Date |
+|---|---|---|
+| App starts, menu shown, no JS errors in logcat | PASS | 2026-12-03 |
+| Safe-area insets (content below status bar and above nav bar) | PASS | 2026-12-03 |
+| Release APK signature SHA-256 AF:FC:A7:44:...:8A:F1:EB | PASS | 2026-12-03 |
+| Offline bot game (airplane mode on) | PASS | 2026-12-03 |
+| Solitaire opens | PASS | 2026-12-03 |
+| Back button closes a panel / solitaire to the menu | PASS | 2026-12-03 |
+| Back button at the menu root asks "Exit Card Majlis?" | PASS | 2026-12-03 |
+| Privacy link opens in the browser (Chrome Custom Tab) | PASS | 2026-12-03 |
+| Sticker picker absent in chat | pending prod deploy (needs an online room) | - |
+| Google sign-in round trip lands signed-in | pending prod deploy | - |
+| Online room create/join with a browser player | pending prod deploy | - |
+| Voice permission prompt | pending prod deploy | - |
+| Delete account | pending prod deploy | - |
+| `MIN_APP_VERSION=99.0.0` shows the update screen | pending prod deploy | - |
 
 ## Notes
 
