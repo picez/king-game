@@ -1,7 +1,7 @@
 // Stage 51.5 — Google sign-in through the system browser + deep link (PKCE).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  codeChallengeFor, parseAuthDeepLink, startAppSignIn, listenForAuthDeepLink, VERIFIER_KEY,
+  codeChallengeFor, parseAuthDeepLink, resetAppSignInForTests, startAppSignIn, listenForAuthDeepLink, VERIFIER_KEY,
 } from './appSignIn';
 import { getAppTokenSync, saveAppToken } from './native';
 
@@ -46,6 +46,7 @@ function memoryStorage(): Storage {
 }
 
 beforeEach(() => {
+  resetAppSignInForTests();
   vi.stubGlobal('localStorage', memoryStorage());
   open = vi.fn(async () => {});
   close = vi.fn(async () => {});
@@ -163,5 +164,24 @@ describe('listenForAuthDeepLink', () => {
     expect(done).toHaveBeenCalledTimes(1);
     expect(done).toHaveBeenCalledWith(true);
     expect(getAppTokenSync()).toBe('tokC');
+  });
+
+  it('re-registering with the same launch URL exchanges once and reports success once', async () => {
+    localStorage.setItem(VERIFIER_KEY, 'V'.repeat(43));
+    const url = 'com.cardmajlis.app://auth?code=again';
+    const w = (globalThis as unknown as { window: { Capacitor: { Plugins: { App: { getLaunchUrl?: unknown } } } } }).window;
+    w.Capacitor.Plugins.App.getLaunchUrl = vi.fn(async () => ({ url }));
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ token: 'tokD' })));
+    vi.stubGlobal('fetch', fetchMock);
+    const done = vi.fn();
+    const stop = listenForAuthDeepLink(BASE, done);
+    await tick(); await tick();
+    stop();
+    listenForAuthDeepLink(BASE, done);
+    await tick(); await tick(); await tick();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(done).toHaveBeenCalledWith(true);
+    expect(done).not.toHaveBeenCalledWith(false, expect.anything());
   });
 });

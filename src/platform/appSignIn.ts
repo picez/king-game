@@ -18,6 +18,15 @@ interface AppApi {
 }
 
 let memVerifier: string | null = null;
+/** Deep-link URLs already handled this process: getLaunchUrl() repeats for the whole process
+ *  and the listener may be re-registered (StrictMode, base change), so never exchange twice. */
+const handledUrls = new Set<string>();
+
+/** Test-only: forget handled URLs and the in-memory verifier. */
+export function resetAppSignInForTests(): void {
+  handledUrls.clear();
+  memVerifier = null;
+}
 
 function b64url(bytes: Uint8Array): string {
   let s = '';
@@ -59,9 +68,9 @@ export async function startAppSignIn(base: string): Promise<void> {
   });
   const data = res.ok ? ((await res.json().catch(() => null)) as { ticket?: string } | null) : null;
   if (!data?.ticket) throw new Error('login_ticket_failed');
-  storeVerifier(verifier);
   const browser = nativePlugin<BrowserApi>('Browser');
   if (!browser) throw new Error('browser_unavailable');
+  storeVerifier(verifier);
   // The start URL consumes the ticket: open it exactly once, never prefetch.
   await browser.open({ url: `${base}/auth/google/start?app=1&ticket=${encodeURIComponent(data.ticket)}` });
 }
@@ -111,12 +120,11 @@ export function listenForAuthDeepLink(
   let handle: ListenerHandle | null = null;
   const stop = () => { stopped = true; void Promise.resolve(handle?.remove()).catch(() => {}); };
 
-  let lastHandled: string | null = null;
-  const handle_ = (url: string) => {
+  const onUrl = (url: string) => {
     const link = parseAuthDeepLink(url);
     if (!link) return;
-    if (url === lastHandled) return; // launch URL + appUrlOpen can both carry the same link
-    lastHandled = url;
+    if (handledUrls.has(url)) return; // launch URL + appUrlOpen / re-registration repeat the link
+    handledUrls.add(url);
     void (async () => {
       try { await nativePlugin<BrowserApi>('Browser')?.close(); } catch { /* nothing open on Android */ }
       if ('error' in link) { clearVerifier(); onDone(false, link.error); return; }
@@ -125,9 +133,9 @@ export function listenForAuthDeepLink(
     })();
   };
 
-  void Promise.resolve(app.addListener('appUrlOpen', (e) => handle_(e?.url ?? '')))
+  void Promise.resolve(app.addListener('appUrlOpen', (e) => onUrl(e?.url ?? '')))
     .then((h) => { handle = h; if (stopped) stop(); }).catch(() => {});
   // Cold start: the app was killed while the browser was open, so the link launched it.
-  void Promise.resolve(app.getLaunchUrl?.()).then((l) => { if (l?.url && !stopped) handle_(l.url); }).catch(() => {});
+  void Promise.resolve(app.getLaunchUrl?.()).then((l) => { if (l?.url && !stopped) onUrl(l.url); }).catch(() => {});
   return stop;
 }
