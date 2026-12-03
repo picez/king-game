@@ -10,6 +10,8 @@ import { isAdminPath } from './net/admin'
 import { isNativeApp, loadAppToken, nativePlugin } from './platform/native'
 import { installAppFetch } from './platform/appFetch'
 import { installInviteLinks } from './platform/inviteLinks'
+import { installCrashReports } from './platform/crashReports'
+import AppErrorBoundary from './ui/components/AppErrorBoundary'
 
 // Admin panel (Stage 44.0) lives at /admin as its own lazy chunk + stylesheet.
 const AdminApp = lazy(() => import('./admin/AdminApp'))
@@ -17,7 +19,7 @@ const AdminApp = lazy(() => import('./admin/AdminApp'))
 // App mode (Stage 51.4): bearer-token fetch; the stored token is loaded before first render.
 // Incoming invite App Links (Stage 51.9) are captured from startup, before StartMenu mounts.
 const appReady: Promise<unknown> = isNativeApp()
-  ? (installAppFetch(), installInviteLinks(), loadAppToken())
+  ? (installAppFetch(), installCrashReports(), installInviteLinks(), loadAppToken())
   : Promise.resolve();
 
 void Promise.all([preloadInitialLang(), appReady]).then(() => {
@@ -27,7 +29,7 @@ void Promise.all([preloadInitialLang(), appReady]).then(() => {
         ? <Suspense fallback={null}><AdminApp /></Suspense>
         : (
           <LangProvider>
-            <App />
+            {isNativeApp() ? <AppErrorBoundary><App /></AppErrorBoundary> : <App />}
           </LangProvider>
         )}
     </StrictMode>,

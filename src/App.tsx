@@ -13,6 +13,7 @@ import { prefetchGameScreens, screenLoaders } from './gameScreens';
 import ScreenLoadBoundary from './ui/components/ScreenLoadBoundary';
 import CardTrailLayer from './ui/effects/CardTrail';
 import { isNativeApp } from './platform/native';
+import { setCrashScreen } from './platform/crashReports';
 import { closeTopDomLayer, hasBackStep, installBackButton, runBackStep } from './platform/backButton';
 import { useKeepAwake } from './platform/keepAwake';
 import { startInAppUpdate, type InAppUpdate } from './platform/storeFeedback';
@@ -57,6 +58,7 @@ export default function App() {
   const pwa = usePwa();
   const updateRequired = useSyncExternalStore(onUpdateRequired, isUpdateRequired);
   const toMenu = () => setMode({ kind: 'menu' });
+  useEffect(() => { setCrashScreen(mode.kind); }, [mode.kind]);
   useEffect(() => prefetchGameScreens(), []);
   // A report written over a running game; leaving the game closes it.
   const report = useSyncExternalStore(subscribeFeedbackSheet, feedbackSheet);

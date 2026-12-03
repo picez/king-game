@@ -142,6 +142,7 @@ function Errors() {
           <li key={e.id} className="adm-appeal">
             <div className="adm-appeal__head">
               <code>{e.where}</code>
+              {e.where.startsWith('app:') && <span className="adm-pill">Застосунок</span>}
               <span className="adm-pill">×{e.count}</span>
               <span className="adm-muted">перша {fmtDate(e.firstAt)} · остання {fmtDate(e.lastAt)}</span>
             </div>

@@ -16,6 +16,8 @@ export const AR: Record<string, string> = {
   'pwa.dismiss': 'إخفاء',
   'pwa.updateTitle': 'تحديث متاح',
   'pwa.refresh': 'تحديث',
+  'app.crashTitle': 'حدث خطأ ما. يرجى إعادة تحميل التطبيق.',
+  'app.crashReload': 'إعادة التحميل',
   'pwa.offline': 'أنت غير متصل. قد تعمل الألعاب المحلية.',
   'app.exitConfirm': 'الخروج من Card Majlis؟',
   // ===== Quick rules / help hub (Stage 22.0) =====

@@ -16,6 +16,8 @@ export const EN: Record<string, string> = {
   'pwa.dismiss': 'Dismiss',
   'pwa.updateTitle': 'Update available',
   'pwa.refresh': 'Refresh',
+  'app.crashTitle': 'Something went wrong. Please reload the app.',
+  'app.crashReload': 'Reload',
   'pwa.offline': "You're offline. Local games may still work.",
   'app.exitConfirm': 'Exit Card Majlis?',
   // ===== Quick rules / help hub (Stage 22.0) =====

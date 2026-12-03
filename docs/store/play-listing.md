@@ -73,6 +73,7 @@ Card Majlis مجلس ورق للأصدقاء. ثماني ألعاب طاولة: 
 | User IDs | Collected: an internal account id, or an anonymous guest key for a guest profile. |
 | Messages / user-generated content | Collected: player feedback (bug reports, ideas, player reports) sent from the game is stored with the profile so an admin can read and reply. |
 | App info / device | Collected for security: each session stores a one-way hash of the IP address (the raw IP is only used in memory for rate limiting) and the user agent string. In the app the sign-in token is stored on the device. |
+| App info: crash logs / diagnostics | Collected, not shared: the app sends error reports (error text, app version, screen) to our own server only to fix bugs; no chat, no names, no third-party crash service; deleted after 30 days. |
 | Audio | Voice chat is peer-to-peer (WebRTC; a Cloudflare relay only when needed). Not recorded, not stored. Microphone is asked only when the player turns voice on. |
 | Location, contacts, financial, health | Not collected. Room chat lives in server memory only while the room exists and is never written to the database (feedback messages: see above). |
 | Advertising / analytics | None: no ads, no analytics SDKs, no tracking. |

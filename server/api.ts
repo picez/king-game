@@ -42,6 +42,7 @@ import {
 } from './oauthState';
 import { adminEmails, handleAdminRoutes, handlePlayerFeedbackRoutes, type RouteHelpers } from './admin/routes';
 import { handleSolitaireRoutes } from './solitaire';
+import { allowAppErrorReport, sanitizeAppErrorReport, APP_ERROR_BODY_MAX } from './appErrorReports';
 import {
   bearerFrom, appVersionFrom, hasSessionCookie, isAppOrigin, appRedirect,
   pkceChallenge, CHALLENGE_RE, VERIFIER_RE, applyAppLoginGuest,
@@ -995,6 +996,24 @@ async function handleGoogleCallback(req: IncomingMessage, res: ServerResponse): 
   redirectLogin(req, res, 'success', [clearState, sessionCookie]);
 }
 
+/**
+ * POST /api/app/error (Stage 52.5) — the store app reports a crash into the admin error
+ * list. App requests only (X-App-Version); per-IP limited; 8 KB body; stored in
+ * server_errors as `app:<screen>@<version>` with a server-side fingerprint.
+ */
+async function handleAppError(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const version = appVersionFrom(req);
+  if (version === null) return json(res, 404, { error: 'not_found' }, corsHeaders(req));
+  if (!allowAppErrorReport(clientIp(req) ?? 'unknown')) {
+    return json(res, 429, { error: 'rate_limited', message: 'Too many reports.' }, corsHeaders(req));
+  }
+  const item = sanitizeAppErrorReport(await readJsonBody(req, APP_ERROR_BODY_MAX), version);
+  if (!item) return json(res, 400, { error: 'invalid_report' }, corsHeaders(req));
+  const { upsertErrors } = await import('./admin/store');
+  await upsertErrors([item]);
+  json(res, 200, { ok: true }, corsHeaders(req));
+}
+
 function clientIp(req: IncomingMessage): string | null {
   const fwd = req.headers['x-forwarded-for'];
   if (typeof fwd === 'string' && fwd) return fwd.split(',')[0].trim();
@@ -1187,6 +1206,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     // Store app Google sign-in (Stage 51.3): bearer optional / the code is the credential.
     if (path === '/api/app/login-ticket' && method === 'POST') return await handleAppLoginTicket(req, res);
     if (path === '/api/app/session' && method === 'POST') return await handleAppSession(req, res);
+    if (path === '/api/app/error' && method === 'POST') return await handleAppError(req, res);
     if (path === '/api/games/king/leaderboard' && method === 'GET') return await handleGetKingLeaderboard(req, res);
     if (path === '/api/games/durak/leaderboard' && method === 'GET') return await handleGetDurakLeaderboard(req, res);
     if (path === '/api/games/deberc/leaderboard' && method === 'GET') return await handleGetDebercLeaderboard(req, res);

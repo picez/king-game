@@ -16,6 +16,8 @@ export const UK: Record<string, string> = {
   'pwa.dismiss': 'Сховати',
   'pwa.updateTitle': 'Доступне оновлення',
   'pwa.refresh': 'Оновити',
+  'app.crashTitle': 'Щось пішло не так. Перезапустіть застосунок.',
+  'app.crashReload': 'Перезапустити',
   'pwa.offline': 'Ви офлайн. Локальні ігри можуть працювати.',
   'app.exitConfirm': 'Вийти з Card Majlis?',
   // ===== Quick rules / help hub (Stage 22.0) =====
