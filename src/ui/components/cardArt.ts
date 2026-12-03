@@ -1,5 +1,6 @@
 import type { Rank, Suit } from '../../models/types';
 import type { AppTheme } from './appTheme';
+import { isNativeApp } from '../../platform/native';
 
 /**
  * Maps a (suit, rank) to its production face-artwork URL under
@@ -38,7 +39,9 @@ export function cardFaceUrl(suit: Suit | undefined, rank: Rank | undefined): str
   if (!ART_SUITS.includes(suit)) return null;
   if (!ART_RANKS.includes(rank)) return null;
   const base = import.meta.env.BASE_URL ?? '/';
-  return `${base}cards/faces/${cardFaceFile(suit, rank)}`;
+  const url = `${base}cards/faces/${cardFaceFile(suit, rank)}`;
+  // The app package ships WebP only (Stage 52.6): its WebView always renders it.
+  return isNativeApp() ? cardFaceWebpUrl(url) : url;
 }
 
 /**
@@ -133,7 +136,8 @@ export function cardBackToSetting(choice: CardBackChoice): 'classic' | 'green' |
  */
 export function cardBackUrl(style: CardBackArt = 'green'): string {
   const base = import.meta.env.BASE_URL ?? '/';
-  return `${base}cards/back/back-${style}.png`;
+  const url = `${base}cards/back/back-${style}.png`;
+  return isNativeApp() ? url.replace(/\.png$/, '.webp') : url;
 }
 export const CARD_BACK_URL = cardBackUrl();
 

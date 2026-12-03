@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { rmSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { dropPngTwins } from './app-assets.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = 'dist-app';
@@ -31,3 +32,11 @@ if (left.length) {
   process.exit(1);
 }
 console.log(`[build-app] ${OUT} ready (stripped ${strip.join(', ')})`);
+
+// Stage 52.6: the WebView always renders WebP, so PNGs with a WebP twin are dead weight.
+const { dropped, dangling } = dropPngTwins(join(ROOT, OUT));
+if (dangling.length) {
+  console.error(`[build-app] FAILED: dropped PNGs still referenced: ${dangling.join(', ')}`);
+  process.exit(1);
+}
+console.log(`[build-app] dropped ${dropped.length} PNGs that have a WebP twin`);

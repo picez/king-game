@@ -1,6 +1,10 @@
 // Stage 51.8 — source-shape checks for the Capacitor Android project + app build.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+// @ts-expect-error plain .mjs build helper, no type declarations
+import { dropPngTwins } from '../scripts/app-assets.mjs';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -47,5 +51,32 @@ describe('Capacitor app build (Stage 51.8)', () => {
     expect(entry).not.toContain('@capacitor');
     expect(main).toContain('registerPlugin(InAppReviewPlugin.class)');
     expect(read('mobile/android/app/src/main/java/com/cardmajlis/app/InAppReviewPlugin.java')).toContain('name = "InAppReview"');
+  });
+
+  it('Stage 52.6: drops PNGs only when a WebP twin exists and rewrites references', () => {
+    const d = mkdtempSync(join(tmpdir(), 'appassets-'));
+    try {
+      mkdirSync(join(d, 'cards/faces'), { recursive: true });
+      mkdirSync(join(d, 'visual/icons'), { recursive: true });
+      mkdirSync(join(d, 'assets'), { recursive: true });
+      for (const f of ['cards/faces/spades-a.png', 'cards/faces/spades-a.webp', 'visual/finish-frame.png',
+        'visual/icons/game-king.png', 'visual/felt-tile.png', 'visual/felt-tile.webp']) writeFileSync(join(d, f), 'x');
+      writeFileSync(join(d, 'assets/a.css'), "a{background:url('/visual/felt-tile.png') ,url(/visual/finish-frame.png)}");
+      const r = dropPngTwins(d);
+      expect(r.dropped.sort()).toEqual(['cards/faces/spades-a.png', 'visual/felt-tile.png']);
+      expect(r.dangling).toEqual([]);
+      expect(existsSync(join(d, 'cards/faces/spades-a.png'))).toBe(false);
+      expect(existsSync(join(d, 'visual/finish-frame.png'))).toBe(true); // no twin: kept
+      expect(existsSync(join(d, 'visual/icons/game-king.png'))).toBe(true);
+      const css = readFileSync(join(d, 'assets/a.css'), 'utf8');
+      expect(css).toContain('/visual/felt-tile.webp');
+      expect(css).toContain('/visual/finish-frame.png');
+    } finally { rmSync(d, { recursive: true, force: true }); }
+  });
+
+  it('Stage 52.6: build-app.mjs drops twins and fails on dangling references', () => {
+    const s = read('scripts/build-app.mjs');
+    expect(s).toContain('dropPngTwins');
+    expect(s).toMatch(/dangling/);
   });
 });

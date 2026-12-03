@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -226,5 +226,19 @@ describe('source-swap does not break spades/clubs mapping', () => {
       const club = readFileSync(join(FACES, cardFaceFile('clubs', rank)));
       expect(spade.equals(club), `spades-${rank} must differ from clubs-${rank}`).toBe(false);
     }
+  });
+});
+
+describe('app mode resolves card art to WebP (Stage 52.6)', () => {
+  afterEach(() => vi.unstubAllEnvs());
+  it('web keeps PNG identity URLs', () => {
+    expect(cardFaceUrl('spades', 'A')).toMatch(/spades-a\.png$/);
+    expect(cardBackUrl('red')).toMatch(/back-red\.png$/);
+  });
+  it('native app points faces and backs at the WebP twin', () => {
+    vi.stubEnv('VITE_APP_TARGET', 'native');
+    expect(cardFaceUrl('spades', 'A')).toMatch(/spades-a\.webp$/);
+    expect(cardFaceWebpUrl(cardFaceUrl('hearts', '10')!)).toMatch(/hearts-10\.webp$/);
+    expect(cardBackUrl('royal')).toMatch(/back-royal\.webp$/);
   });
 });
