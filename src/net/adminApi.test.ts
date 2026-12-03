@@ -68,7 +68,9 @@ describe('admin guards', () => {
   it('a ban blocks the guest session and the Google sign-in', () => {
     const api = read('server/api.ts');
     expect(api).toContain("if (await isBanned(user.id).catch(() => false)) return json(res, 403, { error: 'banned' }");
-    expect(api).toMatch(/redirectLogin\(req, res, 'banned'/);
+    // Stage 51.3: the callback's `fail()` ends on /?login=banned (web) or the app deep link.
+    expect(api).toContain("if (await isBanned(userId).catch(() => false)) return fail('banned');");
+    expect(api).toContain(": redirectLogin(req, res, status, [clearState])");
   });
 
   it('the backup never exports sessions or avatar bytes', () => {

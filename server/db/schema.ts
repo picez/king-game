@@ -377,3 +377,24 @@ export type PokerWalletsTable = typeof pokerWallets;
 export type PokerLedgerTable = typeof pokerLedger;
 export type PokerMatchSettlementsTable = typeof pokerMatchSettlements;
 export type PokerMatchesTable = typeof pokerMatches;
+
+// ---------------------------------------------------------------------------
+// Stage 51.3 — single-use login secrets for the store app's Google sign-in
+// (migration 0019_app_login.sql). Only the peppered hash is stored.
+// ---------------------------------------------------------------------------
+
+export const appLoginCodes = pgTable('app_login_codes', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  /** 'ticket' (app → /auth/google/start, 120 s) | 'code' (callback → app, 60 s). */
+  kind: text('kind').notNull(),
+  /** SHA-256(raw + SESSION_SECRET) — never the raw value. Unique. */
+  codeHash: text('code_hash').notNull().unique(),
+  /** The guest to merge (ticket) or the signed-in user (code); null = none. */
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  /** Set by the one atomic consume; a used row is never accepted again. */
+  usedAt: timestamp('used_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type AppLoginCodesTable = typeof appLoginCodes;

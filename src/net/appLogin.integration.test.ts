@@ -1,0 +1,57 @@
+// ---------------------------------------------------------------------------
+// Stage 51.3 — one-time app login codes against a REAL PostgreSQL.
+//
+// SKIPPED unless TEST_DATABASE_URL points at a database migrated through 0019:
+//
+//   docker run -d --name kg-pg-51 -e POSTGRES_PASSWORD=test -e POSTGRES_DB=kingtest \
+//     -p 55451:5432 postgres:16-alpine
+//   DATABASE_URL=postgres://postgres:test@localhost:55451/kingtest npm run db:migrate
+//   TEST_DATABASE_URL=postgres://postgres:test@localhost:55451/kingtest \
+//     npx vitest run src/net/appLogin.integration.test.ts
+// ---------------------------------------------------------------------------
+
+import { describe, it, expect } from 'vitest';
+
+const URL_ = process.env.TEST_DATABASE_URL;
+
+async function repo() { process.env.DATABASE_URL = URL_; return import('../../server/db/appLogin'); }
+async function newAccount(): Promise<string> {
+  process.env.DATABASE_URL = URL_;
+  const users = await import('../../server/db/users');
+  return users.createAccountUser({ email: null, name: `APP-${Date.now()}`, emailVerified: false });
+}
+
+describe.skipIf(!URL_)('app login codes on Postgres (Stage 51.3)', () => {
+  it('a code is consumed exactly once', async () => {
+    const r = await repo();
+    const userId = await newAccount();
+    const raw = await r.issueLoginCode('code', userId, 60);
+    expect(raw).toMatch(/^[A-Za-z0-9_-]{40,}$/);
+    expect(await r.consumeLoginCode('code', raw, new Date())).toEqual({ userId });
+    expect(await r.consumeLoginCode('code', raw, new Date())).toBeNull();
+  });
+
+  it('a ticket without a guest consumes to userId null', async () => {
+    const r = await repo();
+    const raw = await r.issueLoginCode('ticket', null, 120);
+    expect(await r.consumeLoginCode('ticket', raw, new Date())).toEqual({ userId: null });
+  });
+
+  it('the kind must match (a ticket is not a code)', async () => {
+    const r = await repo();
+    const raw = await r.issueLoginCode('ticket', null, 120);
+    expect(await r.consumeLoginCode('code', raw, new Date())).toBeNull();
+    expect(await r.consumeLoginCode('ticket', raw, new Date())).toEqual({ userId: null });
+  });
+
+  it('an expired code (ttl 0) is refused', async () => {
+    const r = await repo();
+    const raw = await r.issueLoginCode('code', null, 0);
+    expect(await r.consumeLoginCode('code', raw, new Date(Date.now() + 1))).toBeNull();
+  });
+
+  it('an unknown code is refused', async () => {
+    const r = await repo();
+    expect(await r.consumeLoginCode('code', 'no-such-code-0123456789abcdef', new Date())).toBeNull();
+  });
+});

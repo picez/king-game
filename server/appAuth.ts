@@ -86,3 +86,14 @@ export function pickProtocol(protocols: Set<string>): string | false {
 export function hasSessionCookie(req: IncomingMessage): boolean {
   return Object.prototype.hasOwnProperty.call(parseCookies(req.headers.cookie), SESSION_COOKIE);
 }
+
+/** The app's deep-link scheme + host for the end of a Google sign-in (Stage 51.3). */
+const APP_AUTH_LINK = 'com.cardmajlis.app://auth';
+
+/**
+ * Stage 51.3 — the deep link the OAuth flow ends on in app mode:
+ * `com.cardmajlis.app://auth?code=<one-time code>` or `…?error=<status>`.
+ */
+export function appRedirect(kind: 'code' | 'error', value: string): string {
+  return `${APP_AUTH_LINK}?${kind}=${encodeURIComponent(value)}`;
+}

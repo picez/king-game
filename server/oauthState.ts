@@ -29,6 +29,12 @@ export interface OAuthStatePayload {
   guestUserId: string | null;
   /** Issued-at (epoch seconds) for TTL enforcement. */
   iat: number;
+  /**
+   * Stage 51.3: the flow was started by the store app (`?app=1`) — the callback ends on
+   * the app deep link with a one-time code instead of a session cookie. Optional so a
+   * state cookie signed before this field existed still verifies (= web flow).
+   */
+  app?: boolean;
 }
 
 /** A URL-safe high-entropy token (default 256 bits). */

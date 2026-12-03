@@ -37,11 +37,11 @@ import {
   googleConfig, buildAuthUrl, exchangeCode, decodeIdToken, validateIdClaims, isLinkableIdentity,
 } from './googleOAuth';
 import {
-  makePkce, signState, verifyState, statesMatch, randomToken,
+  makePkce, signState, verifyState, statesMatch, randomToken, type OAuthStatePayload,
 } from './oauthState';
 import { adminEmails, handleAdminRoutes, handlePlayerFeedbackRoutes, type RouteHelpers } from './admin/routes';
 import { handleSolitaireRoutes } from './solitaire';
-import { bearerFrom, appVersionFrom, hasSessionCookie, isAppOrigin } from './appAuth';
+import { bearerFrom, appVersionFrom, hasSessionCookie, isAppOrigin, appRedirect } from './appAuth';
 
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? '')
   .split(',').map((s) => s.trim()).filter(Boolean);
@@ -709,6 +709,60 @@ async function handleGetPokerLeaderboard(req: IncomingMessage, res: ServerRespon
   json(res, 200, { gameType: 'poker', leaderboard: await getPokerLeaderboard(20, selfUserId) }, corsHeaders(req));
 }
 
+// ── store app sign-in (Stage 51.3) ──────────────────────────────────────────
+// Google sign-in for the Capacitor app runs in the SYSTEM browser, which cannot hand
+// the app a cookie. The hand-over is two single-use secrets (server/db/appLogin.ts):
+//   1. POST /api/app/login-ticket → { ticket } (120 s; carries the app's guest);
+//   2. GET /auth/google/start?app=1&ticket=… → Google → callback → 302
+//      com.cardmajlis.app://auth?code=… (60 s);
+//   3. POST /api/app/session { code } → { token } (a normal session, used as a bearer).
+
+/**
+ * POST /api/app/login-ticket — mints the ticket the app opens the browser with. Only a
+ * cookie-less bearer can name the guest to merge, and only if that user IS a guest; a
+ * signed-in account (or no bearer) yields a ticket with no guest.
+ */
+async function handleAppLoginTicket(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  let guestUserId: string | null = null;
+  if (!hasSessionCookie(req) && bearerFrom(req) !== null) {
+    const sessionUserId = await resolveUserId(req);
+    if (sessionUserId) {
+      const { getProfile } = await import('./db/users');
+      const profile = await getProfile(sessionUserId);
+      if (profile?.isGuest) guestUserId = sessionUserId;
+    }
+  }
+  const { issueLoginCode } = await import('./db/appLogin');
+  const ticket = await issueLoginCode('ticket', guestUserId, 120);
+  json(res, 200, { ticket }, corsHeaders(req));
+}
+
+/**
+ * POST /api/app/session { code } — exchanges the one-time code from the deep link for a
+ * session token, returned in the body (the app sends it as a bearer; no cookie is set).
+ * Unknown / used / expired → 400 invalid_code; a ban landed since the callback → 403.
+ */
+async function handleAppSession(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const body = await readJsonBody(req);
+  const code = typeof body.code === 'string' ? body.code : '';
+  const { consumeLoginCode } = await import('./db/appLogin');
+  const consumed = code ? await consumeLoginCode('code', code, new Date()) : null;
+  if (!consumed || !consumed.userId) return json(res, 400, { error: 'invalid_code' }, corsHeaders(req));
+  const userId = consumed.userId;
+  const { isBanned } = await import('./admin/store');
+  if (await isBanned(userId).catch(() => false)) return json(res, 403, { error: 'banned' }, corsHeaders(req));
+
+  const token = generateSessionToken();
+  const { createSession } = await import('./db/sessions');
+  await createSession({
+    userId, tokenHash: hashSessionToken(token),
+    expiresAt: new Date(Date.now() + sessionTtlSeconds() * 1000),
+    userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'].slice(0, 256) : null,
+    ipHash: hashIp(clientIp(req)),
+  });
+  json(res, 200, { token }, corsHeaders(req));
+}
+
 // ── Google OAuth (Stage 6) ──────────────────────────────────────────────────
 
 function nowSec(): number { return Math.floor(Date.now() / 1000); }
@@ -730,6 +784,24 @@ function setStateCookie(res: ServerResponse, value: string): void {
   }));
 }
 
+/** The expired state cookie (sent on every callback outcome). */
+function clearStateCookie(): string {
+  return serializeCookie(OAUTH_STATE_COOKIE, '', { httpOnly: true, secure: cookieSecure(), sameSite: 'Lax', path: '/', maxAgeSec: 0 });
+}
+
+/** The verified OAuth state of this request (signed cookie), or null. Never throws. */
+function oauthStateFrom(req: IncomingMessage): OAuthStatePayload | null {
+  return verifyState(parseCookies(req.headers.cookie)[OAUTH_STATE_COOKIE], statePepper(), nowSec());
+}
+
+/** Stage 51.3: 302 to the app's deep link (`appRedirect`). Never cached. */
+function redirectApp(res: ServerResponse, location: string, cookies: string[] = []): void {
+  const headers: Record<string, string | string[]> = { location, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' };
+  if (cookies.length) headers['set-cookie'] = cookies;
+  res.writeHead(302, headers);
+  res.end();
+}
+
 /** Redirects to the app root with a `?login=success|error|banned` flag. */
 function redirectLogin(req: IncomingMessage, res: ServerResponse, status: 'success' | 'error' | 'banned', cookies: string[] = []): void {
   const headers: Record<string, string | string[]> = { location: `${appBaseFrom(req)}/?login=${status}` };
@@ -744,20 +816,36 @@ function redirectLogin(req: IncomingMessage, res: ServerResponse, status: 'succe
  * can merge it. Returns 503 `oauth_disabled` (no crash) when env is unset.
  */
 async function handleGoogleStart(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  // Stage 51.3: `?app=1` = started by the store app (ends on its deep link, not a cookie).
+  const url = new URL(req.url ?? '', 'http://localhost');
+  const appMode = url.searchParams.get('app') === '1';
   const cfg = googleConfig();
   if (!cfg) {
-    return json(res, 503, { error: 'oauth_disabled', message: 'Google sign-in is not configured. Set GOOGLE_CLIENT_ID/SECRET/REDIRECT_URI.' }, corsHeaders(req));
+    return appMode ? redirectApp(res, appRedirect('error', 'error'))
+      : json(res, 503, { error: 'oauth_disabled', message: 'Google sign-in is not configured. Set GOOGLE_CLIENT_ID/SECRET/REDIRECT_URI.' }, corsHeaders(req));
   }
   if (!isDbEnabled()) {
-    return json(res, 503, { error: 'db_disabled', message: 'Sign-in requires a database.' }, corsHeaders(req));
+    return appMode ? redirectApp(res, appRedirect('error', 'error'))
+      : json(res, 503, { error: 'db_disabled', message: 'Sign-in requires a database.' }, corsHeaders(req));
   }
   let guestUserId: string | null = null;
-  try { guestUserId = await resolveUserId(req); } catch { guestUserId = null; }
+  if (appMode) {
+    // The guest comes ONLY from the app's single-use ticket; this browser's own session
+    // cookie (a different person's, possibly) is ignored. No valid ticket → no sign-in.
+    const { consumeLoginCode } = await import('./db/appLogin');
+    const consumed = await consumeLoginCode('ticket', url.searchParams.get('ticket') ?? '', new Date());
+    if (!consumed) return redirectApp(res, appRedirect('error', 'error'));
+    guestUserId = consumed.userId;
+  } else {
+    try { guestUserId = await resolveUserId(req); } catch { guestUserId = null; }
+  }
 
   const state = randomToken();
   const { verifier, challenge } = makePkce();
   const nonce = randomToken(16);
-  const cookie = signState({ state, codeVerifier: verifier, nonce, guestUserId, iat: nowSec() }, statePepper());
+  const cookie = signState({
+    state, codeVerifier: verifier, nonce, guestUserId, iat: nowSec(), ...(appMode ? { app: true } : {}),
+  }, statePepper());
   setStateCookie(res, cookie);
   res.writeHead(302, { location: buildAuthUrl(cfg, { state, codeChallenge: challenge, nonce }) });
   res.end();
@@ -772,24 +860,30 @@ async function handleGoogleStart(req: IncomingMessage, res: ServerResponse): Pro
  */
 async function handleGoogleCallback(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const cfg = googleConfig();
-  const clearState = serializeCookie(OAUTH_STATE_COOKIE, '', { httpOnly: true, secure: cookieSecure(), sameSite: 'Lax', path: '/', maxAgeSec: 0 });
-  if (!cfg || !isDbEnabled()) return redirectLogin(req, res, 'error', [clearState]);
+  const clearState = clearStateCookie();
+  // The signed state cookie says whether the store app started this flow (Stage 51.3):
+  // then every outcome ends on the app's deep link and NO session cookie is ever set.
+  const payload = oauthStateFrom(req);
+  const appMode = payload?.app === true;
+  const fail = (status: 'error' | 'banned'): void => (appMode
+    ? redirectApp(res, appRedirect('error', status), [clearState])
+    : redirectLogin(req, res, status, [clearState]));
+  if (!cfg || !isDbEnabled()) return fail('error');
 
   const url = new URL(req.url ?? '', 'http://localhost');
   const code = url.searchParams.get('code');
   const stateParam = url.searchParams.get('state');
-  if (url.searchParams.get('error') || !code) return redirectLogin(req, res, 'error', [clearState]);
+  if (url.searchParams.get('error') || !code) return fail('error');
 
-  const payload = verifyState(parseCookies(req.headers.cookie)[OAUTH_STATE_COOKIE], statePepper(), nowSec());
-  if (!payload || !statesMatch(payload.state, stateParam)) return redirectLogin(req, res, 'error', [clearState]);
+  if (!payload || !statesMatch(payload.state, stateParam)) return fail('error');
 
   const tokens = await exchangeCode(cfg, code, payload.codeVerifier);
   const identity = validateIdClaims(decodeIdToken(tokens?.id_token), cfg.clientId, nowSec(), payload.nonce);
-  if (!identity) return redirectLogin(req, res, 'error', [clearState]);
+  if (!identity) return fail('error');
   // БЕЗ-5: refuse to link a Google account whose email Google has not verified.
   if (!isLinkableIdentity(identity)) {
     console.warn('[King] Google sign-in rejected: email not verified');
-    return redirectLogin(req, res, 'error', [clearState]);
+    return fail('error');
   }
 
   const { findUserByProviderAccount, linkProviderAccount } = await import('./db/authAccounts');
@@ -819,7 +913,15 @@ async function handleGoogleCallback(req: IncomingMessage, res: ServerResponse): 
   });
   // A banned account is linked (so the ban keeps matching it) but gets NO session.
   const { isBanned } = await import('./admin/store');
-  if (await isBanned(userId).catch(() => false)) return redirectLogin(req, res, 'banned', [clearState]);
+  if (await isBanned(userId).catch(() => false)) return fail('banned');
+
+  if (appMode) {
+    // Stage 51.3: hand the app a 60 s single-use code via its deep link; the app trades
+    // it for a token at POST /api/app/session. No session is created here.
+    const { issueLoginCode } = await import('./db/appLogin');
+    const raw = await issueLoginCode('code', userId, 60);
+    return redirectApp(res, appRedirect('code', raw), [clearState]);
+  }
 
   // Issue a fresh session for the resolved user.
   const token = generateSessionToken();
@@ -944,13 +1046,17 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
   if (path === '/auth/google/start' && method === 'GET') {
     return handleGoogleStart(req, res).catch((e) => {
       console.error('[King] oauth start failed:', String((e as Error)?.message ?? e).split('\n')[0].slice(0, 200));
-      if (!res.headersSent) json(res, 503, { error: 'oauth_error', message: 'Sign-in is temporarily unavailable.' }, corsHeaders(req));
+      if (res.headersSent) return;
+      if (new URL(req.url ?? '', 'http://localhost').searchParams.get('app') === '1') redirectApp(res, appRedirect('error', 'error'));
+      else json(res, 503, { error: 'oauth_error', message: 'Sign-in is temporarily unavailable.' }, corsHeaders(req));
     });
   }
   if (path === '/auth/google/callback' && method === 'GET') {
     return handleGoogleCallback(req, res).catch((e) => {
       console.error('[King] oauth callback failed:', String((e as Error)?.message ?? e).split('\n')[0].slice(0, 200));
-      if (!res.headersSent) redirectLogin(req, res, 'error');
+      if (res.headersSent) return;
+      if (oauthStateFrom(req)?.app === true) redirectApp(res, appRedirect('error', 'error'), [clearStateCookie()]);
+      else redirectLogin(req, res, 'error');
     });
   }
 
@@ -1012,6 +1118,9 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     if (path === '/api/me' && method === 'GET') return await handleMe(req, res);
     if (path === '/api/guest-session' && method === 'POST') return await handleGuestSession(req, res);
     if (path === '/api/logout' && method === 'POST') return await handleLogout(req, res);
+    // Store app Google sign-in (Stage 51.3): bearer optional / the code is the credential.
+    if (path === '/api/app/login-ticket' && method === 'POST') return await handleAppLoginTicket(req, res);
+    if (path === '/api/app/session' && method === 'POST') return await handleAppSession(req, res);
     if (path === '/api/games/king/leaderboard' && method === 'GET') return await handleGetKingLeaderboard(req, res);
     if (path === '/api/games/durak/leaderboard' && method === 'GET') return await handleGetDurakLeaderboard(req, res);
     if (path === '/api/games/deberc/leaderboard' && method === 'GET') return await handleGetDebercLeaderboard(req, res);

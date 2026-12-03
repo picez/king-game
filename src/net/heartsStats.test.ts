@@ -68,9 +68,10 @@ describe('Hearts stats wiring', () => {
     expect(api).toContain('/api/games/hearts/leaderboard');
   });
 
-  it('no migration: the latest is still 0018 and none mentions hearts', () => {
+  it('no migration for Hearts: none mentions hearts', () => {
+    // (Stage 51.3 added 0019_app_login — unrelated to Hearts — so "latest is 0018" no longer holds.)
     const files = readdirSync(join(process.cwd(), 'server/db/migrations')).filter((f) => f.endsWith('.sql')).sort();
-    expect(files.at(-1)).toMatch(/^0018_/);
+    expect(files.some((f) => /^0018_/.test(f))).toBe(true);
     for (const f of files) expect(read(`server/db/migrations/${f}`)).not.toMatch(/'hearts'/);
   });
 
