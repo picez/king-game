@@ -9,6 +9,16 @@ also reported at `GET /health/diagnostics` (`version` field).
 
 ## [Unreleased]
 
+### Changed — cleanup and lighter downloads (Stage 49)
+- **Card faces load ~85% lighter.** All 52 faces now have a WebP twin (q90, lossless alpha): 9.7 MB → 1.3 MB,
+  no visible change. `CardView` prefers it through `<picture>`, the preloader fetches it, the PNG stays the
+  fallback; `npm run visuals:webp` regenerates them.
+- **Dead code removed:** the unused `GamesMatrix` component and its styles, other unused CSS rules
+  (old game selector, finished title, avatar chip), and the retired `legacy/server-relay.mjs` (Stage 8.6;
+  kept in git history).
+- **`NEXT_SESSION_MEMORY.md` is short again** (190 KB → 8 KB): the Stage 37.7 – 40.1 notes moved to
+  `docs/archive/NEXT_SESSION_STAGES_37-40.md`.
+
 ### Changed — polish (Stage 48.3)
 - **Solitaire and solo Hearts finish** now play the worn victory effect and tune, like the table games.
 - **Card-back PNG fallbacks** of the six level backs are palette-quantized (256 colours): ~0.5 MB → ~0.2 MB

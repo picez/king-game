@@ -2,7 +2,7 @@
 // itself, so a card that mounted again (drawn from the stock, moved to another pile)
 // showed the text fallback for a frame or two before the same, long-cached artwork.
 
-import { ART_RANKS, ART_SUITS, cardFaceUrl } from './cardArt';
+import { ART_RANKS, ART_SUITS, cardFaceUrl, cardFaceWebpUrl } from './cardArt';
 
 /** Loaded URL → an element that keeps the image in the browser's memory cache. */
 const loaded = new Map<string, HTMLImageElement | null>();
@@ -13,7 +13,8 @@ export const isArtLoaded = (url: string): boolean => loaded.has(url);
 export function markArtLoaded(url: string, keep?: HTMLImageElement): void {
   if (loaded.has(url)) return;
   let img = keep ?? null;
-  if (!img && typeof Image !== 'undefined') { img = new Image(); img.src = url; }
+  // Keys are the PNG URLs; the bytes the browser holds are the (smaller) WebP.
+  if (!img && typeof Image !== 'undefined') { img = new Image(); img.src = cardFaceWebpUrl(url); }
   loaded.set(url, img);
 }
 
@@ -27,8 +28,8 @@ export function preloadCardFaces(): void {
       if (!url || loaded.has(url)) continue;
       const img = new Image();
       img.decoding = 'async';
-      img.src = url;
-      // A failed face stays unmarked: its card loads it again itself, or shows the text.
+      img.src = cardFaceWebpUrl(url);
+      // A failed face (e.g. a browser without WebP) stays unmarked: its card loads it again itself, or shows the text.
       img.decode().then(() => markArtLoaded(url, img)).catch(() => {});
     }
   }

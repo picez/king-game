@@ -4,8 +4,8 @@
 //   npm run server            # this file (server-authoritative, default)
 //   PORT=8080 npm run server  # override port
 //
-// (The old host-authoritative relay was retired in Stage 8.6 — it now lives,
-// unsupported and not wired to any script, at legacy/server-relay.mjs.)
+// (The old host-authoritative relay was retired in Stage 8.6 and its source removed
+// in Stage 49; see git history, commit 2ae4993.)
 //
 // The server OWNS the GameState: it builds the deal, applies `gameReducer` to
 // every ACTION_REQUEST, authorises the sender, and broadcasts a per-client

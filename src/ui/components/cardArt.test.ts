@@ -7,6 +7,7 @@ import {
   ART_SUITS,
   cardFaceFile,
   cardFaceUrl,
+  cardFaceWebpUrl,
   cardBackUrl,
   CARD_BACK_URL,
   cardBackWebpUrl,
@@ -39,6 +40,19 @@ describe('card face assets', () => {
       const head = readFileSync(path).subarray(0, 8);
       expect(head.equals(PNG_SIG), `${file} should be a real PNG`).toBe(true);
     }
+  });
+
+  it('has a smaller WebP twin for every face (Stage 49)', () => {
+    let png = 0, webp = 0;
+    for (const file of ALL_FACE_FILES) {
+      const twin = join(FACES, cardFaceWebpUrl(file));
+      expect(existsSync(twin), `${twin} should exist`).toBe(true);
+      const head = readFileSync(twin);
+      expect(head.subarray(0, 4).toString('latin1') + head.subarray(8, 12).toString('latin1')).toBe('RIFFWEBP');
+      png += statSync(join(FACES, file)).size;
+      webp += statSync(twin).size;
+    }
+    expect(webp).toBeLessThan(png / 3);
   });
 
   it('does NOT ship the contact sheet into the runtime faces folder', () => {

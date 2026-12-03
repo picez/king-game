@@ -834,14 +834,6 @@
 .segmented__tab--active { background: var(--gold-grad); color: var(--on-accent); box-shadow: var(--shadow-1); }
 .drawer__refresh { min-width: 2rem; }
 
-/* ===== Game selector (Stage 8.3 skeleton — King only today) ===== */
-.game-selector { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.85rem; }.game-chip {
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  padding: 0.5rem 0.8rem; min-height: 44px;
-  border-radius: 0.7rem; border: 1px solid var(--border);
-  background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
 /* ===== Game emblem icons (Stage 12.3) =====
    A transparent PNG emblem in a subtle gold "coin" frame — used in the game
    picker, room browser, room filters and the lobby. `GameIcon` swaps to an emoji

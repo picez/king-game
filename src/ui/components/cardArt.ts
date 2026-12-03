@@ -41,6 +41,15 @@ export function cardFaceUrl(suit: Suit | undefined, rank: Rank | undefined): str
   return `${base}cards/faces/${cardFaceFile(suit, rank)}`;
 }
 
+/**
+ * WebP variant of a face (Stage 49): ~85% smaller than the PNG, preferred via a
+ * `<picture><source type="image/webp">` in CardView and by the preloader. The PNG URL
+ * stays the card's identity (load-cache key) and the universal `<img>` fallback.
+ */
+export function cardFaceWebpUrl(pngUrl: string): string {
+  return pngUrl.replace(/\.png$/, '.webp');
+}
+
 /** All 52 expected face filenames (for asset-existence checks/tests). */
 export const ALL_FACE_FILES: string[] = ART_SUITS.flatMap((s) =>
   ART_RANKS.map((r) => cardFaceFile(s, r)),

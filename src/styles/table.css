@@ -186,7 +186,7 @@
   .ai-thinking-icon,
   .modal-overlay,
   .modal-sheet { animation: none; }
-  .card, .btn, .server-browser__row, .avatar-chip, .tseat { transition: none; }
+  .card, .btn, .server-browser__row, .tseat { transition: none; }
 }
 
 /* Mobile: shrink the table so the hand below stays the main focus. */

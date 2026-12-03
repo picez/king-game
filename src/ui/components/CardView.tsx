@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Card, Suit } from '../../models/types';
-import { cardFaceUrl, cardBackUrl, cardBackWebpUrl } from './cardArt';
+import { cardFaceUrl, cardFaceWebpUrl, cardBackUrl, cardBackWebpUrl } from './cardArt';
 import { isArtLoaded, markArtLoaded } from './cardArtCache';
 import { useCardBackStyle } from './cardBackStore';
 import { useI18n } from '../../i18n';
@@ -140,17 +140,21 @@ export default function CardView({
         </picture>
       )}
       {attemptArt && (
-        <img
-          ref={artRef}
-          className="card__art"
-          // sync once loaded: the art paints together with the card, never a blank first.
-          decoding={artLoaded ? 'sync' : 'async'}
-          src={artUrl}
-          alt=""
-          draggable={false}
-          onLoad={() => setLoadedUrl(artUrl)}
-          onError={() => setFailedUrl(artUrl)}
-        />
+        // (Stage 49) The WebP face is ~85% smaller; the PNG <img> is the fallback.
+        <picture>
+          <source srcSet={cardFaceWebpUrl(artUrl)} type="image/webp" />
+          <img
+            ref={artRef}
+            className="card__art"
+            // sync once loaded: the art paints together with the card, never a blank first.
+            decoding={artLoaded ? 'sync' : 'async'}
+            src={artUrl}
+            alt=""
+            draggable={false}
+            onLoad={() => setLoadedUrl(artUrl)}
+            onError={() => setFailedUrl(artUrl)}
+          />
+        </picture>
       )}
       {/* Text fallback (also the a11y/print layer); hidden by CSS when art shows. */}
       <span className="card__corner card__corner--tl">

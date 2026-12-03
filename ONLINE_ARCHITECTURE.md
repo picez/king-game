@@ -366,9 +366,9 @@ The deal is reproducible and auditable without ever exposing hidden cards.
 
 The old relay (where the *host client* was the authority via `HOST_STATE` /
 `ACTION_FORWARD`) has been **retired** (Stage 8.6). It is **not compatible** with
-the current client and is no longer wired to any npm script. The source is kept
-for history only at **`legacy/server-relay.mjs`** — do not run it for real play
-and do not develop this path. The supported server is the server-authoritative
+the current client and is no longer wired to any npm script. Its source was
+removed in Stage 49 (it survives only in git history, commit `2ae4993`) — do not
+revive this path. The supported server is the server-authoritative
 one above (`npm run server`). The `HOST_STATE` / `ACTION_FORWARD` message types
 remain in the protocol union but the server-authoritative path ignores
 `HOST_STATE`.

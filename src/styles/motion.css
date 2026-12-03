@@ -171,7 +171,6 @@
 :root[data-motion-effective="off"] .card,
 :root[data-motion-effective="off"] .btn,
 :root[data-motion-effective="off"] .server-browser__row,
-:root[data-motion-effective="off"] .avatar-chip,
 :root[data-motion-effective="off"] .tseat {
   transition: none !important;
 }

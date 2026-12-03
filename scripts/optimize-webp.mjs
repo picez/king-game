@@ -27,6 +27,11 @@ const JOBS = [
   ['cards/back/back-blue.png',      ['-quality', '90', '-compression_level', '6']],
   ['cards/back/back-dark.png',      ['-quality', '90', '-compression_level', '6']],
   ['visual/felt-tile.png',          ['-lossless', '1', '-compression_level', '6']], // seamless → lossless
+  // (Stage 49) The 52 card faces: ~190 KB RGBA PNGs each (9.7 MB) → lossy q90 WebP
+  // (alpha stays lossless), ~85% smaller with no visible change. PNG = fallback.
+  ...['spades', 'hearts', 'diamonds', 'clubs'].flatMap((suit) =>
+    ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'j', 'q', 'k', 'a'].map((rank) =>
+      [`cards/faces/${suit}-${rank}.png`, ['-quality', '90', '-compression_level', '6']])),
 ];
 
 function have(bin) {

@@ -19,6 +19,7 @@ describe('card art cache', () => {
     markArtLoaded(cardFaceUrl('clubs', '9')!);
     expect(html('9')).toContain('card--art');
     expect(html('9')).toContain('decoding="sync"');
+    expect(html('9')).toContain('srcSet="/cards/faces/clubs-9.webp"');
     expect(html('Q')).not.toContain('card--art');
   });
 
@@ -30,6 +31,7 @@ describe('card art cache', () => {
     await Promise.resolve(); await Promise.resolve();
     expect(new Set(made).size).toBe(51); // 9♣ is loaded already
     expect(made.length).toBe(51);
+    expect(made.every((u) => u.endsWith('.webp'))).toBe(true); // the small twin, not the PNG
     expect(isArtLoaded(cardFaceUrl('hearts', 'Q')!)).toBe(true);
   });
 
