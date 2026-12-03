@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { OnlineIntent } from './hooks/useNetworkGame';
 import type { ErrorCode } from './net/messages';
 import type { GameType } from './games/catalog';
@@ -12,6 +12,9 @@ import { loadCustomServer, resolveServerUrl } from './net/connection';
 import { prefetchGameScreens, screenLoaders } from './gameScreens';
 import ScreenLoadBoundary from './ui/components/ScreenLoadBoundary';
 import CardTrailLayer from './ui/effects/CardTrail';
+import { isNativeApp } from './platform/native';
+import { closeTopDomLayer, hasBackStep, installBackButton, runBackStep } from './platform/backButton';
+import { useI18n } from './i18n';
 
 // Stage 44.2: each game screen is its own chunk (the menu no longer downloads all
 // seven tables up front). `prefetchGameScreens` warms them after the menu is idle,
@@ -57,6 +60,29 @@ export default function App() {
   const report = useSyncExternalStore(subscribeFeedbackSheet, feedbackSheet);
   useEffect(() => { if (mode.kind === 'menu') closeFeedbackSheet(); }, [mode.kind]);
   const customServer = loadCustomServer();
+
+  // Android back button (Stage 51.7): layer → in-app step → (root) confirm + exit. Never leaves a
+  // live game: at an online/local table only an open layer is closed.
+  const { t } = useI18n();
+  const backRef = useRef({ mode, t });
+  backRef.current = { mode, t };
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    return installBackButton({
+      closeTopLayer: () => {
+        if (feedbackSheet()) { closeFeedbackSheet(); return true; }
+        return closeTopDomLayer();
+      },
+      atRoot: () => backRef.current.mode.kind === 'menu' && !hasBackStep(),
+      goBack: () => {
+        const m = backRef.current.mode;
+        if (m.kind === 'menu') return runBackStep();
+        if (m.kind === 'solitaire') { setMode({ kind: 'menu' }); return true; }
+        return false;
+      },
+      confirmExit: () => window.confirm(backRef.current.t('app.exitConfirm')),
+    });
+  }, []);
 
   let content: ReactNode;
   if (mode.kind === 'local') {

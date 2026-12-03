@@ -15,6 +15,7 @@ export const EN: Record<string, string> = {
   'pwa.updateTitle': 'Update available',
   'pwa.refresh': 'Refresh',
   'pwa.offline': "You're offline. Local games may still work.",
+  'app.exitConfirm': 'Exit Card Majlis?',
   // ===== Quick rules / help hub (Stage 22.0) =====
   'help.howToPlay': 'How to play',
   'help.gotIt': 'Got it',

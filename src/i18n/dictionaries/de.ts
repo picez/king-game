@@ -15,6 +15,7 @@ export const DE: Record<string, string> = {
   'pwa.updateTitle': 'Update verfügbar',
   'pwa.refresh': 'Aktualisieren',
   'pwa.offline': 'Du bist offline. Lokale Spiele funktionieren evtl. weiter.',
+  'app.exitConfirm': 'Card Majlis beenden?',
   // ===== Quick rules / help hub (Stage 22.0) =====
   'help.howToPlay': 'Spielanleitung',
   'help.gotIt': 'Verstanden',

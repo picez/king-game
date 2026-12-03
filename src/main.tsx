@@ -21,7 +21,7 @@ const appReady: Promise<unknown> = isNativeApp()
 void Promise.all([preloadInitialLang(), appReady]).then(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      {isAdminPath(window.location.pathname)
+      {!isNativeApp() && isAdminPath(window.location.pathname)
         ? <Suspense fallback={null}><AdminApp /></Suspense>
         : (
           <LangProvider>

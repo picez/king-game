@@ -30,6 +30,7 @@ import { playSound } from '../../audio/soundEngine';
 import { type GameType } from '../../games/catalog';
 import { SUPPORTED_FAVORITE_GAMES, sanitizeFavoriteGame, type FavoriteGame } from '../../net/userSettings';
 import { gameIconSrc } from '../../visual/visualAssets';
+import { isNativeApp, nativePlugin, SERVER_HTTP } from '../../platform/native';
 
 const TIMER_OPTIONS = [0, 30, 60, 90] as const;
 /** Emoji fallback per favorite-able game (used if the emblem PNG 404s). */
@@ -652,7 +653,12 @@ export default function ProfilePanel({
 
       {/* Stage 50 — store requirements: the privacy policy and self-service deletion. */}
       <div className="profile-legal">
-        <a className="profile-legal__link" href="/privacy.html" target="_blank" rel="noopener">{t('legal.privacy')}</a>
+        <a className="profile-legal__link" href="/privacy.html" target="_blank" rel="noopener"
+          onClick={(e) => { // Stage 51.7: in the app open the policy in the system browser
+            if (!isNativeApp()) return;
+            e.preventDefault();
+            nativePlugin<{ open(o: { url: string }): Promise<void> }>('Browser')?.open({ url: SERVER_HTTP + '/privacy' });
+          }}>{t('legal.privacy')}</a>
         <DeleteAccount account={account} />
       </div>
     </div>

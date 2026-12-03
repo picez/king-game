@@ -15,6 +15,7 @@ export const UK: Record<string, string> = {
   'pwa.updateTitle': 'Доступне оновлення',
   'pwa.refresh': 'Оновити',
   'pwa.offline': 'Ви офлайн. Локальні ігри можуть працювати.',
+  'app.exitConfirm': 'Вийти з Card Majlis?',
   // ===== Quick rules / help hub (Stage 22.0) =====
   'help.howToPlay': 'Як грати',
   'help.gotIt': 'Зрозуміло',

@@ -15,6 +15,7 @@ export const AR: Record<string, string> = {
   'pwa.updateTitle': 'تحديث متاح',
   'pwa.refresh': 'تحديث',
   'pwa.offline': 'أنت غير متصل. قد تعمل الألعاب المحلية.',
+  'app.exitConfirm': 'الخروج من Card Majlis؟',
   // ===== Quick rules / help hub (Stage 22.0) =====
   'help.howToPlay': 'كيفية اللعب',
   'help.gotIt': 'فهمت',

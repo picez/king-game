@@ -4,6 +4,12 @@ import {
   detectStandalone, detectIos, applyStandaloneAttr, registerServiceWorker, applyWaitingUpdate,
   loadInstallDismissed, saveInstallDismissed, IOS_HINT_DISMISS_KEY,
 } from './pwaClient';
+import { isNativeApp } from '../platform/native';
+
+/** Stage 51.7: the app bundles its assets — no service worker (and no install prompts) there. */
+export function shouldRegisterServiceWorker(): boolean {
+  return !isNativeApp() && !!import.meta.env.PROD;
+}
 
 export interface PwaState {
   /** Chrome fired `beforeinstallprompt`, the app isn't installed, and the user
@@ -47,6 +53,7 @@ export function usePwa(): PwaState {
   const [offline, setOffline] = useState(() =>
     typeof navigator !== 'undefined' && navigator.onLine === false);
   const registered = useRef(false);
+  const native = isNativeApp();
 
   // Stamp <html data-standalone> once so installed-only CSS tweaks can apply.
   useEffect(() => { applyStandaloneAttr(standalone); }, [standalone]);
@@ -68,7 +75,7 @@ export function usePwa(): PwaState {
     window.addEventListener('offline', onOffline);
 
     // Register the SW once (prod only inside registerServiceWorker's guards).
-    if (!registered.current && import.meta.env.PROD) {
+    if (!registered.current && shouldRegisterServiceWorker()) {
       registered.current = true;
       registerServiceWorker((reg) => setWaitingReg(reg));
     }
@@ -103,14 +110,14 @@ export function usePwa(): PwaState {
   }, [waitingReg]);
 
   return {
-    installReady: !!installEvent && !dismissed && !standalone,
+    installReady: !native && !!installEvent && !dismissed && !standalone,
     promptInstall,
     dismissInstall,
     updateReady: waitingReg != null,
     applyUpdate,
     offline,
     standalone,
-    iosHintReady: isIos && !standalone && !iosHintDismissed,
+    iosHintReady: !native && isIos && !standalone && !iosHintDismissed,
     dismissIosHint,
   };
 }

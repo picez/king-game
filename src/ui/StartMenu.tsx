@@ -54,6 +54,7 @@ import { gameIconSrc } from '../visual/visualAssets';
 import { setCardBackStyle } from './components/cardBackStore';
 import { setCardFaceTheme } from './components/cardFaceStore';
 import { setMotionPreference } from './components/motionPreferenceStore';
+import { registerBackStep } from '../platform/backButton';
 
 const ENV_WS_URL = (import.meta.env as Record<string, string | undefined>).VITE_WS_URL;
 
@@ -84,6 +85,11 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
     t(JOIN_ERR_CODES.has(code) || code === 'KICKED_BY_HOST' ? `err.${code}` : 'err.generic');
 
   const [pane, setPane] = useState<Pane>(initialError ? 'join' : 'menu');
+  // Stage 51.7: the Android back button steps from a sub-pane back to the menu root.
+  useEffect(() => {
+    if (pane === 'menu') return;
+    return registerBackStep(() => { setPane('menu'); return true; });
+  }, [pane]);
   const [joinError, setJoinError] = useState<ErrorCode | null>(initialError ?? null);
   const [resumable, setResumable] = useState(() => loadSession());
 

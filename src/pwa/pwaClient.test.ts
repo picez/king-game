@@ -189,7 +189,7 @@ describe('usePwa — event wiring + cleanup', () => {
   it('exposes the iOS hint state (detectIos + separate dismiss key), gated by standalone', () => {
     expect(hook).toContain('detectIos()');
     expect(hook).toContain('IOS_HINT_DISMISS_KEY');
-    expect(hook).toContain('iosHintReady: isIos && !standalone && !iosHintDismissed');
+    expect(hook).toContain('iosHintReady: !native && isIos && !standalone && !iosHintDismissed');
     expect(hook).toContain('dismissIosHint');
   });
 });
