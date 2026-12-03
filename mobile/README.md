@@ -69,12 +69,19 @@ Offline: `adb -s emulator-5556 shell cmd connectivity airplane-mode enable|disab
 | Back button closes a panel / solitaire to the menu | PASS | 2026-12-03 |
 | Back button at the menu root asks "Exit Card Majlis?" | PASS | 2026-12-03 |
 | Privacy link opens in the browser (Chrome Custom Tab) | PASS | 2026-12-03 |
-| Sticker picker absent in chat | pending prod deploy (needs an online room) | - |
-| Google sign-in round trip lands signed-in | pending prod deploy | - |
-| Online room create/join with a browser player | pending prod deploy | - |
-| Voice permission prompt | pending prod deploy | - |
-| Delete account | pending prod deploy | - |
-| `MIN_APP_VERSION=99.0.0` shows the update screen | pending prod deploy | - |
+| Fresh launch + 2x `pm clear` relaunch shows the menu (Klondike did not reappear) | PASS | 2026-12-03 |
+| Status bar dark navy with LIGHT icons | FAIL: bar is navy but icons are dark (`LIGHT_STATUS_BARS`, clock barely visible); Capacitor 9 SystemBars follows the device theme, see follow-up | 2026-12-03 |
+| Guest bootstrap against prod (guest name, no Retry) | PASS | 2026-12-03 |
+| Online room create; copied link is `https://king-game-cqgd.onrender.com/?room=<CODE>` | PASS | 2026-12-03 |
+| Sticker picker absent in chat (Emoji / On table tabs only) | PASS | 2026-12-03 |
+| Leave an online game via the door button | PASS | 2026-12-03 |
+| Incoming invite App Link opens the app (warm and cold) with Join pre-filled; `pm get-app-links` = verified | PASS | 2026-12-03 |
+| Google sign-in opens a Custom Tab on accounts.google.com; back returns with no error banner | PASS up to the Google page; round trip = owner check | 2026-12-03 |
+| Voice: RECORD_AUDIO prompt appears from the mic button (guest) | PASS | 2026-12-03 |
+| Back closes the How-to-play modal; at menu root asks "Exit Card Majlis?" | PASS | 2026-12-03 |
+| Logcat: no FATAL / uncaught JS errors | PASS | 2026-12-03 |
+| Delete account | owner check (needs a signed-in account) | - |
+| `MIN_APP_VERSION=99.0.0` shows the update screen | covered by tests (needs a server env change) | - |
 
 ## Notes
 
