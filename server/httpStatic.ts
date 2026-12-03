@@ -161,6 +161,8 @@ export async function serveStatic(
   const isHead = req.method === 'HEAD';
   let pathname = decodeURIComponent((req.url ?? '/').split('?')[0].split('#')[0]);
   if (pathname === '/') pathname = '/index.html';
+  // Stage 50: a clean, store-listable URL for the privacy policy page.
+  else if (pathname === '/privacy') pathname = '/privacy.html';
   const candidate = normalize(join(DIST, pathname));
   // Path-traversal guard: never serve outside DIST.
   if (candidate.startsWith(DIST) && existsSync(candidate) && statSync(candidate).isFile()) {

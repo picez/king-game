@@ -138,7 +138,8 @@ describe('Android TWA scaffold (Stage 33.2/33.3/33.8) — twa-manifest + repo hy
   it('targets the current production host until the custom-domain stage', () => {
     // If a custom domain is provisioned, update this guard + twa-manifest together.
     expect(twa.host).toBe('king-game-cqgd.onrender.com');
-    expect(twa.startUrl).toBe('/');
+    // Stage 50: the flag marks the store app (web-only content such as chat stickers stays out).
+    expect(twa.startUrl).toBe('/?app=android');
     expect(twa.fullScopeUrl).toBe(`https://${twa.host}/`);
   });
 

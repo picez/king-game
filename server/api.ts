@@ -478,6 +478,26 @@ async function handleLogout(req: IncomingMessage, res: ServerResponse): Promise<
   json(res, 200, { ok: true }, corsHeaders(req));
 }
 
+/**
+ * DELETE /api/me (Stage 50) — the player deletes their OWN account (store requirement).
+ * Body `{ confirm: 'DELETE' }`. Refused (409 `in_game`) while they are seated in a live
+ * online room (lobby or game). On success the session cookie is cleared and their live sockets closed.
+ */
+async function handleDeleteMe(req: IncomingMessage, res: ServerResponse, userId: string): Promise<void> {
+  const { isConfirmed, blockingRoomFor, deleteOwnAccount } = await import('./accountDeletion');
+  const { adminRuntime } = await import('./admin/runtime');
+  const body = await readJsonBody(req);
+  if (!isConfirmed(body)) return json(res, 400, { error: 'confirm_required' }, corsHeaders(req));
+  const rt = adminRuntime();
+  const room = blockingRoomFor(rt.liveRooms(), userId);
+  if (room) return json(res, 409, { error: 'in_game', room }, corsHeaders(req));
+  const deleted = await deleteOwnAccount(userId);
+  rt.kickUser(userId);
+  clearSessionCookie(res);
+  if (deleted) console.log('[King] a player deleted their account');
+  json(res, 200, { ok: true }, corsHeaders(req));
+}
+
 async function handleGetSettings(req: IncomingMessage, res: ServerResponse, userId: string): Promise<void> {
   const { getProfile } = await import('./db/users');
   const profile = await getProfile(userId);
@@ -1018,6 +1038,9 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
 
     if (path === '/api/profile' && method === 'PATCH') {
       const u = await requireUser(); if (!u) return; return await handlePatchProfile(req, res, u);
+    }
+    if (path === '/api/me' && method === 'DELETE') {
+      const u = await requireUser(); if (!u) return; return await handleDeleteMe(req, res, u);
     }
     if (path === '/api/me/avatar' && method === 'POST') {
       const u = await requireUser(); if (!u) return; return await handlePostAvatar(req, res, u);

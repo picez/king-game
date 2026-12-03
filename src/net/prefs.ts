@@ -161,6 +161,11 @@ export function loadGuestKey(storage: StorageLike | null = defaultStorage()): st
   return v && v.trim() ? v : null;
 }
 
+/** Forgets the device's guest handle (after the account it pointed at was deleted). */
+export function clearGuestKey(storage: StorageLike | null = defaultStorage()): void {
+  try { storage?.removeItem(GUEST_KEY); } catch { /* non-fatal */ }
+}
+
 export function saveGuestKey(key: string, storage: StorageLike | null = defaultStorage()): void {
   if (!key.trim()) return;
   try { storage?.setItem(GUEST_KEY, key.trim().slice(0, 64)); } catch { /* non-fatal */ }

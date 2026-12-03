@@ -15,6 +15,7 @@ import MyAvatar from '../components/MyAvatar';
 import GameIcon from '../components/GameIcon';
 import type { Account } from '../../hooks/useAccount';
 import SelectMenu from '../components/SelectMenu';
+import DeleteAccount from './DeleteAccount';
 import {
   CARD_BACK_CHOICES, cardBackUrl, cardBackWebpUrl, cardBackToSetting, resolveCardBack, type CardBackChoice,
 } from '../components/cardArt';
@@ -648,6 +649,12 @@ export default function ProfilePanel({
           <p className="field__hint">{t('account.signInCta')}</p>
         </div>
       )}
+
+      {/* Stage 50 — store requirements: the privacy policy and self-service deletion. */}
+      <div className="profile-legal">
+        <a className="profile-legal__link" href="/privacy.html" target="_blank" rel="noopener">{t('legal.privacy')}</a>
+        <DeleteAccount account={account} />
+      </div>
     </div>
   );
 }

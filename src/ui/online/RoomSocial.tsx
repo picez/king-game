@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '../../i18n';
 import { REACTIONS, MAX_CHAT_LEN } from '../../net/chatFilter';
 import { TEXT_EMOJI } from '../../net/chatEmoji';
 import { CHAT_MEDIA, type ChatMediaItem } from '../../net/chatMediaCatalog';
+import { stickersAllowed } from '../../platform/storeApp';
 import type { ChatMessage, ChatMedia } from '../../net/messages';
 import type { ReactionEvent, SocialNotice } from '../../hooks/useNetworkGame';
 import { reactionAnchorForSender } from './reactionAnchor';
@@ -133,8 +134,13 @@ function groupSpeakers(
   return [...by];
 }
 
-export default function RoomSocial({ reactions, chat, myClientId, onReact, onChat, onChatMedia, notice, onClearNotice, handVisible = false, onLeaveGame, voiceButton, mySeatIndex = null, speakers = [], seatCount = 0, reactionsMirrored = false, timerSlot = null, utilitySlot = null, utilityPanelSlot = null, dangerSlot = null, openPanel, onPanelChange }: Props) {
+export default function RoomSocial({ reactions, chat: rawChat, myClientId, onReact, onChat, onChatMedia, notice, onClearNotice, handVisible = false, onLeaveGame, voiceButton, mySeatIndex = null, speakers = [], seatCount = 0, reactionsMirrored = false, timerSlot = null, utilitySlot = null, utilityPanelSlot = null, dangerSlot = null, openPanel, onPanelChange }: Props) {
   const { t } = useI18n();
+  // (Stage 50) Stickers are web-only: in the store apps a sticker message shows as a
+  // plain 🖼️ line — never the image, never floated on the table, no picker grid.
+  const showStickers = stickersAllowed();
+  const chat = useMemo(() => (showStickers ? rawChat : rawChat.map((m) => (
+    m.media ? { ...m, media: undefined, text: m.text ? m.text : '🖼️' } : m))), [rawChat, showStickers]);
   // Panel selection is CONTROLLED when the caller passes `openPanel` (so a caller-owned
   // utility panel is mutually exclusive with chat/reactions), else local.
   const [ownPanel, setOwnPanel] = useState<SocialPanel>('none');
@@ -359,7 +365,7 @@ export default function RoomSocial({ reactions, chat, myClientId, onReact, onCha
     : null;
 
   // --- shared pieces, all rendered inside the ONE in-flow cluster ------------
-  const stickerGrid = CHAT_MEDIA.length > 0 ? (
+  const stickerGrid = showStickers && CHAT_MEDIA.length > 0 ? (
     <div className="reaction-bar__stickers" role="listbox" aria-label={t('chat.mediaPicker')}>
       {CHAT_MEDIA.map((item) => (
         <button key={item.id} type="button" role="option" aria-selected={false}

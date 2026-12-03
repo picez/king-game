@@ -9,6 +9,17 @@ also reported at `GET /health/diagnostics` (`version` field).
 
 ## [Unreleased]
 
+### Added — store readiness (Stage 50)
+- **Delete account.** Profile → «Видалити акаунт» (bottom of the page; two steps, ×4 languages) calls the new
+  `DELETE /api/me` (`{ confirm: 'DELETE' }`): the `users` row goes, the schema cascades the player's own data
+  and sets other players' shared history to null. Refused (`409 in_game`) while the player is seated in a live
+  room; on success the session cookie is cleared and the device guest key forgotten.
+- **Privacy policy** at `/privacy` (`public/privacy.html`, Ukrainian + English), linked from Profile: what is
+  collected, why, processors (Render, Google, Cloudflare), retention, deletion, children.
+- **Stickers are web-only.** In the store apps (`?app=android|ios` start URL, an `android-app://` referrer or a
+  native Capacitor shell — `src/platform/storeApp.ts`) the chat shows no sticker picker, never floats a sticker,
+  and renders a sticker message as 🖼️. The TWA start URL is now `/?app=android`.
+
 ### Changed — cleanup and lighter downloads (Stage 49)
 - **Card faces load ~85% lighter.** All 52 faces now have a WebP twin (q90, lossless alpha): 9.7 MB → 1.3 MB,
   no visible change. `CardView` prefers it through `<picture>`, the preloader fetches it, the PNG stays the

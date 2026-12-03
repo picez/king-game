@@ -153,6 +153,18 @@ export async function logout(base: string): Promise<boolean> {
   return ok;
 }
 
+/** Why an account deletion did not happen (Stage 50). */
+export type DeleteAccountResult = 'ok' | 'in_game' | 'error';
+
+/** DELETE /api/me — the player deletes their own account (store requirement). */
+export async function deleteAccount(base: string): Promise<DeleteAccountResult> {
+  const { ok, status } = await call<{ ok: boolean }>(base, '/api/me', {
+    method: 'DELETE', body: JSON.stringify({ confirm: 'DELETE' }),
+  });
+  if (ok) return 'ok';
+  return status === 409 ? 'in_game' : 'error';
+}
+
 /**
  * POST /api/guest-session — ensure a guest user + session for this device. The
  * server returns the (possibly newly generated) guestKey to persist locally.

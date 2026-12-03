@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   apiBaseFromWsUrl, fetchMe, ensureGuestSession,
   updateProfile, updateSettings, fetchKingSettings, updateKingSettings,
-  logout as logoutApi, googleStartUrl, type MeResponse, type MeProbe,
+  logout as logoutApi, deleteAccount as deleteAccountApi, type DeleteAccountResult, googleStartUrl, type MeResponse, type MeProbe,
 } from '../net/profileApi';
 import { uploadAvatar, deleteServerAvatar, type AvatarUploadResult, type AvatarUploadError } from '../net/avatarApi';
 import { compressAvatarForUpload } from '../net/avatarCompress';
 import type { AccountDiagnostics } from '../net/accountDiagnostics';
-import { loadGuestKey, saveGuestKey } from '../net/prefs';
+import { loadGuestKey, saveGuestKey, clearGuestKey } from '../net/prefs';
 import type { Lang } from '../i18n';
 import type { CardStyle, AnimationPreference, FavoriteGame, CardFaceTheme } from '../net/userSettings';
 
@@ -63,6 +63,8 @@ export interface Account {
   hydrate: () => Promise<void>;
   saveProgress: (input: SaveProgressInput) => Promise<void>;
   logout: () => Promise<void>;
+  /** Deletes the account for good (Stage 50); on 'ok' the identity is cleared like a sign-out. */
+  deleteAccount: () => Promise<DeleteAccountResult>;
   /** Compress the picked image (client-side, to a small WebP/JPEG) then upload it
    *  (signed-in only); re-hydrates on success. `onPhase('uploading')` fires once the
    *  compression finishes so the UI can switch "Preparing…" → "Uploading…". */
@@ -155,6 +157,15 @@ export function useAccount(serverUrl: string, customServer: string | null = null
     setProbe({ me: { authenticated: false, user: null }, serverReachable: true, authAvailable: true, status: 200, code: null, endpoint: '/api/me' });
   }, [base]);
 
+  const deleteAccount = useCallback(async (): Promise<DeleteAccountResult> => {
+    const r = await deleteAccountApi(base);
+    if (r !== 'ok') return r;
+    clearGuestKey(); // the device key pointed at the deleted user
+    setBanner(null);
+    setProbe({ me: { authenticated: false, user: null }, serverReachable: true, authAvailable: true, status: 200, code: null, endpoint: '/api/me' });
+    return r;
+  }, [base]);
+
   const saveProgress = useCallback(async (input: SaveProgressInput) => {
     setSyncing(true);
     try {
@@ -221,7 +232,7 @@ export function useAccount(serverUrl: string, customServer: string | null = null
     avatarImageUrl: me?.avatarImageUrl ?? null,
     isAdmin: me?.admin === true,
     banner, clearBanner: () => setBanner(null), syncing, googleUrl: googleStartUrl(base),
-    hydrate, saveProgress, logout, uploadAvatarImage, removeAvatarImage,
+    hydrate, saveProgress, logout, deleteAccount, uploadAvatarImage, removeAvatarImage,
     pushName, pushAvatar, pushLang, pushTimer, pushCardStyle, pushAnimation, pushFavoriteGame, pushCardFaceTheme,
   };
 }

@@ -13,7 +13,7 @@
   "navigationDividerColorDark": "#0b0e15",
   "backgroundColor": "#0b0e15",
   "enableNotifications": false,
-  "startUrl": "/",
+  "startUrl": "/?app=android",
   "iconUrl": "https://king-game-cqgd.onrender.com/icons/icon-512.png",
   "maskableIconUrl": "https://king-game-cqgd.onrender.com/icons/maskable-512.png",
   "monochromeIconUrl": "",

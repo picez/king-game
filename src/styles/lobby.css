@@ -677,6 +677,13 @@
    auth action so a guest can sign in (or a user sign out) without scrolling back
    to the top AccountBar. Wraps on narrow phones so nothing clips at 360/390. */
 .profile-account { margin: 0.1rem 0 0.35rem; }
+/* Stage 50: privacy policy link + self-service account deletion, at the foot of Profile. */
+.profile-legal { margin-top: 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.profile-legal__link { color: var(--text-muted); font-size: 0.85rem; }
+.delete-account__open { color: var(--danger); }
+.delete-account { flex-basis: 100%; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.75rem; border: 1px solid var(--danger); border-radius: var(--radius-sm); }
+.delete-account__error { color: var(--danger); margin: 0; font-size: 0.85rem; }
+.delete-account__actions { display: flex; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap; }
 .profile-account__row {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.65rem; min-width: 0;
 }
