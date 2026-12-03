@@ -123,11 +123,18 @@ export function listenForAuthDeepLink(
   const onUrl = (url: string) => {
     const link = parseAuthDeepLink(url);
     if (!link) return;
-    if (handledUrls.has(url)) return; // launch URL + appUrlOpen / re-registration repeat the link
-    handledUrls.add(url);
+    if ('error' in link) {
+      // Error links are deterministic, so dedupe by "a sign-in is pending" instead: a stale
+      // launch URL (no verifier) is ignored; handling one consumes the pending state.
+      if (!takeVerifier()) return;
+      clearVerifier();
+    } else {
+      if (handledUrls.has(url)) return; // codes are unique per attempt; launch URL / re-registration repeat them
+      handledUrls.add(url);
+    }
     void (async () => {
       try { await nativePlugin<BrowserApi>('Browser')?.close(); } catch { /* nothing open on Android */ }
-      if ('error' in link) { clearVerifier(); onDone(false, link.error); return; }
+      if ('error' in link) { onDone(false, link.error); return; }
       const r = await exchange(base, link.code);
       if (r.ok) onDone(true); else onDone(false, r.error);
     })();

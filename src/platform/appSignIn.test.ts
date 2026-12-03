@@ -110,6 +110,7 @@ describe('listenForAuthDeepLink', () => {
   });
 
   it('reports an error link without any exchange', async () => {
+    localStorage.setItem(VERIFIER_KEY, 'V'.repeat(43));
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     const done = vi.fn();
@@ -183,5 +184,32 @@ describe('listenForAuthDeepLink', () => {
     expect(done).toHaveBeenCalledTimes(1);
     expect(done).toHaveBeenCalledWith(true);
     expect(done).not.toHaveBeenCalledWith(false, expect.anything());
+  });
+
+  it('two attempts failing with the same error link both report and close the browser', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ticket: 'T' })));
+    vi.stubGlobal('fetch', fetchMock);
+    const done = vi.fn();
+    listenForAuthDeepLink(BASE, done);
+    await tick();
+    for (let i = 0; i < 2; i++) {
+      await startAppSignIn(BASE);
+      listener!({ url: 'com.cardmajlis.app://auth?error=error' });
+      await tick(); await tick();
+    }
+    expect(done).toHaveBeenCalledTimes(2);
+    expect(done).toHaveBeenNthCalledWith(1, false, 'error');
+    expect(done).toHaveBeenNthCalledWith(2, false, 'error');
+    expect(close).toHaveBeenCalledTimes(2);
+  });
+
+  it('a stale error launch URL with no pending sign-in is ignored', async () => {
+    const w = (globalThis as unknown as { window: { Capacitor: { Plugins: { App: { getLaunchUrl?: unknown } } } } }).window;
+    w.Capacitor.Plugins.App.getLaunchUrl = vi.fn(async () => ({ url: 'com.cardmajlis.app://auth?error=banned' }));
+    const done = vi.fn();
+    listenForAuthDeepLink(BASE, done);
+    await tick(); await tick();
+    expect(done).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
   });
 });
