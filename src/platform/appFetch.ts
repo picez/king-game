@@ -5,6 +5,7 @@
 // of this is installed and nothing changes.
 // ---------------------------------------------------------------------------
 
+import { markUpdateRequired } from '../net/appVersion';
 import { APP_VERSION, SERVER_HTTP, getAppTokenSync, isNativeApp } from './native';
 
 const PATCHED = Symbol.for('cardMajlis.appFetchPatched');
@@ -32,7 +33,10 @@ export function installAppFetch(): void {
     const token = getAppTokenSync();
     if (token && !headers.has('authorization')) headers.set('authorization', `Bearer ${token}`);
     headers.set('x-app-version', APP_VERSION);
-    return original(input, { ...init, headers, credentials: 'omit' });
+    return original(input, { ...init, headers, credentials: 'omit' }).then((res) => {
+      if (res.status === 426) markUpdateRequired();
+      return res;
+    });
   };
   wrapped[PATCHED] = true;
   g.fetch = wrapped;

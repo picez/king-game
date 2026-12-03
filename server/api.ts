@@ -19,6 +19,7 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
+import { isBelowMinVersion } from '../src/net/appVersion';
 import { isDbEnabled, classifyDbError } from './db/client';
 import {
   generateSessionToken, hashSessionToken, sessionTtlSeconds, hashIp,
@@ -1075,6 +1076,13 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     });
     res.end();
     return;
+  }
+
+  // Stage 51.6: refuse app builds older than MIN_APP_VERSION (read per request; unset = no
+  // gate). Only requests that carry an app version are gated — the website never is.
+  const appVersion = appVersionFrom(req);
+  if (appVersion !== null && isBelowMinVersion(appVersion, process.env.MIN_APP_VERSION ?? '')) {
+    return json(res, 426, { error: 'update_required', message: 'Please update the app.' }, corsHeaders(req));
   }
 
   // Google OAuth (Stage 6). GET-only redirects; never throw to the caller — a

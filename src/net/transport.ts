@@ -10,6 +10,7 @@
  */
 
 import { appWsProtocols } from '../platform/appFetch';
+import { markUpdateRequired } from './appVersion';
 import type { ClientMessage, ServerMessage } from './messages';
 
 export type ServerMessageHandler = (msg: ServerMessage) => void;
@@ -63,6 +64,7 @@ export class WebSocketTransport implements Transport {
         } catch {
           return;
         }
+        if (msg && (msg as { t?: string }).t === 'UPDATE_REQUIRED') markUpdateRequired();
         for (const h of this.handlers) h(msg);
       };
     });

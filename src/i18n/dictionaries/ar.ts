@@ -4,6 +4,9 @@
 export const AR: Record<string, string> = {
   'app.title': 'Card Majlis',
   'app.subtitle': 'صالة ورق لكينج ودوراك وديبيرتس وطرنيب وبريفيرانس و51 والبوكر والهاص',
+  'app.updateTitle': 'التحديث مطلوب',
+  'app.updateBody': 'هذا الإصدار من التطبيق قديم. حدّث Card Majlis من Google Play للمتابعة.',
+  'app.updateButton': 'فتح Google Play',
   'pwa.installTitle': 'ثبّت Card Majlis',
   'pwa.installBody': 'العب أسرع من شاشتك الرئيسية',
   'pwa.iosInstallHint': 'اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية»',

@@ -4,6 +4,9 @@
 export const EN: Record<string, string> = {
   'app.title': 'Card Majlis',
   'app.subtitle': 'A card lounge for King, Durak, Deberc, Tarneeb, Preferans, 51, Poker & Hearts',
+  'app.updateTitle': 'Update required',
+  'app.updateBody': 'This version of the app is out of date. Update Card Majlis on Google Play to continue.',
+  'app.updateButton': 'Open Google Play',
   'pwa.installTitle': 'Install Card Majlis',
   'pwa.installBody': 'Play faster from your home screen',
   'pwa.iosInstallHint': 'Tap Share, then “Add to Home Screen”',

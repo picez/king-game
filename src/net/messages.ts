@@ -374,6 +374,8 @@ export type ServerMessage =
   /** A request was rejected (not your turn, illegal move, room full, …). */
   /** (38.0.8) `retryAfterSeconds` accompanies a cooldown refusal — an approximate wait only,
    *  never an opponent identity, a pair, a threshold or a history. */
+  /** (Stage 51.6) The app build is older than the server's MIN_APP_VERSION; the socket closes 4426. */
+  | { t: 'UPDATE_REQUIRED' }
   | { t: 'ERROR'; code: ErrorCode; message: string; retryAfterSeconds?: number }
   /** The host removed this client from the room (before game start). */
   | { t: 'KICKED'; reason: 'HOST_REMOVED' | 'ADMIN_CLOSED' | 'BANNED' }

@@ -2,6 +2,8 @@ import { Suspense, lazy, useEffect, useState, useSyncExternalStore, type ReactNo
 import type { OnlineIntent } from './hooks/useNetworkGame';
 import type { ErrorCode } from './net/messages';
 import type { GameType } from './games/catalog';
+import { isUpdateRequired, onUpdateRequired } from './net/appVersion';
+import UpdateRequired from './ui/UpdateRequired';
 import StartMenu from './ui/StartMenu';
 import { usePwa } from './pwa/usePwa';
 import PwaBanners from './ui/components/PwaBanners';
@@ -48,6 +50,7 @@ export default function App() {
   // PWA install / update / offline surfaces (Stage 21.0) — rendered as a sibling of
   // every screen so the banners persist across menu/local/online without unmounting.
   const pwa = usePwa();
+  const updateRequired = useSyncExternalStore(onUpdateRequired, isUpdateRequired);
   const toMenu = () => setMode({ kind: 'menu' });
   useEffect(() => prefetchGameScreens(), []);
   // A report written over a running game; leaving the game closes it.
@@ -93,6 +96,7 @@ export default function App() {
     );
   }
 
+  if (updateRequired) return <UpdateRequired />;
   return (
     <>
       <ScreenLoadBoundary key={mode.kind === 'local' ? `l:${mode.gameType}` : mode.kind}>

@@ -96,7 +96,8 @@ import type { PokerState } from '../src/games/poker/types';
 import { ConnectionLimiter, DEFAULT_RATE_LIMITS, type RateLimitConfig } from '../src/net/rateLimit';
 import { IpConnectionLimiter, DEFAULT_IP_RATE_LIMITS, type IpRateLimitConfig } from '../src/net/ipRateLimit';
 import { HttpIpRateLimiter, DEFAULT_HTTP_RATE_LIMITS, httpLimitKind, isPrivateIp } from '../src/net/httpRateLimit';
-import { isAppOrigin, pickProtocol } from './appAuth';
+import { isAppOrigin, pickProtocol, appVersionFrom } from './appAuth';
+import { isBelowMinVersion } from '../src/net/appVersion';
 
 /**
  * Debug-safe lobby log for CREATE_ROOM / JOIN_ROOM / RECONNECT. Logs only
@@ -1316,6 +1317,14 @@ wss.on('connection', (socket: WebSocket, request: IncomingMessage) => {
       return;
     }
     socket.on('close', () => ipLimiter.release(ip, Date.now()));
+  }
+
+  // Stage 51.6: an app build below MIN_APP_VERSION gets one UPDATE_REQUIRED and is closed.
+  const wsAppVersion = appVersionFrom(request);
+  if (wsAppVersion !== null && isBelowMinVersion(wsAppVersion, process.env.MIN_APP_VERSION ?? '')) {
+    try { socket.send(JSON.stringify({ t: 'UPDATE_REQUIRED' })); } catch { /* closing */ }
+    try { socket.close(4426, 'update required'); } catch { socket.terminate(); }
+    return;
   }
 
   const sessionRef: SessionRef = { value: null };

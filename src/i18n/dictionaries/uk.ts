@@ -4,6 +4,9 @@
 export const UK: Record<string, string> = {
   'app.title': 'Card Majlis',
   'app.subtitle': 'Картковий салон для Кінг, Дурак, Деберц, Тарніб, Преферанс, 51, Покер і Черві',
+  'app.updateTitle': 'Потрібне оновлення',
+  'app.updateBody': 'Ця версія застосунку застаріла. Оновіть Card Majlis у Google Play, щоб продовжити.',
+  'app.updateButton': 'Відкрити Google Play',
   'pwa.installTitle': 'Встановити Card Majlis',
   'pwa.installBody': 'Грайте швидше з головного екрана',
   'pwa.iosInstallHint': 'Натисніть «Поділитися», далі «На екран “Домівка”»',
