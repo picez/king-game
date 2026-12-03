@@ -37,3 +37,6 @@ android-twa/**/.gradle/
 # Local secrets (prod DB URL, API keys) — never commit. The template stays tracked.
 .env*
 !.env.example
+
+# Agent plan workspaces (local scratch)
+.superpowers/
