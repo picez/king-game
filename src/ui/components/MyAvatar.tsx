@@ -10,6 +10,7 @@
 
 import { useState } from 'react';
 import { useCustomAvatar } from './customAvatarStore';
+import { serverMediaUrl } from '../../platform/native';
 
 interface Props {
   /** The server-safe emoji avatar (the final fallback + what everyone else sees). */
@@ -24,12 +25,13 @@ interface Props {
   imageUrl?: string | null;
 }
 
-export default function MyAvatar({ emoji, className, imageUrl }: Props) {
+export default function MyAvatar({ emoji, className, imageUrl: imageUrlProp }: Props) {
   const custom = useCustomAvatar();
   const [errored, setErrored] = useState<Record<string, true>>({});
 
   // Priority: synced server image → local custom image. First candidate that has
   // not failed to load wins; if all fail / none set, we fall back to the emoji.
+  const imageUrl = serverMediaUrl(imageUrlProp ?? null);
   const candidates = [imageUrl, custom].filter((s): s is string => !!s);
   const src = candidates.find((s) => !errored[s]);
 

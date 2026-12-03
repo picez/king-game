@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { detectStoreApp } from './storeApp';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { detectStoreApp, resetStoreAppCache, storeApp, stickersAllowed } from './storeApp';
 
 const env = (o: Partial<Parameters<typeof detectStoreApp>[0]> = {}) => ({ search: '', referrer: '', ...o });
 
@@ -25,5 +25,15 @@ describe('store-app detection (Stage 50)', () => {
     expect(detectStoreApp(env({ search: '?app=desktop' }))).toBeNull();
     const session = { getItem: () => 'android', setItem: () => {} };
     expect(detectStoreApp(env({ session }))).toBe('android');
+  });
+});
+
+describe('bundled native app (Stage 51)', () => {
+  afterEach(() => { vi.unstubAllEnvs(); resetStoreAppCache(); });
+  it('VITE_APP_TARGET=native reports android and hides stickers', () => {
+    resetStoreAppCache();
+    vi.stubEnv('VITE_APP_TARGET', 'native');
+    expect(storeApp()).toBe('android');
+    expect(stickersAllowed()).toBe(false);
   });
 });

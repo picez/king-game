@@ -14,6 +14,7 @@
 
 import { useState } from 'react';
 import { isSafeAvatarImageUrl } from '../../net/avatarImage';
+import { serverMediaUrl } from '../../platform/native';
 
 interface Props {
   /** The whitelisted emoji avatar (fallback + what everyone sees without an upload). */
@@ -32,7 +33,7 @@ export default function SeatAvatar({ emoji, imageUrl, className = 'member-avatar
     return (
       <span className={className} aria-hidden="true">
         <img
-          className="member-avatar__img" src={imageUrl as string} alt="" draggable={false}
+          className="member-avatar__img" src={serverMediaUrl(imageUrl as string) as string} alt="" draggable={false}
           decoding="async" onError={() => setFailed(true)}
         />
       </span>

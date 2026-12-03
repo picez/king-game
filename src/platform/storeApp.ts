@@ -39,6 +39,8 @@ let cached: StoreApp | undefined;
 /** The store app this page runs in, detected once per page load and kept for the tab. */
 export function storeApp(): StoreApp {
   if (cached !== undefined) return cached;
+  // The bundled Capacitor app (Stage 51) is always a store app.
+  if (import.meta.env.VITE_APP_TARGET === 'native') return (cached = 'android');
   if (typeof window === 'undefined') return (cached = null);
   let session: StoreAppEnv['session'] = null;
   try { session = window.sessionStorage; } catch { /* storage blocked */ }

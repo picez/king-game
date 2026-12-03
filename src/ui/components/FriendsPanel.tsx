@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { sanitizeAvatar } from '../../core/avatars';
+import { serverMediaUrl } from '../../platform/native';
 import {
   fetchFriends, requestFriend, acceptFriend, declineFriend, removeFriend,
   type Friend, type FriendsData, type FriendRequestOutcome,
@@ -29,7 +30,7 @@ function FriendAvatar({ friend }: { friend: Friend }) {
   return (
     <span className="friend-avatar" aria-hidden="true">
       {friend.avatarImageUrl && imgOk
-        ? <img src={friend.avatarImageUrl} alt="" onError={() => setImgOk(false)} draggable={false} />
+        ? <img src={serverMediaUrl(friend.avatarImageUrl) ?? undefined} alt="" onError={() => setImgOk(false)} draggable={false} />
         : emoji}
     </span>
   );
