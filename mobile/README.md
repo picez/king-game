@@ -91,3 +91,19 @@ Offline: `adb -s emulator-5556 shell cmd connectivity airplane-mode enable|disab
 - App Links (`autoVerify`) need `/.well-known/assetlinks.json` from the server to list the release key
   fingerprint for `com.cardmajlis.app` (same package + key as the TWA in `android-twa/`).
 - Launcher icons are copied from `android-twa/`; splash/status background is Midnight `#0B0E15`.
+
+## Native plugins (Stage 52.1)
+
+Five plugins declare `@capacitor/core` peer `>=8` or `>=9`, so they install against Capacitor 9 without overrides. `@capacitor-community/in-app-review` (8.0.0, latest) was dropped: its `android/build.gradle` uses `proguard-android.txt`, which AGP 9 rejects (build fails). Replaced by a ~25-line local plugin `InAppReviewPlugin.java` (Google Play `com.google.android.play:review`, registered in `MainActivity`, JS name `InAppReview`, method `requestReview()`).
+
+| Plugin | Version | Peer `@capacitor/core` |
+| --- | --- | --- |
+| `@capacitor/share` | ^9.0.2 | >=9.0.0 |
+| `@capacitor/splash-screen` | ^9.0.2 | >=9.0.0 |
+| `@capacitor/push-notifications` | ^9.0.2 | >=9.0.0 |
+| `@capacitor-community/keep-awake` | ^8.0.1 | >=8.0.0 |
+| `@capawesome/capacitor-app-update` | ^8.1.1 | >=8.0.0 |
+
+- Push builds without `google-services.json`: `android/app/build.gradle` applies the google-services plugin only if the file exists.
+- Splash: Midnight `#0B0E15` + launcher artwork (`drawable/splash_icon.xml`); `main.tsx` hides it after the first render, the 4 s auto-hide is a safety net.
+- Orientation: no manifest lock; `MainActivity` locks portrait only when `smallestScreenWidthDp < 600`, tablets rotate.

@@ -35,7 +35,7 @@ export function serverMediaUrl(url: string | null): string | null {
   return url;
 }
 
-export function nativePlugin<T>(name: 'App' | 'Browser' | 'Preferences'): T | null {
+export function nativePlugin<T>(name: 'App' | 'Browser' | 'Preferences' | 'SplashScreen'): T | null {
   return (bridge()?.Plugins?.[name] as T | undefined) ?? null;
 }
 

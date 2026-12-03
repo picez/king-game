@@ -28,4 +28,24 @@ describe('Capacitor app build (Stage 51.8)', () => {
     expect(lock).not.toContain('@capacitor');
     expect(lock.match(/"libc"/g)?.length ?? 0).toBe(0);
   });
+
+  it('Stage 52.1: native plugins, Midnight splash, phone-only portrait lock', () => {
+    const pkg = JSON.parse(read('mobile/package.json')).dependencies as Record<string, string>;
+    for (const n of ['@capacitor/share', '@capacitor/splash-screen', '@capacitor/push-notifications',
+      '@capacitor-community/keep-awake', '@capawesome/capacitor-app-update']) {
+      expect(pkg[n], n).toBeTruthy();
+    }
+    expect(read('mobile/capacitor.config.ts')).toMatch(/SplashScreen:\s*\{[^}]*#0B0E15/);
+    const styles = read('mobile/android/app/src/main/res/values/styles.xml');
+    expect(styles).toContain('windowSplashScreenBackground">@color/splash_bg');
+    expect(styles).toContain('windowSplashScreenAnimatedIcon">@drawable/splash_icon');
+    expect(read('mobile/android/app/src/main/AndroidManifest.xml')).not.toContain('screenOrientation');
+    const main = read('mobile/android/app/src/main/java/com/cardmajlis/app/MainActivity.java');
+    expect(main).toMatch(/smallestScreenWidthDp < 600[\s\S]*SCREEN_ORIENTATION_PORTRAIT/);
+    const entry = read('src/main.tsx');
+    expect(entry).toContain("nativePlugin<{ hide(): Promise<void> }>('SplashScreen')");
+    expect(entry).not.toContain('@capacitor');
+    expect(main).toContain('registerPlugin(InAppReviewPlugin.class)');
+    expect(read('mobile/android/app/src/main/java/com/cardmajlis/app/InAppReviewPlugin.java')).toContain('name = "InAppReview"');
+  });
 });

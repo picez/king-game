@@ -7,7 +7,7 @@ import './ui/components/appThemeStore' // stamps <html data-app-theme> (Stage 42
 import './ui/components/feltStore' // stamps <html data-felt> + loads the level felts (Stage 46.1)
 
 import { isAdminPath } from './net/admin'
-import { isNativeApp, loadAppToken } from './platform/native'
+import { isNativeApp, loadAppToken, nativePlugin } from './platform/native'
 import { installAppFetch } from './platform/appFetch'
 import { installInviteLinks } from './platform/inviteLinks'
 
@@ -32,6 +32,10 @@ void Promise.all([preloadInitialLang(), appReady]).then(() => {
         )}
     </StrictMode>,
   )
+  // Stage 52.1: drop the native Midnight splash once the first frame is rendered (app mode only).
+  if (isNativeApp()) {
+    requestAnimationFrame(() => { void nativePlugin<{ hide(): Promise<void> }>('SplashScreen')?.hide(); })
+  }
 });
 
 // The app-shell service worker is registered from the PWA hook (src/pwa/usePwa.ts,
