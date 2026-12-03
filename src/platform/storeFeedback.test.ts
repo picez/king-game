@@ -128,3 +128,20 @@ describe('startInAppUpdate', () => {
     await vi.waitFor(() => expect(api.getAppUpdateInfo).toHaveBeenCalled());
   });
 });
+
+describe('startInAppUpdate dispose', () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+  it('removes the listener and never starts a disposed update', async () => {
+    vi.stubEnv('VITE_APP_TARGET', 'native');
+    const remove = vi.fn();
+    const api = {
+      getAppUpdateInfo: vi.fn(async () => ({ updateAvailability: 2, flexibleUpdateAllowed: true })),
+      startFlexibleUpdate: vi.fn(async () => ({})), completeFlexibleUpdate: vi.fn(),
+      addListener: vi.fn(async () => ({ remove })),
+    };
+    vi.stubGlobal('window', { Capacitor: { Plugins: { AppUpdate: api } } });
+    startInAppUpdate(vi.fn()).dispose(); // StrictMode: first run is cleaned up immediately
+    await vi.waitFor(() => expect(remove).toHaveBeenCalled());
+    expect(api.startFlexibleUpdate).not.toHaveBeenCalled();
+  });
+});

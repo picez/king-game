@@ -67,22 +67,28 @@ interface AppUpdateApi {
   addListener(e: 'onFlexibleUpdateStateChange', f: (s: { installStatus: number }) => void): Promise<{ remove(): void }> | { remove(): void };
 }
 
-export interface InAppUpdate { restart(): Promise<void> }
+export interface InAppUpdate { restart(): Promise<void>; dispose(): void }
 
 /** Checks for a Play update on app start; calls `onReady` once a flexible update is downloaded. */
 export function startInAppUpdate(onReady: () => void): InAppUpdate {
   const api = isNativeApp() ? nativePlugin<AppUpdateApi>('AppUpdate') : null;
   const restart = async () => { try { await api?.completeFlexibleUpdate(); } catch { /* non-fatal */ } };
-  if (!api) return { restart };
+  if (!api) return { restart, dispose: () => {} };
   let announced = false;
+  let disposed = false;
+  let handle: { remove(): void } | null = null;
+  const dispose = () => { disposed = true; handle?.remove(); handle = null; };
   const ready = () => { if (!announced) { announced = true; onReady(); } };
   void (async () => {
     try {
-      await api.addListener('onFlexibleUpdateStateChange', (s) => { if (s.installStatus === STATUS_DOWNLOADED) ready(); });
+      const h = await api.addListener('onFlexibleUpdateStateChange', (s) => { if (!disposed && s.installStatus === STATUS_DOWNLOADED) ready(); });
+      if (disposed) { h.remove(); return; }
+      handle = h;
       const info = await api.getAppUpdateInfo();
+      if (disposed) return;
       if (info.installStatus === STATUS_DOWNLOADED) { ready(); return; }
       if (info.updateAvailability === UPDATE_AVAILABLE && info.flexibleUpdateAllowed) await api.startFlexibleUpdate();
     } catch { /* Play not available (sideload/emulator) — ignore */ }
   })();
-  return { restart };
+  return { restart, dispose };
 }

@@ -20,7 +20,7 @@ import { useI18n } from '../../i18n';
 import GameIcon from './GameIcon';
 import XpGain from './XpGain';
 import WinnerCelebration from './WinnerCelebration';
-import { splitPodium, type ResultOutcome, type ResultSeat, type ResultTeam } from './matchResultModel';
+import { splitPodium, viewerHasSeat, type ResultOutcome, type ResultSeat, type ResultTeam } from './matchResultModel';
 
 interface Props {
   game: GameType;
@@ -43,7 +43,8 @@ export default function MatchResult({ game, outcome, title, subtitle, seats = []
   const { t } = useI18n();
   // Stage 52.4: the app counts a win once per finished game (Play review prompt, never mid-game).
   const resultKey = `${game}|${title}|${JSON.stringify(teams ?? seats.map((x) => [x.key, x.place, x.value]))}`;
-  useEffect(() => { if (outcome === 'win') void noteWin(resultKey); }, [outcome, resultKey]);
+  const seated = viewerHasSeat(seats, teams);
+  useEffect(() => { if (outcome === 'win' && seated) void noteWin(resultKey); }, [outcome, seated, resultKey]);
   const celebrate = outcome === 'win' ? (teams ? 'teamWin' : 'win') : outcome === 'draw' ? 'draw' : 'loss';
   const split = teams ? { podium: [], rest: [] } : splitPodium(seats);
   const soleWinner = seats.filter((s) => s.place === 1).length === 1;

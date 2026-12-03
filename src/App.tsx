@@ -89,7 +89,11 @@ export default function App() {
   // Stage 52.4: Play flexible update — downloads quietly, then offers a restart on the menu only.
   const [updateReady, setUpdateReady] = useState(false);
   const inAppUpdate = useRef<InAppUpdate | null>(null);
-  useEffect(() => { inAppUpdate.current = startInAppUpdate(() => setUpdateReady(true)); }, []);
+  useEffect(() => {
+    const u = startInAppUpdate(() => setUpdateReady(true));
+    inAppUpdate.current = u;
+    return () => { u.dispose(); inAppUpdate.current = null; };
+  }, []);
 
   // Stage 52.2: the screen stays on at any game table (online, vs bots, solitaire).
   useKeepAwake(mode.kind !== 'menu');

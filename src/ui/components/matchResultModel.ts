@@ -76,3 +76,8 @@ export function splitPodium(seats: readonly ResultSeat[]): { podium: ResultSeat[
 export function playerAvatar(p: { name: string; type?: string; avatar?: string }): string {
   return p.type === 'ai' ? BOT_AVATAR : sanitizeAvatar(p.avatar, p.name);
 }
+
+/** True when the local player holds a seat in this result (a pass-and-play table has none). */
+export function viewerHasSeat(seats: readonly ResultSeat[], teams?: readonly ResultTeam[]): boolean {
+  return teams ? teams.some((t) => t.members.some((m) => m.isMe)) : seats.some((s) => s.isMe);
+}
