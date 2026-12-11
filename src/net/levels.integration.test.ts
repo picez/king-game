@@ -9,6 +9,8 @@ import type { GameType } from '../games/catalog';
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 let seq = 0;
+/** XP without the daily quests (Stage 54): which quests a day brings depends on the date the suite runs. */
+const base = (l: { xp: number; fromQuests: number }): number => l.xp - l.fromQuests;
 
 describe.skipIf(!TEST_DATABASE_URL)('levels repository (real PostgreSQL)', () => {
   async function setup() {
@@ -45,16 +47,20 @@ describe.skipIf(!TEST_DATABASE_URL)('levels repository (real PostgreSQL)', () =>
     const { levels, account, play } = await setup();
     const [A, B] = [await account('LV-A'), await account('LV-B')];
     await play([A, B], ['win', 'loss']);
-    expect(await levels.getMyLevel(A)).toMatchObject({ xp: 110, level: 1, today: 110 });
-    expect((await levels.getMyLevel(A)).xp).toBe(110);
-    expect((await levels.getMyLevel(B)).xp).toBe(60);
+    const first = await levels.getMyLevel(A);
+    expect(first).toMatchObject({ today: 110 });
+    expect(base(first)).toBe(110);
+    expect(first.quests).toHaveLength(3);
+    expect(first.fromQuests).toBe(first.quests.filter((q) => q.done).reduce((n, q) => n + q.xp, 0));
+    expect(base(await levels.getMyLevel(A))).toBe(110);
+    expect(base(await levels.getMyLevel(B))).toBe(60);
     await play([A, 'bot'], ['win', 'loss']);
     const a = await levels.getMyLevel(A);
-    expect(a.xp).toBe(150);
+    expect(base(a)).toBe(150);
     expect(a.recent[0]).toMatchObject({ game: 'durak', source: 'bots', outcome: 'win', xp: 40 });
     expect(a.recent[0].ageMs).toBeLessThan(60_000);
     await play([A, B], ['loss', 'win'], { forfeit: 0 });
-    expect((await levels.getMyLevel(A)).xp).toBe(150); // the leaver earns nothing
+    expect(base(await levels.getMyLevel(A))).toBe(150); // the leaver earns nothing
   });
 
   it('a rated match stored in both models counts once; poker and old games count from `games`', async () => {
@@ -62,9 +68,9 @@ describe.skipIf(!TEST_DATABASE_URL)('levels repository (real PostgreSQL)', () =>
     const [A, B] = [await account('LV-C'), await account('LV-D')];
     await play([A, B], ['win', 'loss'], { room: 'LVTW', game: 'tarneeb' });
     await rated(A, B, 'tarneeb-solo', 'LVTW', true);
-    expect((await levels.getMyLevel(A)).xp).toBe(110);
+    expect(base(await levels.getMyLevel(A))).toBe(110);
     await rated(A, B, 'poker', 'LVPK', true);
-    expect((await levels.getMyLevel(A)).xp).toBe(110 + 115);
+    expect(base(await levels.getMyLevel(A))).toBe(110 + 115);
     expect((await levels.getMyLevel(A)).recent.map((r) => r.game).sort()).toEqual(['poker', 'tarneeb']);
   });
 
@@ -73,11 +79,11 @@ describe.skipIf(!TEST_DATABASE_URL)('levels repository (real PostgreSQL)', () =>
     const A = await account('LV-E');
     await sql`INSERT INTO solitaire_results (user_id, variant, seed, daily, moves, duration_ms) VALUES
       (${A}, 'freecell', 1, NULL, 90, 60000), (${A}, 'freecell', 2, current_date, 90, 60000)`;
-    expect((await levels.getMyLevel(A)).xp).toBe(60);
+    expect(base(await levels.getMyLevel(A))).toBe(60);
     await sql`INSERT INTO user_stats (user_id, game_type, games_played, games_won) VALUES (${A}, 'durak', 1, 1)`;
     const lv = await levels.getMyLevel(A);
     expect(lv.fromAchievements).toBeGreaterThan(0);
-    expect(lv.xp).toBe(60 + lv.fromAchievements);
+    expect(base(lv)).toBe(60 + lv.fromAchievements);
   });
 
   it('stores only the looks the level has opened', async () => {
@@ -100,7 +106,7 @@ describe.skipIf(!TEST_DATABASE_URL)('levels repository (real PostgreSQL)', () =>
     await play([guest, B], ['win', 'loss']);
     const both = await play([guest, A], ['loss', 'win']); // the same person on two devices
     expect((await mergeGuestInto(guest, A)).merged).toBe(true);
-    expect((await levels.getMyLevel(A)).xp).toBe(110 + 110); // the guest's win + the account's own seat in the shared match
+    expect(base(await levels.getMyLevel(A))).toBe(110 + 110); // the guest's win + the account's own seat in the shared match
     const rows = await sql`SELECT user_id FROM online_match_participants WHERE match_id = ${both.id} ORDER BY seat_index`;
     expect(rows.map((r: any) => r.user_id)).toEqual([guest, A]);
   });
