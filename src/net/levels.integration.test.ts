@@ -110,4 +110,20 @@ describe.skipIf(!TEST_DATABASE_URL)('levels repository (real PostgreSQL)', () =>
     const rows = await sql`SELECT user_id FROM online_match_participants WHERE match_id = ${both.id} ORDER BY seat_index`;
     expect(rows.map((r: any) => r.user_id)).toEqual([guest, A]);
   });
+
+  it('Stage 55: the season table ranks this month\'s XP and marks the caller', async () => {
+    const { account, play } = await setup();
+    const seasons = await import('../../server/db/seasons');
+    const [A, B] = [await account('LV-S1'), await account('LV-S2')];
+    await play([A, B], ['win', 'loss']);
+    seasons.resetSeasonCache();
+    const board = await seasons.getSeasonBoard(A);
+    expect(board.season).toMatch(/^\d{4}-\d{2}$/);
+    expect(board.me?.rank).toBeGreaterThan(0);
+    expect(board.me!.points).toBeGreaterThanOrEqual(110);
+    expect(board.endsInMs).toBeGreaterThan(0);
+    const other = await seasons.getSeasonBoard(B);
+    expect(other.me!.points).toBeLessThan(board.me!.points + 1);
+    expect(board.board.filter((r) => r.self).length).toBeLessThanOrEqual(1);
+  });
 });

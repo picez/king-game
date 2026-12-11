@@ -42,6 +42,9 @@ import PreferansLeaderboardPanel from './components/PreferansLeaderboardPanel';
 import FiftyOneStatsPanel from './components/FiftyOneStatsPanel';
 import OnlineTrackerPanel from './components/OnlineTrackerPanel';
 import FiftyOneLeaderboardPanel from './components/FiftyOneLeaderboardPanel';
+import SeasonPanel from './components/SeasonPanel';
+import { fetchSeasonBoard } from '../progress/seasonApi';
+import type { SeasonBoard } from '../progress/seasons';
 import PokerStatsPanel from './components/PokerStatsPanel';
 import SolitaireStatsPanel from './components/SolitaireStatsPanel';
 import PokerLeaderboardPanel from './components/PokerLeaderboardPanel';
@@ -102,7 +105,11 @@ export default function ProfileMenu({
   const [statsGame, setStatsGame] = useState<GameKey | 'solitaire'>('king');
   // Solitaire stats are device-local: read on open and on ↻.
   const [solStats, setSolStats] = useState(() => loadSolitaireStats());
-  const [boardGame, setBoardGame] = useState<GameKey>('king');
+  // Stage 55: the season table opens first.
+  const [boardGame, setBoardGame] = useState<GameKey | 'season'>('season');
+  const [season, setSeason] = useState<Loadable<SeasonBoard> | null>(null);
+  const [loadingSeason, setLoadingSeason] = useState(false);
+  const seasonOnce = useRef(false);
 
   // Achievement unlock toast (Stage 16.1) — device-local, post-stats-load only.
   // `seenAtOpen` is snapshotted once on mount so the toast queue AND the grid's
@@ -256,6 +263,10 @@ export default function ProfileMenu({
     setLoadingFiftyOneBoard(true);
     try { setFiftyOneBoard(await fetchFiftyOneLeaderboard(base)); } finally { setLoadingFiftyOneBoard(false); }
   }, [base]);
+  const loadSeason = useCallback(async () => {
+    setLoadingSeason(true);
+    try { setSeason(await fetchSeasonBoard(base)); } finally { setLoadingSeason(false); }
+  }, [base]);
   const loadPokerBoard = useCallback(async () => {
     setLoadingPokerBoard(true);
     try { setPokerBoard(await fetchPokerLeaderboard(base)); } finally { setLoadingPokerBoard(false); }
@@ -298,6 +309,7 @@ export default function ProfileMenu({
       if (!heartsOnce.current) { heartsOnce.current = true; void loadHeartsStats(); }
     }
     if (tab === 'leaderboard') {
+      if (boardGame === 'season' && !seasonOnce.current) { seasonOnce.current = true; void loadSeason(); }
       if (boardGame === 'king' && !boardOnce.current) { boardOnce.current = true; void loadBoard(); }
       if (boardGame === 'durak' && !durakBoardOnce.current) { durakBoardOnce.current = true; void loadDurakBoard(); }
       if (boardGame === 'deberc' && !debercBoardOnce.current) { debercBoardOnce.current = true; void loadDebercBoard(); }
@@ -309,7 +321,7 @@ export default function ProfileMenu({
     }
   }, [tab, statsGame, boardGame, loadTracker,
     loadStats, loadDurakStats, loadDebercStats, loadTarneebStats, loadTarneebSoloStats, loadPreferansStats, loadFiftyOneStats, loadPokerStats, loadHeartsStats,
-    loadBoard, loadDurakBoard, loadDebercBoard, loadTarneebBoard, loadPreferansBoard, loadFiftyOneBoard, loadPokerBoard, loadHeartsBoard]);
+    loadBoard, loadDurakBoard, loadDebercBoard, loadTarneebBoard, loadPreferansBoard, loadFiftyOneBoard, loadPokerBoard, loadHeartsBoard, loadSeason]);
 
   const loadTarneebStatsFor = (v: 'pairs' | 'solo') => (v === 'solo' ? loadTarneebSoloStats() : loadTarneebStats());
   const loadTarneebBoardFor = (v: 'pairs' | 'solo') => (v === 'solo' ? loadTarneebSoloBoard() : loadTarneebBoard());
@@ -325,6 +337,7 @@ export default function ProfileMenu({
           : statsGame === 'fifty-one' ? loadFiftyOneStats() : statsGame === 'poker' ? loadPokerStats()
             : statsGame === 'hearts' ? loadHeartsStats() : loadStats());
     } else if (tab === 'leaderboard') {
+      if (boardGame === 'season') { void loadSeason(); return; }
       void (boardGame === 'durak' ? loadDurakBoard() : boardGame === 'deberc' ? loadDebercBoard()
         : boardGame === 'tarneeb' ? loadTarneebBoardFor(tarneebVariant) : boardGame === 'preferans' ? loadPreferansBoard()
           : boardGame === 'fifty-one' ? loadFiftyOneBoard() : boardGame === 'poker' ? loadPokerBoard()
@@ -503,6 +516,11 @@ export default function ProfileMenu({
             {tab === 'leaderboard' && (
               <>
                 <div className="segmented segmented--sub" role="tablist" aria-label={t('menu.game')}>
+                  <button key="season" role="tab" aria-selected={boardGame === 'season'}
+                    className={`segmented__tab ${boardGame === 'season' ? 'segmented__tab--active' : ''}`}
+                    onClick={() => setBoardGame('season')}>
+                    🏆 {t('season.tab')}
+                  </button>
                   {GAMES.map((g) => (
                     <button key={g} role="tab" aria-selected={boardGame === g}
                       className={`segmented__tab ${boardGame === g ? 'segmented__tab--active' : ''}`}
@@ -511,6 +529,7 @@ export default function ProfileMenu({
                     </button>
                   ))}
                 </div>
+                {boardGame === 'season' && <SeasonPanel result={season} loading={loadingSeason} />}
                 {boardGame === 'king' && <LeaderboardPanel result={board} loading={loadingBoard} />}
                 {boardGame === 'durak' && <DurakLeaderboardPanel result={durakBoard} loading={loadingDurakBoard} />}
                 {boardGame === 'deberc' && <DebercLeaderboardPanel result={debercBoard} loading={loadingDebercBoard} />}

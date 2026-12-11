@@ -143,3 +143,18 @@
 .quest__count { color: var(--text-muted); direction: ltr; }
 .quest__xp { font-weight: 800; color: var(--accent); direction: ltr; white-space: nowrap; }
 .quests-card__hint { margin: 0; font-size: 0.7rem; color: var(--text-muted); }
+
+/* Monthly seasons (Stage 55) — Profile → Leaderboard → Season. RTL-safe. */
+.season-panel { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.season-panel__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 0.6rem; }
+.season-panel__title { font-weight: 800; }
+.season-panel__left { font-size: 0.78rem; color: var(--text-muted); }
+.season-panel__rules { margin: 0; font-size: 0.75rem; color: var(--text-muted); }
+.season-panel__label { font-size: 0.78rem; font-weight: 700; color: var(--text-muted); }
+.season-panel__mine { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.season-trophy {
+  display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.15rem 0.5rem; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 700; background: var(--panel); border: 1px solid var(--accent);
+}
+.season-panel__me { margin: 0; font-size: 0.82rem; font-weight: 700; }
+.season-panel__last ul { list-style: none; margin: 0.3rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.82rem; }

@@ -18,6 +18,12 @@ also reported at `GET /health/diagnostics` (`version` field).
   a bot to the end.
 
 ### Added
+- **Monthly seasons (Stage 55).** Profile → Leaderboard now opens on «🏆 Сезон»: the table of
+  XP earned this calendar month (Kyiv time) — matches, solitaires and daily quests, badge XP
+  excluded. It starts over on the 1st; the top three of every finished season get a trophy
+  (🥇🥈🥉 + month), shown to the owner and as 🏆 × n in the table, with last season's podium
+  below. The all-time tables and levels are untouched. Derived from stored results like XP
+  (nothing stored or reset); the public fold is cached for a minute. `GET /api/seasons/current`.
 - **Daily quests (Stage 54).** A «🎯 Завдання дня» card in the menu for signed-in players: three
   quests a day, the same for everyone, renewed at midnight Kyiv time — a light table-game quest
   (+40 XP), a solitaire quest (+60 XP, so a day can always be finished alone) and a harder one

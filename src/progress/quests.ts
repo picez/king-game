@@ -121,6 +121,8 @@ export interface QuestSummary {
   earned: number;
   day: string;
   today: QuestStatus[];
+  /** Quest XP per day (`YYYY-MM-DD`) — the season table needs it by month. */
+  byDay: Record<string, number>;
 }
 
 export function foldQuests(events: readonly XpEvent[], now: number): QuestSummary {
@@ -137,9 +139,15 @@ export function foldQuests(events: readonly XpEvent[], now: number): QuestSummar
     return { ...q, progress, done: progress >= q.n };
   });
   let earned = 0;
-  for (const d of byDay.keys()) for (const s of statusOf(d)) if (s.done) earned += s.xp;
+  const perDay: Record<string, number> = {};
+  for (const d of byDay.keys()) {
+    let got = 0;
+    for (const s of statusOf(d)) if (s.done) got += s.xp;
+    if (got > 0) perDay[d] = got;
+    earned += got;
+  }
   const day = questDay(now);
-  return { earned, day, today: day < QUESTS_START ? [] : statusOf(day) };
+  return { earned, day, today: day < QUESTS_START ? [] : statusOf(day), byDay: perDay };
 }
 
 // ── the wire ────────────────────────────────────────────────────────────────

@@ -32,40 +32,63 @@ const ms = (v: unknown): number => Math.round(Number(v));
 const OUTCOMES = new Set(['win', 'loss', 'draw']);
 
 export async function loadXpEvents(userId: string): Promise<XpEvent[]> {
+  return (await loadXpEventsOf(userId)).get(userId) ?? [];
+}
+
+/** Stage 55: every account's XP events at once (the season table). */
+export async function loadAllXpEvents(): Promise<Map<string, XpEvent[]>> {
+  return loadXpEventsOf(null);
+}
+
+/** The XP events of one account, or of all of them when `userId` is null. */
+async function loadXpEventsOf(userId: string | null): Promise<Map<string, XpEvent[]>> {
   const s = await sql();
+  const onlyP = userId === null ? s`` : s`AND p.user_id = ${userId}`;
+  const onlyGp = userId === null ? s`` : s`AND gp.user_id = ${userId}`;
+  const onlyS = userId === null ? s`` : s`AND user_id = ${userId}`;
   const matches = await s`
-    SELECT m.game_type, m.category, p.outcome,
+    SELECT p.user_id, m.game_type, m.category, p.outcome,
       extract(epoch FROM m.started_at) * 1000 AS started, extract(epoch FROM m.finished_at) * 1000 AS finished,
       (SELECT count(DISTINCT x.user_id)::int FROM online_match_participants x WHERE x.match_id = m.match_id) AS accounts
     FROM online_match_participants p JOIN online_matches m ON m.match_id = p.match_id
-    WHERE p.user_id = ${userId} AND p.member_type = 'human' AND NOT p.forfeited
+    WHERE p.user_id IS NOT NULL ${onlyP} AND p.member_type = 'human' AND NOT p.forfeited
       AND m.status = 'finished' AND p.outcome IN ('win', 'loss', 'draw')`;
   // Every row here is human-only by the rating policy. A win-less game is a draw.
   const rated = await s`
-    SELECT g.game_type, gp.is_winner, extract(epoch FROM g.finished_at) * 1000 AS finished,
+    SELECT gp.user_id, g.game_type, gp.is_winner, extract(epoch FROM g.finished_at) * 1000 AS finished,
       EXISTS (SELECT 1 FROM game_players w WHERE w.game_id = g.id AND w.is_winner) AS decided,
       (SELECT count(DISTINCT x.user_id)::int FROM game_players x WHERE x.game_id = g.id) AS accounts
     FROM game_players gp JOIN games g ON g.id = gp.game_id
-    WHERE gp.user_id = ${userId} AND NOT EXISTS (
+    WHERE gp.user_id IS NOT NULL ${onlyGp} AND NOT EXISTS (
       SELECT 1 FROM online_match_participants p JOIN online_matches m ON m.match_id = p.match_id
       WHERE p.user_id = gp.user_id AND m.room_code = g.room_code
         AND (m.game_type = g.game_type OR (m.game_type = 'tarneeb' AND g.game_type = 'tarneeb-solo'))
         AND m.finished_at BETWEEN g.finished_at - interval '2 minutes' AND g.finished_at + interval '2 minutes')`;
   const solitaire = await s`
-    SELECT variant, daily IS NOT NULL AS daily, extract(epoch FROM created_at) * 1000 AS at
-    FROM solitaire_results WHERE user_id = ${userId}`;
-  return [
-    ...matches.filter((r) => OUTCOMES.has(String(r.outcome))).map((r): XpEvent => ({
+    SELECT user_id, variant, daily IS NOT NULL AS daily, extract(epoch FROM created_at) * 1000 AS at
+    FROM solitaire_results WHERE user_id IS NOT NULL ${onlyS}`;
+  const out = new Map<string, XpEvent[]>();
+  const add = (uid: unknown, e: XpEvent) => {
+    const k = String(uid);
+    const list = out.get(k);
+    if (list) list.push(e); else out.set(k, [e]);
+  };
+  for (const r of matches) {
+    if (!OUTCOMES.has(String(r.outcome))) continue;
+    add(r.user_id, {
       kind: 'match', game: String(r.game_type), outcome: r.outcome as 'win' | 'loss' | 'draw',
       withBots: r.category === 'with_bots', accounts: Number(r.accounts) || 0, startedAt: ms(r.started), at: ms(r.finished),
-    })),
-    ...rated.map((r): XpEvent => ({
+    });
+  }
+  for (const r of rated) {
+    add(r.user_id, {
       kind: 'match', game: r.game_type === 'tarneeb-solo' ? 'tarneeb' : String(r.game_type),
       outcome: r.is_winner ? 'win' : r.decided ? 'loss' : 'draw',
       withBots: false, accounts: Number(r.accounts) || 0, startedAt: null, at: ms(r.finished),
-    })),
-    ...solitaire.map((r): XpEvent => ({ kind: 'solitaire', game: String(r.variant), daily: r.daily === true, at: ms(r.at) })),
-  ];
+    });
+  }
+  for (const r of solitaire) add(r.user_id, { kind: 'solitaire', game: String(r.variant), daily: r.daily === true, at: ms(r.at) });
+  return out;
 }
 
 /** XP of the earned badges (the same predicates the Profile shows). */

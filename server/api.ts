@@ -713,6 +713,14 @@ async function handleGetKingLeaderboard(req: IncomingMessage, res: ServerRespons
   json(res, 200, { gameType: KING, leaderboard: await getLeaderboard(KING, 20, selfUserId) }, corsHeaders(req));
 }
 
+/** Stage 55: the monthly season table (public; a session only marks the caller's row). */
+async function handleGetSeason(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const { getSeasonBoard } = await import('./db/seasons');
+  let selfUserId: string | null = null;
+  try { selfUserId = await resolveUserId(req); } catch { selfUserId = null; }
+  json(res, 200, await getSeasonBoard(selfUserId), corsHeaders(req));
+}
+
 async function handleGetDurakLeaderboard(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const { getDurakLeaderboard } = await import('./db/durakStats');
   let selfUserId: string | null = null;
@@ -1250,6 +1258,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     if (path === '/api/app/login-ticket' && method === 'POST') return await handleAppLoginTicket(req, res);
     if (path === '/api/app/session' && method === 'POST') return await handleAppSession(req, res);
     if (path === '/api/app/error' && method === 'POST') return await handleAppError(req, res);
+    if (path === '/api/seasons/current' && method === 'GET') return await handleGetSeason(req, res);
     if (path === '/api/games/king/leaderboard' && method === 'GET') return await handleGetKingLeaderboard(req, res);
     if (path === '/api/games/durak/leaderboard' && method === 'GET') return await handleGetDurakLeaderboard(req, res);
     if (path === '/api/games/deberc/leaderboard' && method === 'GET') return await handleGetDebercLeaderboard(req, res);
