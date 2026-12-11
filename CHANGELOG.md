@@ -14,6 +14,11 @@ also reported at `GET /health/diagnostics` (`version` field).
   match at once (no bot plays on for them); when one player is left, that player wins and the
   result is recorded. The leave dialog says so; the seat shows 🏳 «Здався».
 
+### Added
+- **Admin: watch a live game at the real table.** «👁 Спостерігати» now opens the game's own
+  table (read-only) through the eyes of any seat, with «follow the turn», the move log beside it
+  and the all-cards text view one click away («📋 Деталі»).
+
 ### Fixed
 - **Solitaires: only a legal group can be picked up.** In Spider a run with a gap (or mixed
   suits) can no longer be lifted whole — only the valid run from its top card down.

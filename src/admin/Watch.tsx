@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AdminApiError, api, errorText, GAME_LABEL } from './adminApi';
 import { go } from './AdminApp';
 import type { AdminWatchMove, AdminWatchRoom } from '../net/admin';
+import WatchTable from './WatchTable';
 import { buildWatchModel, cardsInHands, cardText, isRed, moveText, type WCard, type WCardRow } from './watchView';
 
 const POLL_MS = 1500;
@@ -46,6 +47,11 @@ export default function Watch({ code }: { code: string }) {
   const seq = useRef(0);
   const handCards = useRef(0);
   const [now, setNow] = useState(Date.now());
+  // (Stage 53.3) The real table is the default view; "Деталі" is the all-cards text view.
+  const [mode, setMode] = useState<'table' | 'text'>('table');
+  const [seat, setSeat] = useState(0);
+  const [follow, setFollow] = useState(true);
+  const [logOpen, setLogOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -84,12 +90,57 @@ export default function Watch({ code }: { code: string }) {
   const model = useMemo(() => view && buildWatchModel(view.state, view.seats, view.actingSeat), [view]);
   const nameOf = (seat: number) => view?.seats.find((s) => s.seat === seat)?.name ?? `місце ${seat + 1}`;
   const log = paused ? null : [...moves].reverse();
+  // Follow the turn: the table shows the eyes of whoever must act (kept on a public screen).
+  const shownSeat = follow && view?.actingSeat != null ? view.actingSeat : seat;
+
+  if (mode === 'table' && view?.started) {
+    return (
+      <div className="adm-tablewatch" role="region" aria-label={`Стіл ${code}`}>
+        <div className="adm-tablewatch__bar">
+          <button type="button" className="adm-btn" onClick={() => go('live')}>← Кімнати</button>
+          <b><code>{code}</code> · {GAME_LABEL[view.gameType] ?? view.gameType}</b>
+          {view.matchStartedAt && <span className="adm-muted">⏱ {played(now - view.matchStartedAt)}</span>}
+          <span className="adm-tablewatch__seats" role="group" aria-label="Очима гравця">
+            {view.seats.map((s) => (
+              <button key={s.seat} type="button"
+                className={`adm-btn${shownSeat === s.seat ? ' adm-btn--on' : ''}`}
+                aria-pressed={shownSeat === s.seat}
+                onClick={() => { setSeat(s.seat); setFollow(false); }}>
+                {view.actingSeat === s.seat ? '▶ ' : ''}{s.type === 'ai' ? '🤖' : s.connected ? '🟢' : '⚪'} {s.name}
+              </button>
+            ))}
+          </span>
+          <label className="adm-tablewatch__follow">
+            <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Слідувати за ходом
+          </label>
+          <button type="button" className={`adm-btn${logOpen ? ' adm-btn--on' : ''}`} onClick={() => setLogOpen((o) => !o)}>
+            📜 Ходи ({moves.filter((x) => 'seq' in x).length})
+          </button>
+          <button type="button" className="adm-btn" onClick={() => setMode('text')}>📋 Деталі</button>
+          {error && <span className="adm-err">{error}{stopped && ' Спостереження зупинено.'}</span>}
+        </div>
+        <div className="adm-tablewatch__body">
+          <WatchTable view={view} seat={shownSeat} />
+          {logOpen && (
+            <ol className="adm-tablewatch__log adm-watch__moves" reversed>
+              {[...moves].reverse().slice(0, 60).map((x, i) => 'deal' in x
+                ? <li key={`d${x.deal}${i}`} className="adm-watch__deal">— нова роздача —</li>
+                : <li key={x.seq}><span className="adm-muted">{new Date(x.at).toLocaleTimeString('uk-UA')}</span> {moveText(x, nameOf)}</li>)}
+            </ol>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <section className="adm-card adm-watch">
       <div className="adm-row adm-row--between">
         <h2>👁 Спостереження · <code>{code}</code>{view && ` · ${GAME_LABEL[view.gameType] ?? view.gameType}`}</h2>
-        <button type="button" className="adm-btn" onClick={() => go('live')}>← До кімнат</button>
+        <span className="adm-row">
+          {view?.started && <button type="button" className="adm-btn" onClick={() => setMode('table')}>🎴 За столом</button>}
+          <button type="button" className="adm-btn" onClick={() => go('live')}>← До кімнат</button>
+        </span>
       </div>
       <p className="adm-muted">
         Видно всі карти. Гравці цього не бачать і нічого не отримують; спостерігати можна лише гру,
