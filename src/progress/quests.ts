@@ -38,6 +38,7 @@ export const QUEST_XP = { easy: 40, solo: 60, hard: 100 } as const;
 export const QUESTS_START = '2026-12-11';
 
 export const QUEST_GAMES = ['king', 'durak', 'deberc', 'tarneeb', 'preferans', 'fifty-one', 'poker', 'hearts'] as const;
+/** Never reorder or extend: the list length picks past days' quests (and their XP). */
 export const QUEST_SOLITAIRES = ['klondike-1', 'spider-1', 'freecell', 'pyramid', 'tripeaks', 'yukon', 'forty-thieves'] as const;
 
 const MIN_MATCH_MS = 60_000;

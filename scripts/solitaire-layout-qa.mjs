@@ -158,7 +158,7 @@ const VIEWPORTS = [
   { tag: 'desktop', w: 1280, h: 800, mobile: false },
 ];
 
-const VARIANTS = ['klondike-1', 'klondike-3', 'spider-1', 'spider-4', 'freecell', 'pyramid', 'tripeaks', 'yukon', 'forty-thieves', 'hearts'];
+const VARIANTS = ['klondike-1', 'klondike-3', 'spider-1', 'spider-4', 'freecell', 'pyramid', 'tripeaks', 'yukon', 'forty-thieves', 'scorpion', 'golf', 'hearts'];
 function scenarios() {
   return [
     ...VARIANTS.map((vk) => ({ name: vk, q: `v=${vk}` })),

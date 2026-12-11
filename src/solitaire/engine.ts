@@ -5,15 +5,15 @@
 
 import type { SCard } from './cards';
 
-export const SOLITAIRE_IDS = ['klondike', 'spider', 'freecell', 'pyramid', 'tripeaks', 'yukon', 'forty-thieves', 'hearts'] as const;
-/** The seven true solitaires (Hearts lives in the section but is a trick game vs bots). */
-export const PATIENCE_IDS = ['klondike', 'spider', 'freecell', 'pyramid', 'tripeaks', 'yukon', 'forty-thieves'] as const;
+export const SOLITAIRE_IDS = ['klondike', 'spider', 'freecell', 'pyramid', 'tripeaks', 'yukon', 'forty-thieves', 'scorpion', 'golf', 'hearts'] as const;
+/** The true solitaires (Hearts lives in the section but is a trick game vs bots). Stage 56 added Scorpion and Golf. */
+export const PATIENCE_IDS = ['klondike', 'spider', 'freecell', 'pyramid', 'tripeaks', 'yukon', 'forty-thieves', 'scorpion', 'golf'] as const;
 export type SolitaireId = typeof SOLITAIRE_IDS[number];
 
 /** A playable variant = one leaderboard. */
 export const VARIANT_KEYS = [
   'klondike-1', 'klondike-3', 'spider-1', 'spider-2', 'spider-4', 'freecell',
-  'pyramid', 'tripeaks', 'yukon', 'forty-thieves', 'hearts',
+  'pyramid', 'tripeaks', 'yukon', 'forty-thieves', 'scorpion', 'golf', 'hearts',
 ] as const;
 export type VariantKey = typeof VARIANT_KEYS[number];
 

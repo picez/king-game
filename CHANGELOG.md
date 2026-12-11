@@ -18,6 +18,12 @@ also reported at `GET /health/diagnostics` (`version` field).
   a bot to the end.
 
 ### Added
+- **Two new solitaires (Stage 56): Scorpion 🦂 and Golf ⛳.** Scorpion: 7×7 (three face down in
+  the first four columns), any face-up card moves with its load onto one rank higher of the
+  same suit, King on empty, a full K→A suit run goes home, a 3-card reserve dealt once. Golf:
+  7 columns of 5, play the top card onto the waste at ±1 (no King–Ace turn), 16-card stock dealt
+  once; its hint runs an exact bounded search (wins ~38% of deals, about all that are winnable).
+  Both have guides, leaderboards, the deal of the day and server-verified wins like the others.
 - **Monthly seasons (Stage 55).** Profile → Leaderboard now opens on «🏆 Сезон»: the table of
   XP earned this calendar month (Kyiv time) — matches, solitaires and daily quests, badge XP
   excluded. It starts over on the 1st; the top three of every finished season get a trophy

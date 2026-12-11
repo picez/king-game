@@ -10,6 +10,8 @@ import { makeSpider, removeRuns } from './spider';
 import { freecell, freeCellCapacity } from './freecell';
 import { yukon } from './yukon';
 import { fortyThieves } from './fortyThieves';
+import { scorpion } from './scorpion';
+import { golf } from './golf';
 import { pyramid, pyramidCovers, type PyramidState } from './pyramid';
 import { triPeaks, triPeaksCovers, connects, type TriPeaksState } from './triPeaks';
 import { dailySeed, isUtcDay, utcDay } from './daily';
@@ -19,7 +21,7 @@ const PATIENCES = VARIANT_KEYS.filter((k) => k !== 'hearts');
 
 const TOTAL: Record<Exclude<VariantKey, 'hearts'>, number> = {
   'klondike-1': 52, 'klondike-3': 52, 'spider-1': 104, 'spider-2': 104, 'spider-4': 104,
-  freecell: 52, pyramid: 52, tripeaks: 52, yukon: 52, 'forty-thieves': 104,
+  freecell: 52, pyramid: 52, tripeaks: 52, yukon: 52, 'forty-thieves': 104, scorpion: 52, golf: 52,
 };
 
 /** Every card of a state, wherever it is. */
@@ -290,6 +292,66 @@ describe('Yukon & Forty Thieves rules', () => {
   });
 });
 
+describe('Scorpion & Golf rules (Stage 56)', () => {
+  it('Scorpion deal: 7×7, three face down in the first four columns, 3 in reserve', () => {
+    const s = scorpion.deal(5);
+    for (let i = 0; i < 7; i++) {
+      const p = s.piles[`t${i}`];
+      expect(p).toHaveLength(7);
+      expect(p.filter((x) => !x.up)).toHaveLength(i < 4 ? 3 : 0);
+    }
+    expect(s.piles.s).toHaveLength(3);
+  });
+
+  it('Scorpion: any face-up card with its load, same suit only, King on empty', () => {
+    const base = scorpion.deal(5);
+    const empty = Object.fromEntries(Object.keys(base.piles).map((k) => [k, [] as SCard[]]));
+    const t = { ...base, piles: { ...empty, t0: [c('spades', 9, true, 1)], t1: [c('diamonds', 2, false, 2), c('spades', 8, true, 3), c('clubs', 3, true, 4)], t2: [c('hearts', 8, true, 5)], t3: [c('hearts', 13, true, 6), c('clubs', 5, true, 7)] } };
+    const moved = scorpion.apply(t, { t: 'move', from: 't1', n: 2, to: 't0' })!;
+    expect(moved.piles.t0.map((x) => x.rank)).toEqual([9, 8, 3]);
+    expect(moved.piles.t1[0].up).toBe(true); // flipped
+    expect(scorpion.apply(t, { t: 'move', from: 't2', n: 1, to: 't0' })).toBeNull(); // 8♥ on 9♠: wrong suit
+    expect(scorpion.apply(t, { t: 'move', from: 't1', n: 1, to: 't4' })).toBeNull(); // not a King
+    expect(scorpion.apply(t, { t: 'move', from: 't3', n: 2, to: 't4' })).not.toBeNull();
+  });
+
+  it('Scorpion: the reserve deals once onto the first three columns; a full run goes home', () => {
+    const s = scorpion.deal(8);
+    const d = scorpion.apply(s, { t: 'stock' })!;
+    expect(d.piles.s).toHaveLength(0);
+    for (let i = 0; i < 3; i++) expect(d.piles[`t${i}`]).toHaveLength(8);
+    expect(scorpion.apply(d, { t: 'stock' })).toBeNull();
+    const empty = Object.fromEntries(Object.keys(s.piles).map((k) => [k, [] as SCard[]]));
+    const run = Array.from({ length: 12 }, (_, i) => c('hearts', 13 - i, true, 100 + i));
+    const t = { ...s, piles: { ...empty, t0: run, t1: [c('hearts', 1, true, 200)] } };
+    const done = scorpion.apply(t, { t: 'move', from: 't1', n: 1, to: 't0' })!;
+    expect(done.piles.t0).toHaveLength(0);
+    expect(done.piles.f0).toHaveLength(13);
+  });
+
+  it('Golf deal: 7×5 face up, one on the waste, 16 in the stock', () => {
+    const s = golf.deal(3);
+    for (let i = 0; i < 7; i++) expect(s.piles[`t${i}`].every((x) => x.up)).toBe(true);
+    expect(s.piles.w).toHaveLength(1);
+    expect(s.piles.s).toHaveLength(16);
+    expect(golf.cardsLeft(s)).toBe(35);
+  });
+
+  it('Golf: ±1 onto the waste, no King–Ace turn, won with cards still in the stock', () => {
+    const base = golf.deal(3);
+    const empty = Object.fromEntries(Object.keys(base.piles).map((k) => [k, [] as SCard[]]));
+    const t = { ...base, piles: { ...empty, t0: [c('clubs', 1, true, 1)], t1: [c('hearts', 6, true, 2)], w: [c('spades', 13, true, 3)], s: [c('clubs', 7, false, 4)] } };
+    expect(golf.apply(t, { t: 'move', from: 't0', n: 1, to: 'w' })).toBeNull(); // A on K
+    expect(golf.hint(t)).toEqual({ t: 'stock' });
+    const drawn = golf.apply(t, { t: 'stock' })!;
+    const one = golf.apply(drawn, { t: 'move', from: 't1', n: 1, to: 'w' })!; // 6 on 7
+    expect(one).not.toBeNull();
+    expect(golf.won(one)).toBe(false);
+    const won = golf.apply({ ...one, piles: { ...one.piles, w: [...one.piles.w, c('diamonds', 2, true, 9)] } }, { t: 'move', from: 't0', n: 1, to: 'w' })!;
+    expect(golf.won(won)).toBe(true);
+  });
+});
+
 describe('Pyramid & TriPeaks rules', () => {
   it('Pyramid removes a King or a 13-pair of exposed cards, three passes', () => {
     const s = pyramid.deal(7);
@@ -328,9 +390,9 @@ describe('Pyramid & TriPeaks rules', () => {
 
 // Floors well under the measured rates (60 deals): FreeCell 60/60 (solver),
 // Klondike-1 ~24 and Yukon ~22 (honest look-ahead), the rest greedy.
-const HINT_WIN_FLOOR: Partial<Record<VariantKey, number>> = { freecell: 55, 'klondike-1': 15, yukon: 12 };
+const HINT_WIN_FLOOR: Partial<Record<VariantKey, number>> = { freecell: 55, 'klondike-1': 15, yukon: 12, golf: 18 };
 describe('hint play actually wins deals', () => {
-  it.each(['klondike-1', 'freecell', 'yukon', 'tripeaks', 'pyramid', 'spider-1'] as VariantKey[])('%s', (key) => {
+  it.each(['klondike-1', 'freecell', 'yukon', 'tripeaks', 'pyramid', 'spider-1', 'golf', 'scorpion'] as VariantKey[])('%s', (key) => {
     const e = engineFor(key);
     let wins = 0;
     for (let seed = 1; seed <= 60; seed++) {

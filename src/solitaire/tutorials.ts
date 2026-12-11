@@ -48,6 +48,8 @@ const SPIDER = ['s', ...range('f', 8), ...range('t', 10)];
 const FREECELL = [...range('c', 4), ...range('f', 4), ...range('t', 8)];
 const YUKON = [...range('f', 4), ...range('t', 7)];
 const FORTY = ['s', 'w', ...range('f', 8), ...range('t', 10)];
+const SCORPION = ['s', ...range('f', 4), ...range('t', 7)];
+const GOLF = ['s', 'w', ...range('t', 7)];
 
 function board28(fill: Record<number, string>): (SCard | null)[] {
   return Array.from({ length: 28 }, (_, i) => (fill[i] ? card(fill[i]) : null));
@@ -140,6 +142,22 @@ export function buildTutorials(): SolitaireTutorial[] {
         { textKey: 'solTut.forty.suit', state: piles(FORTY, { t0: 'C7 H9', t1: 'D4 H8', t2: 'SA', s: '_C3 _D6' }), expect: mv('t1', 't0') },
         { textKey: 'solTut.forty.ace', state: piles(FORTY, { t0: 'C7 H9 H8', t1: 'D4', t2: 'SA', s: '_C3 _D6' }), expect: mv('t2', 'f0') },
         { textKey: 'solTut.forty.stock', state: piles(FORTY, { t0: 'C7 H9 H8', t1: 'D4', f0: 'SA', s: '_C3 _D6' }), expect: { t: 'stock' } },
+      ],
+    },
+    {
+      id: 'scorpion', key: 'scorpion', steps: [
+        { textKey: 'solTut.scorpion.goal', state: piles(SCORPION, { t0: 'S9', t1: '_D2 S8 C3 HQ', t2: '_C6 DK', s: '_H4 _C2 _D7' }) },
+        { textKey: 'solTut.scorpion.move', state: piles(SCORPION, { t0: 'S9', t1: '_D2 S8 C3 HQ', t2: '_C6 DK', s: '_H4 _C2 _D7' }), expect: mv('t1', 't0', 3) },
+        { textKey: 'solTut.scorpion.king', state: piles(SCORPION, { t0: 'S9 S8 C3 HQ', t1: 'D2', t2: '_C6 DK S5', s: '_H4 _C2 _D7' }), expect: mv('t2', 't3', 2) },
+        { textKey: 'solTut.scorpion.stock', state: piles(SCORPION, { t0: 'S9 S8', t1: 'D2', t2: 'C6', t3: 'DK S5', s: '_H4 _C2 _D7' }), expect: { t: 'stock' } },
+      ],
+    },
+    {
+      id: 'golf', key: 'golf', steps: [
+        { textKey: 'solTut.golf.goal', state: piles(GOLF, { t0: 'H5 C9', t1: 'D7 S6', w: 'H7', s: '_C2 _D3' }) },
+        { textKey: 'solTut.golf.play', state: piles(GOLF, { t0: 'H5 C9', t1: 'D7 S6', w: 'H7', s: '_C2 _D3' }), expect: mv('t1', 'w') },
+        { textKey: 'solTut.golf.chain', state: piles(GOLF, { t0: 'H5 C9', t1: 'D7', w: 'H7 S6', s: '_C2 _D3' }), expect: mv('t1', 'w') },
+        { textKey: 'solTut.golf.stock', state: piles(GOLF, { t0: 'HA', w: 'SK', s: '_C2 _D3' }), expect: { t: 'stock' } },
       ],
     },
     {

@@ -1,4 +1,4 @@
-// Pile-game board (S2): Klondike, Spider, FreeCell, Yukon, Forty Thieves.
+// Pile-game board (S2): Klondike, Spider, FreeCell, Yukon, Forty Thieves, Scorpion, Golf (Stage 56).
 // A top row (stock / waste / cells / foundations) and the tableau; every card is
 // absolutely placed so long columns compress to fit the screen height.
 
@@ -21,6 +21,8 @@ export function pileLayout(key: VariantKey): PileLayout {
   if (key.startsWith('spider')) return { top: ['s', null, ...f(8)], tableau: t(10), cols: 10, wasteFan: 1 };
   if (key === 'freecell') return { top: ['c0', 'c1', 'c2', 'c3', ...f(4)], tableau: t(8), cols: 8, wasteFan: 1 };
   if (key === 'yukon') return { top: [null, null, null, ...f(4)], tableau: t(7), cols: 7, wasteFan: 1 };
+  if (key === 'scorpion') return { top: ['s', null, null, ...f(4)], tableau: t(7), cols: 7, wasteFan: 1 };
+  if (key === 'golf') return { top: ['s', 'w'], tableau: t(7), cols: 7, wasteFan: 3 };
   return { top: ['s', 'w', ...f(8)], tableau: t(10), cols: 10, wasteFan: 1 }; // forty-thieves
 }
 
@@ -135,7 +137,7 @@ export default function PileBoard({ variant, state, selection = null, hint, inpu
 
   const base = (pile: string, x: number, y: number, label: string) => {
     const cls = `sol-base${hintTo === pile ? ' sol-base--hint' : ''}${drag.dragging && pile !== 's' ? ' sol-base--target' : ''}`;
-    const mark = pile === 's' ? (variant.startsWith('klondike') ? '↻' : '') : pile.startsWith('f') && !variant.startsWith('spider') ? 'A' : '';
+    const mark = pile === 's' ? (variant.startsWith('klondike') ? '↻' : '') : pile.startsWith('f') && !variant.startsWith('spider') && variant !== 'scorpion' ? 'A' : '';
     return pile === 's'
       ? <button key="base-s" type="button" aria-label={label} className={cls} style={{ left: x, top: y }} onClick={input.onStock}>{mark}</button>
       : <div key={`base-${pile}`} aria-hidden="true" className={cls} style={{ left: x, top: y }} data-drop={pile}>{mark}</div>;
