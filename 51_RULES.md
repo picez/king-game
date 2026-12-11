@@ -296,6 +296,10 @@ Worked notes:
   active seat starts a normal turn (draw). With **one seat left standing, that seat wins the match**.
   A resigner ranks below every seat eliminated on points and is shown as «Здався» (🏳). The leaver
   still gets the technical loss of Stage 38.0.5. Local games are unchanged.
+- **Absent = resigned** (Stage 53.2, owner decision 2026-12-11): a seated player who stays
+  **offline for 5 minutes** in an active online match resigns exactly as above. Until then the
+  usual substitute plays their turns; coming back in time cancels it (every new drop restarts
+  the 5 minutes). Server setting `ABSENT_RESIGN_MS`.
 
 ---
 

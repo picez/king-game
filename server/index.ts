@@ -42,6 +42,7 @@ import { seatOutcomesFor } from '../src/net/onlineMatchOutcome';
 import { samePublicLevel, type PublicLevel } from '../src/progress/levels';
 import type { AnyGameState } from '../src/games/anyGame';
 import { runPermanentLeave, type PermanentLeaveDeps } from './permanentLeave';
+import { ABSENT_RESIGN_MS, absentResignEligible, createAbsentResignScheduler } from './absentResign';
 import { hashReconnectToken } from './reconnectToken';
 import { createStorage, type AppStorage } from './storage';
 import { resolveTrickAdvanceMs } from '../src/net/serverTiming';
@@ -962,6 +963,7 @@ function detachSession(room: ServerRoom, clientId: string): void {
   sockets.delete(clientId);
   dispatchVoice(leaveVoice(room.code, clientId));
   markDisconnected(room, clientId);
+  absentResign.onDisconnect(room, clientId); // (53.2) start the 5-minute absence countdown
   broadcastRoom(room);
   if (rooms.has(room.code) && isRoomFinished(room)) broadcastRematch(room);
   persistRoom(room);
@@ -1120,6 +1122,25 @@ function permanentLeaveDeps(): PermanentLeaveDeps {
     now: () => Date.now(),
   };
 }
+
+/**
+ * (Stage 53.2) An absent player resigns: a seated human offline for ABSENT_RESIGN_MS in an
+ * active 51 match goes through the SAME permanent-leave orchestration as the 🏳 button.
+ * Eligibility is re-checked on the live room under the room lock (a reconnect cancels it).
+ */
+const absentResign = createAbsentResignScheduler({
+  delayMs: ABSENT_RESIGN_MS,
+  expire: (code, clientId) => {
+    void withRoomLock(code, async () => {
+      const room = rooms.get(code);
+      if (!absentResignEligible(room, clientId)) return null;
+      const userId = room!.members.get(clientId)?.userId ?? null;
+      return runPermanentLeave(code, clientId, userId, permanentLeaveDeps());
+    }).then((r) => {
+      if (r) console.log(`[King] room ${code} absent player resigned after ${Math.round(ABSENT_RESIGN_MS / 60000)}m → ${r.ok ? r.kind : r.reason}`);
+    }).catch(() => {});
+  },
+});
 
 /**
  * Handle `LEAVE_GAME_PERMANENTLY`. The payload is EMPTY: the room + clientId come from
@@ -1496,6 +1517,7 @@ wss.on('connection', (socket: WebSocket, request: IncomingMessage) => {
     sockets.delete(session.clientId);
     dispatchVoice(leaveVoice(session.room.code, session.clientId)); // notify voice peers
     markDisconnected(session.room, session.clientId);
+    absentResign.onDisconnect(session.room, session.clientId); // (53.2) absence countdown
     broadcastRoom(session.room);
     // If a rematch was pending on a finished game, refresh its progress (this human went offline).
     if (rooms.has(session.room.code) && isRoomFinished(session.room)) broadcastRematch(session.room);

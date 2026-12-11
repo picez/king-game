@@ -13,6 +13,9 @@ also reported at `GET /health/diagnostics` (`version` field).
 - **51 online: leaving = resigning.** A player who leaves a 51 match for good is out of the
   match at once (no bot plays on for them); when one player is left, that player wins and the
   result is recorded. The leave dialog says so; the seat shows 🏳 «Здався».
+- **51 online: 5 minutes offline = resigned.** A player who drops out and does not come back
+  within 5 minutes resigns automatically (technical loss), so the others are not left playing
+  a bot to the end.
 
 ### Added
 - **Admin: watch a live game at the real table.** «👁 Спостерігати» now opens the game's own
