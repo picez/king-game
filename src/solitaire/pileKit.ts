@@ -168,6 +168,10 @@ export function makePileEngine(r: PileRules): Engine<PileState, PileMove> {
       return false;
     },
     finishStep,
+    canPick: (s, from, n) => {
+      const pile = s.piles[from];
+      return !!pile && Number.isInteger(n) && n >= 1 && n <= pile.length && r.sources(s).includes(from) && r.canPick(s, from, n);
+    },
     cardsLeft: (s) => Object.entries(s.piles).filter(([id]) => !isFoundation(id)).reduce((n, [, p]) => n + p.length, 0),
   };
 }

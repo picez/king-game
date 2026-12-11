@@ -220,6 +220,17 @@ describe('Spider rules', () => {
     expect(sp.apply(s, { t: 'move', from: 't2', n: 1, to: 't0' })).toBeNull(); // 7 on 7
   });
 
+  it('a run with a gap (10-9-8-7-5-4-3-2) cannot be lifted whole — only from the 5 down', () => {
+    const s = base();
+    s.piles.t0 = [10, 9, 8, 7, 5, 4, 3, 2].map((r, i) => c('spades', r, true, 300 + i));
+    expect(sp.canPick!(s, 't0', 8)).toBe(false);
+    expect(sp.canPick!(s, 't0', 5)).toBe(false); // the 7 sits on the gap
+    expect(sp.canPick!(s, 't0', 4)).toBe(true);  // 5-4-3-2
+    expect(sp.canPick!(s, 't0', 1)).toBe(true);
+    expect(sp.canPick!(s, 't0', 9)).toBe(false); // more cards than the pile holds
+    expect(sp.canPick!(s, 's', 1)).toBe(false);  // the stock is not a source
+  });
+
   it('cannot deal with an empty pile; a full run leaves the table', () => {
     const s = base();
     s.piles.s = Array.from({ length: 10 }, (_, i) => c('clubs', 2, false, 500 + i));

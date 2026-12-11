@@ -54,6 +54,8 @@ export interface Engine<S = unknown, M extends Move = Move> {
   cardsLeft(s: S): number;
   /** The game ended without a win (Hearts: someone else has the lowest score). */
   lost?(s: S): boolean;
+  /** Pile games: can the top `n` cards of `from` be lifted as one unit? The board starts a drag only then. */
+  canPick?(s: S, from: string, n: number): boolean;
 }
 
 /** Generic helpers over the engines. */

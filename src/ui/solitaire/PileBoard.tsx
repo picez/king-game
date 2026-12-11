@@ -8,6 +8,7 @@ import CardView from '../components/CardView';
 import { toViewCard, type SCard } from '../../solitaire/cards';
 import type { PileMove, VariantKey } from '../../solitaire/engine';
 import type { PileState } from '../../solitaire/pileKit';
+import { engineFor } from '../../solitaire/registry';
 import type { Selection } from '../../solitaire/tap';
 import { useCardDrag, type BoardInput } from './useCardDrag';
 
@@ -110,11 +111,14 @@ export default function PileBoard({ variant, state, selection = null, hint, inpu
   const selected = (pile: string, i: number, len: number) => selection?.kind === 'pile' && selection.pile === pile && i >= len - selection.n;
   const hinted = (pile: string, i: number, len: number) => hintFrom === pile && i >= len - hintN;
 
-  // A face-up card picks up itself and everything on it; the stock is tapped.
+  // A face-up card picks up itself and everything on it — only when the rules let that
+  // group move as one (Spider: a broken run cannot be lifted at all); the stock is tapped.
+  const engine = engineFor(variant);
+  const liftable = (pile: string, n: number) => !engine.canPick || engine.canPick(state, pile, n);
   const card = (c: SCard, pile: string, i: number, cards: SCard[], pos: CSSProperties, movable = true) => {
     const len = cards.length;
     const isStock = pile === 's';
-    const canDrag = movable && !isStock && c.up;
+    const canDrag = movable && !isStock && c.up && liftable(pile, len - i);
     return (
       <div key={c.id} className={`sol-slot${canDrag ? ' sol-slot--drag' : ''}`} style={drag.dragStyle(c.id, pos)} data-drop={pile}
         onPointerDown={canDrag ? (e) => drag.start(e, { kind: 'pile', pile, n: len - i, ids: cards.slice(i).map((x) => x.id) }) : undefined}>
