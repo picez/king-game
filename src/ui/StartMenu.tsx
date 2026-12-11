@@ -37,6 +37,7 @@ import { DEFAULT_HEARTS_TARGET, HEARTS_TARGET_PRESETS } from '../games/hearts/ru
 import { DEFAULT_TARGET_PENALTY, ELIMINATION_SCORE_PRESETS } from '../games/fiftyOne/rules';
 import { fiftyOneDeckNote } from './fiftyOne/deckNote';
 import { fetchMyLevel, type LevelResult } from '../progress/levelApi';
+import QuestsCard from './components/QuestsCard';
 import { noteLevel } from '../progress/gain';
 import type { Looks } from '../progress/levels';
 import AccountBar from './menu/AccountBar';
@@ -474,6 +475,8 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
               })}
             </div>
           )}
+
+          {myLevel?.state === 'ok' && <QuestsCard quests={myLevel.data.quests} />}
 
           <div className="action-tiles">
             <button className="tile tile--primary" onClick={openLocal}>

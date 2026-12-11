@@ -12,6 +12,7 @@
 // ---------------------------------------------------------------------------
 
 import type { Rarity } from '../stats/achievements';
+import { parseQuests, type QuestStatus } from './quests';
 
 // ── XP ──────────────────────────────────────────────────────────────────────
 
@@ -227,6 +228,10 @@ export type RecentAward = Omit<XpAward, 'at'> & { ageMs: number };
 export interface MyLevel extends LevelProgress {
   today: number;
   fromAchievements: number;
+  /** Stage 54: XP of the daily quests done so far (outside the daily ceiling). */
+  fromQuests: number;
+  /** Today's three quests (empty from an older server). */
+  quests: QuestStatus[];
   looks: Looks;
   /** Newest first. */
   recent: RecentAward[];
@@ -245,5 +250,5 @@ export function parseMyLevel(raw: unknown): MyLevel | null {
     if (!source || !outcome) return [];
     return [{ game: r.game, source, outcome, join: n0(r.join), result: n0(r.result), minutes: n0(r.minutes), xp: n0(r.xp), capped: r.capped === true, ageMs: n0(r.ageMs) }];
   });
-  return { ...p, today: n0(o.today), fromAchievements: n0(o.fromAchievements), looks: allowedLooks(o.looks, p.level), recent };
+  return { ...p, today: n0(o.today), fromAchievements: n0(o.fromAchievements), fromQuests: n0(o.fromQuests), quests: parseQuests(o.quests), looks: allowedLooks(o.looks, p.level), recent };
 }

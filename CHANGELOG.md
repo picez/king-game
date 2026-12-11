@@ -18,6 +18,12 @@ also reported at `GET /health/diagnostics` (`version` field).
   a bot to the end.
 
 ### Added
+- **Daily quests (Stage 54).** A «🎯 Завдання дня» card in the menu for signed-in players: three
+  quests a day, the same for everyone, renewed at midnight Kyiv time — a light table-game quest
+  (+40 XP), a solitaire quest (+60 XP, so a day can always be finished alone) and a harder one
+  (+100 XP). Online matches with bots count too; a match under a minute does not. Quest XP is
+  derived from stored results like all XP (no ledger, never paid twice), sits outside the daily
+  ceiling and only counts from 2026-12-11. The Level section shows the XP from quests.
 - **Admin: watch a live game at the real table.** «👁 Спостерігати» now opens the game's own
   table (read-only) through the eyes of any seat, with «follow the turn», the move log beside it
   and the all-cards text view one click away («📋 Деталі»).

@@ -7,7 +7,7 @@ import { NO_LOOKS, levelProgress } from '../../progress/levels';
 describe('level panel: previews (Stage 46.1)', () => {
   const html = renderToStaticMarkup(h(LevelPanel, {
     base: '', name: 'A', avatar: '🦊', onLooks: () => {},
-    result: { state: 'ok', data: { ...levelProgress(0), today: 0, fromAchievements: 0, looks: NO_LOOKS, recent: [] } },
+    result: { state: 'ok', data: { ...levelProgress(0), today: 0, fromAchievements: 0, fromQuests: 0, quests: [], looks: NO_LOOKS, recent: [] } },
   }));
   it('every victory tune has a ▶ button, even at level 1 (locked looks can be heard)', () => {
     expect(html.match(/class="win-tune-btn"/g)?.length).toBe(4);

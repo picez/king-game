@@ -121,3 +121,25 @@
 .look-chip--preview.look-chip--locked { background: none; }
 .look-chip--preview > .win-tune-btn { min-width: 1.9rem; height: 1.9rem; padding: 0; font-size: 0.75rem; }
 .look-chip--preview > .win-preview, .look-chip--preview > .ct-preview { border-radius: 8px; }
+
+/* Daily quests (Stage 54) — the menu card. RTL-safe (logical properties only). */
+.quests-card {
+  display: flex; flex-direction: column; gap: 0.45rem; padding: 0.75rem 0.85rem;
+  background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 16px;
+}
+.quests-card--done { border-color: var(--accent); }
+.quests-card__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 0.6rem; }
+.quests-card__title { font-weight: 800; }
+.quests-card__sub { font-size: 0.75rem; color: var(--text-muted); }
+.quests-card__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; }
+.quest { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
+.quest__mark { flex: 0 0 auto; font-size: 0.95rem; }
+.quest__body { display: flex; flex-direction: column; gap: 0.22rem; flex: 1 1 auto; min-width: 0; }
+.quest__text { font-size: 0.86rem; }
+.quest--done .quest__text { color: var(--text-muted); text-decoration: line-through; }
+.quest__track { height: 6px; border-radius: 999px; overflow: hidden; background: var(--surface-3); }
+.quest__fill { display: block; height: 100%; background: var(--gold-grad); border-radius: inherit; }
+.quest__meta { display: flex; flex-direction: column; align-items: flex-end; flex: 0 0 auto; font-size: 0.72rem; line-height: 1.25; }
+.quest__count { color: var(--text-muted); direction: ltr; }
+.quest__xp { font-weight: 800; color: var(--accent); direction: ltr; white-space: nowrap; }
+.quests-card__hint { margin: 0; font-size: 0.7rem; color: var(--text-muted); }

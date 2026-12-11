@@ -19,6 +19,7 @@
 import type { Sql } from 'postgres';
 import { getDb } from './client';
 import { ACHIEVEMENT_XP, allowedLooks, foldXp, levelOf, levelProgress, MORE_SLOTS, publicLooks, type Looks, type MyLevel, type PublicLevel, type XpEvent } from '../../src/progress/levels';
+import { foldQuests } from '../../src/progress/quests';
 import { evaluateAchievements, type AllStats } from '../../src/stats/achievements';
 
 async function sql(): Promise<Sql> {
@@ -111,9 +112,10 @@ const RECENT = 15;
 export async function getMyLevel(userId: string, now = Date.now()): Promise<MyLevel> {
   const [events, fromAchievements, looks] = await Promise.all([loadXpEvents(userId), achievementXp(userId), storedLooks(userId)]);
   const { earned, today, awards } = foldXp(events, now);
-  const p = levelProgress(earned + fromAchievements);
+  const quests = foldQuests(events, now);
+  const p = levelProgress(earned + fromAchievements + quests.earned);
   return {
-    ...p, today, fromAchievements, looks: allowedLooks(looks, p.level),
+    ...p, today, fromAchievements, fromQuests: quests.earned, quests: quests.today, looks: allowedLooks(looks, p.level),
     recent: awards.slice(-RECENT).reverse().map(({ at, ...a }) => ({ ...a, ageMs: Math.max(0, now - at) })),
   };
 }
@@ -126,7 +128,8 @@ export async function getPublicLevel(userId: string): Promise<PublicLevel> {
 /** Wears what the account's level has opened (anything else is dropped). */
 export async function saveLooks(userId: string, raw: unknown): Promise<Looks> {
   const [events, fromAchievements] = await Promise.all([loadXpEvents(userId), achievementXp(userId)]);
-  const l = allowedLooks(raw, levelOf(foldXp(events, Date.now()).earned + fromAchievements));
+  const now = Date.now();
+  const l = allowedLooks(raw, levelOf(foldXp(events, now).earned + foldQuests(events, now).earned + fromAchievements));
   const s = await sql();
   const more = Object.fromEntries(MORE_SLOTS.map((k) => [k, l[k]]));
   await s`

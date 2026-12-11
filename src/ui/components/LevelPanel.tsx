@@ -105,7 +105,8 @@ export default function LevelPanel({ base, result, name, avatar, imageUrl, onLoo
       </div>
       <XpBar level={lv} />
       <p className="field__hint">{fmt(t('level.today'), { n: lv.today, cap: XP.cap.total })}
-        {lv.fromAchievements > 0 && <> · {fmt(t('level.fromAchievements'), { n: lv.fromAchievements })}</>}</p>
+        {lv.fromAchievements > 0 && <> · {fmt(t('level.fromAchievements'), { n: lv.fromAchievements })}</>}
+        {lv.fromQuests > 0 && <> · {fmt(t('level.fromQuests'), { n: lv.fromQuests })}</>}</p>
 
       <h4 className="level-panel__title">{t('level.looks')}</h4>
       {failed && <p className="level-panel__error" role="alert">{t('level.saveFailed')}</p>}
