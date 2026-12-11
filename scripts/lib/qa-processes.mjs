@@ -175,7 +175,7 @@ export function pidsMatchingMarker(marker) {
   }
   const r = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command',
     '$m = $env:KG_QA_MARKER; $f = $env:KG_QA_FLAG;'
-    + ' Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($m)'
+    + ' CimCmdlets\\Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($m)'
     + ' -and $_.CommandLine.Contains($f) } | Select-Object -ExpandProperty ProcessId'],
   { encoding: 'utf8', env: { ...process.env, KG_QA_MARKER: marker, KG_QA_FLAG: OWNER_FLAG } });
   return (r.stdout || '').split(/\r?\n/)
