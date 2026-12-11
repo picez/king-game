@@ -1,5 +1,5 @@
 // Stage 53.3 — the admin "watch at the table" view renders every game's REAL table,
-// read-only (inert), as the chosen seat sees it.
+// read-only (taps stopped, scroll kept), as the chosen seat sees it.
 import { describe, it, expect } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -27,11 +27,12 @@ function watchRoom(gameType: string, players: number): AdminWatchRoom {
 }
 
 describe('admin watch at the table', () => {
-  it.each(GAMES)('%s renders its real table, inert', (gameType, players) => {
+  it.each(GAMES)('%s renders its real table, read-only', (gameType, players) => {
     const view = watchRoom(gameType, players);
     for (let seat = 0; seat < players; seat++) {
       const html = renderToStaticMarkup(h(WatchTable, { view, seat }));
-      expect(html).toContain('inert');
+      expect(html).toContain('aria-readonly="true"');
+      expect(html).not.toContain('inert'); // inert froze the 51 meld panel's scroll
       expect(html).toContain('game-stage');
       expect(html.length).toBeGreaterThan(500);
     }

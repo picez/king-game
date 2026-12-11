@@ -41,6 +41,7 @@ import OnlineWaitingScreen from './OnlineWaitingScreen';
 import RoomSocial, { SOCIAL_REGION_ID, type SocialPanel } from './RoomSocial';
 import { roomLayoutClass } from './roomLayout';
 import PermanentLeaveControl from './PermanentLeaveControl';
+import RoundReplayButton, { useRoundFrames } from '../replay/RoundReplay';
 import { useMyTurnAlert } from '../../audio/useSoundAlerts';
 import type { RematchUi } from './RematchControls';
 
@@ -208,6 +209,12 @@ export default function OnlineGame({ url, intent, onExit, signedIn = false, onJo
   // reversible, a spectator has no seat to forfeit, and Poker is out of scope (its seats
   // carry real chips). Rendered inside the RoomSocial control row, so it inherits that
   // cluster's safe position in every game and never covers the table/hand/melds/actions.
+  // (Stage 57) Every state this client received, by deal — the «📜» replay. Poker keeps its
+  // own action history in that slot, so the replay is offered to the other games' players.
+  const roundFrames = useRoundFrames(net.room?.gameType, net.state);
+  const replaySlot = net.room?.started && net.room.gameType !== 'poker' && mySeatIndex != null && net.myPlayerId
+    ? <RoundReplayButton gameType={net.room.gameType} frames={roundFrames} myPlayerId={net.myPlayerId} />
+    : null;
   const canLeavePermanently = !!net.room?.started && net.room?.gameType !== 'poker' && mySeatIndex != null;
   const permanentLeaveSlot = canLeavePermanently
     ? <PermanentLeaveControl state={net.permanentLeave} onConfirm={net.leavePermanently} gameType={net.room?.gameType} />
@@ -215,7 +222,7 @@ export default function OnlineGame({ url, intent, onExit, signedIn = false, onJo
   // (38.0.14) The node is IN-FLOW now: every branch hands it to its game screen through
   // the generic `socialSlot`, and the screen renders it in its own safe zone. The lobby /
   // dealing screens render it as an ordinary trailing block of the page.
-  const renderSocial = (handVisible: boolean, onLeaveGame?: () => void, timerSlot?: ReactNode, utilitySlot?: ReactNode) => (
+  const renderSocial = (handVisible: boolean, onLeaveGame?: () => void, timerSlot?: ReactNode, utilitySlot: ReactNode = replaySlot) => (
     <>
       {inviteToast}
       <RoomSocial

@@ -10,6 +10,9 @@ also reported at `GET /health/diagnostics` (`version` field).
 ## [Unreleased]
 
 ### Changed
+- **Admin watch: the table's panels scroll again** (e.g. the 51 melds). The read-only table no
+  longer uses `inert` (which also froze scrolling); taps, drags and keys are stopped before the
+  table sees them instead, and every callback stays a no-op.
 - **51 online: leaving = resigning.** A player who leaves a 51 match for good is out of the
   match at once (no bot plays on for them); when one player is left, that player wins and the
   result is recorded. The leave dialog says so; the seat shows 🏳 «Здався».
@@ -18,6 +21,10 @@ also reported at `GET /health/diagnostics` (`version` field).
   a bot to the end.
 
 ### Added
+- **Deal replay (Stage 57).** «📜» in the table's control row (every online game but Poker,
+  which keeps its action history there) replays the current or the previous deal on the game's
+  real table: autoplay, step back/forward, a seek bar. The frames are the states this player
+  received, already redacted for them, so a replay never shows a hidden card. Client-only.
 - **Two new solitaires (Stage 56): Scorpion 🦂 and Golf ⛳.** Scorpion: 7×7 (three face down in
   the first four columns), any face-up card moves with its load onto one rank higher of the
   same suit, King on empty, a full K→A suit run goes home, a 3-card reserve dealt once. Golf:
