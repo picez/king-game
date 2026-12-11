@@ -160,8 +160,11 @@ describe('the composition root wires the orchestration correctly', () => {
   it('re-evaluates the room with the CONNECTION-EVENT variant (no new turn deadline)', () => {
     const src = code('server/index.ts');
     const deps = src.slice(src.indexOf('function permanentLeaveDeps'), src.indexOf('async function handlePermanentLeave'));
-    expect(deps).toContain('advance: (room) => broadcastAndAdvance(room),');
-    expect(deps).not.toContain('turnAdvanced');
+    // (Stage 53) A fresh deadline ONLY when the orchestrator says a 51 resignation moved
+    // the turn on; every other leave stays the connection-event variant.
+    expect(deps).toContain('advance: (room, turnAdvanced) => broadcastAndAdvance(room, { turnAdvanced: !!turnAdvanced }),');
+    const orch = code('server/permanentLeave.ts');
+    expect(orch).toContain('if (!finished) deps.advance(live, resign.turnMoved);');
   });
   it('freezes the match at START and again for a rematch (a NEW match id each time)', () => {
     expect(read('server/wsHandlers.ts')).toContain('ctx.beginOnlineMatch?.(room);');

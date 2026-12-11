@@ -9,6 +9,15 @@ also reported at `GET /health/diagnostics` (`version` field).
 
 ## [Unreleased]
 
+### Changed
+- **51 online: leaving = resigning.** A player who leaves a 51 match for good is out of the
+  match at once (no bot plays on for them); when one player is left, that player wins and the
+  result is recorded. The leave dialog says so; the seat shows 🏳 «Здався».
+
+### Fixed
+- **Solitaires: only a legal group can be picked up.** In Spider a run with a gap (or mixed
+  suits) can no longer be lifted whole — only the valid run from its top card down.
+
 ## [0.10.0] — 2026-12-03 — Android app polish, push notifications, lighter package
 
 ### Added — app polish (Stage 52)

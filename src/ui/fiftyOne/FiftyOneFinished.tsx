@@ -29,7 +29,8 @@ export default function FiftyOneFinished({ state, humanSeat, onPlayAgain, onExit
   const seats: ResultSeat[] = state.players.map((p, i) => ({
     key: p.id, name: p.name, avatar: playerAvatar(p), isMe: p.seatIndex === humanSeat,
     place: places[i], value: String(state.scoresBySeat[p.seatIndex]),
-    note: p.seatIndex !== winner && out(p.seatIndex) ? t('result.out') : undefined,
+    note: p.seatIndex !== winner && out(p.seatIndex)
+      ? t(state.resignedSeats?.[p.seatIndex] ? 'result.resigned' : 'result.out') : undefined,
     tone: p.seatIndex !== winner && out(p.seatIndex) ? 'lose' : undefined,
   }));
 

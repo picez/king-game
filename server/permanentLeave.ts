@@ -44,7 +44,7 @@
 
 import {
   planPermanentLeave, planPermanentLeaveTakeover, hasOtherHuman, takeoverSeatAfterForfeit,
-  isRoomFinished, type ServerRoom,
+  isRoomFinished, resignForfeitedSeat, type ServerRoom,
 } from '../src/net/serverCore';
 import { markSeatForfeited, isSeatForfeited, type OnlineMatchMeta } from '../src/net/onlineMatch';
 import type { ForfeitResult, StartRecordResult } from './db/onlineMatches';
@@ -72,9 +72,10 @@ export interface PermanentLeaveDeps {
    * Re-broadcast the state and RE-EVALUATE the server-driven step. MUST be the
    * "connection event" variant (no `turnAdvanced`), so the current turn deadline is
    * neither reset nor extended; it schedules EXACTLY ONE bot action when the taken-over
-   * seat is the one on the clock.
+   * seat is the one on the clock. `turnAdvanced` (Stage 53) is set only when a 51
+   * resignation moved the turn on to the next seat — that seat gets a fresh deadline.
    */
-  advance: (room: ServerRoom) => void;
+  advance: (room: ServerRoom, turnAdvanced?: boolean) => void;
   /** Fresh server-generated identity for the replacement AI (clientId + token hash). */
   newIds: () => { clientId: string; reconnectToken: string };
   now: () => number;
@@ -208,12 +209,17 @@ export async function runPermanentLeave(
     return { ok: true, kind: 'takeover' };
   }
 
+  // (Stage 53) 51: the departed seat leaves the MATCH too (owner decision 2026-12-11) —
+  // no bot plays it on; one seat left standing wins. A finished match is never touched.
+  const resign = finished ? { applied: false, turnMoved: false } : resignForfeitedSeat(live, seatIndex);
+
   deps.persist(live);
   deps.broadcastRoom(live);
   // Connection-event variant: keeps the current turn deadline and schedules exactly one
   // bot action when the replaced seat is the one to act. Skipped for a FINISHED match —
-  // there is nothing legal left to advance.
-  if (!finished) deps.advance(live);
+  // there is nothing legal left to advance. (Advancing a match the resignation just
+  // finished is what records its result.)
+  if (!finished) deps.advance(live, resign.turnMoved);
   return { ok: true, kind: 'takeover' };
 }
 

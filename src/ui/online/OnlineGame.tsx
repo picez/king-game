@@ -210,7 +210,7 @@ export default function OnlineGame({ url, intent, onExit, signedIn = false, onJo
   // cluster's safe position in every game and never covers the table/hand/melds/actions.
   const canLeavePermanently = !!net.room?.started && net.room?.gameType !== 'poker' && mySeatIndex != null;
   const permanentLeaveSlot = canLeavePermanently
-    ? <PermanentLeaveControl state={net.permanentLeave} onConfirm={net.leavePermanently} />
+    ? <PermanentLeaveControl state={net.permanentLeave} onConfirm={net.leavePermanently} gameType={net.room?.gameType} />
     : null;
   // (38.0.14) The node is IN-FLOW now: every branch hands it to its game screen through
   // the generic `socialSlot`, and the screen renders it in its own safe zone. The lobby /

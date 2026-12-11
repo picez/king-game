@@ -1113,8 +1113,9 @@ function permanentLeaveDeps(): PermanentLeaveDeps {
     broadcastRoom,
     // CONNECTION-EVENT variant on purpose: no `turnAdvanced`, so the CURRENT turn
     // deadline is neither reset nor extended, and `armRoomTimer` schedules exactly ONE
-    // bot action when the taken-over seat is the one on the clock.
-    advance: (room) => broadcastAndAdvance(room),
+    // bot action when the taken-over seat is the one on the clock. Only a 51 resignation
+    // that moved the turn to the next seat passes `turnAdvanced` (a new turn, new deadline).
+    advance: (room, turnAdvanced) => broadcastAndAdvance(room, { turnAdvanced: !!turnAdvanced }),
     newIds: () => ({ clientId: randomUUID(), reconnectToken: hashReconnectToken(randomUUID()) }),
     now: () => Date.now(),
   };

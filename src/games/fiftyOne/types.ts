@@ -164,6 +164,12 @@ export interface FiftyOneState {
    * rank the LATER eliminated higher. Optional: states from before 43.1 lack it.
    */
   eliminationOrder?: number[][];
+  /**
+   * (Stage 53) Seats whose player RESIGNED (left the online match for good) — they are
+   * also in `eliminatedSeats`; this only tells the UI to say "resigned" instead of
+   * "out". Optional: absent on states where nobody resigned.
+   */
+  resignedSeats?: boolean[];
 
   /** 1-based round counter (increments on START_NEXT_ROUND). */
   roundNumber: number;
@@ -238,7 +244,14 @@ export type FiftyOneAction =
   /** Discard exactly one card to end the turn; empties hand ⇒ round win (§5). */
   | { type: 'DISCARD'; card: FiftyOneCard }
   /** Advance from round_complete to the next round (skips eliminated seats). */
-  | { type: 'START_NEXT_ROUND' };
+  | { type: 'START_NEXT_ROUND' }
+  /**
+   * (Stage 53) SERVER-ONLY: `seat` left the online match for good (permanent leave).
+   * The seat is eliminated at once — no bot plays it on — and when one seat is left
+   * standing the match ends with that seat as the winner. Never accepted from a
+   * client ACTION_REQUEST (serverCore rejects it at the boundary).
+   */
+  | { type: 'RESIGN'; seat: number };
 
 /** Reducer context — inject an rng for a deterministic shuffle / reshuffle. */
 export interface FiftyOneContext {

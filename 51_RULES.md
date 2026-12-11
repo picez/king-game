@@ -290,6 +290,12 @@ Worked notes:
 - **Final standings** (Stage 43.1): the winner is 1st; the others rank by **when** they were
   eliminated — the later out ranks higher (the last one eliminated is 2nd), whatever the score.
   Seats eliminated in the same round rank by lower penalty; equal penalties share a place.
+- **Resigning online** (Stage 53, owner decision 2026-12-11): a player who leaves an online match
+  for good (🏳 "Leave game") is **eliminated at once** — no bot plays the seat on. Their hand goes
+  face down under the draw pile; melds they laid stay on the table; if it was their turn, the next
+  active seat starts a normal turn (draw). With **one seat left standing, that seat wins the match**.
+  A resigner ranks below every seat eliminated on points and is shown as «Здався» (🏳). The leaver
+  still gets the technical loss of Stage 38.0.5. Local games are unchanged.
 
 ---
 

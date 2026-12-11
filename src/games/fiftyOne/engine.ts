@@ -266,6 +266,39 @@ function scoreRound(s: FiftyOneState, roundWinner: number | null): FiftyOneState
   return s;
 }
 
+// --- Resign (Stage 53) -------------------------------------------------------
+
+/**
+ * A player left the online match for good: their seat is out NOW (no bot plays it
+ * on). Their hand goes face down under the draw pile (the card count stays whole and
+ * an eliminated seat holds no cards); melds they laid stay on the table. They rank
+ * below every seat already out. One seat left standing → it wins the match;
+ * otherwise, if it was their turn, the next active seat starts a fresh turn.
+ */
+function resignSeat(state: FiftyOneState, seat: number): FiftyOneState {
+  if (!Number.isInteger(seat) || seat < 0 || seat >= state.playerCount) return state;
+  if (state.eliminatedSeats[seat]) return state;
+  const s = clone(state);
+  s.eliminatedSeats[seat] = true;
+  s.resignedSeats = Array.from({ length: s.playerCount }, (_, i) => !!s.resignedSeats?.[i] || i === seat);
+  s.eliminationOrder = [[seat], ...(s.eliminationOrder ?? [])];
+  s.drawPile = [...s.handsBySeat[seat], ...s.drawPile];
+  s.handsBySeat[seat] = [];
+
+  const remaining = activeSeats(s);
+  if (remaining.length <= 1) {
+    s.phase = 'game_finished';
+    s.winnerSeat = remaining.length === 1 ? remaining[0] : null;
+    return s;
+  }
+  if (s.phase === 'playing' && s.currentSeat === seat) {
+    s.currentSeat = nextActiveSeat(s, seat);
+    s.turnStep = 'draw';
+    s.turnHasPassed = true;
+  }
+  return s;
+}
+
 // --- Reducer ----------------------------------------------------------------
 
 export function fiftyOneReducer(
@@ -496,6 +529,9 @@ export function fiftyOneReducer(
       s.turnStep = 'draw';
       return s;
     }
+
+    case 'RESIGN':
+      return resignSeat(state, action.seat);
 
     case 'START_NEXT_ROUND': {
       if (state.phase !== 'round_complete') return state;

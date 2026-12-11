@@ -999,6 +999,24 @@ export function takeoverSeatAfterForfeit(
   return applySeatTakeover(room, clientId, plan.member, plan.seatIndex, ids);
 }
 
+/**
+ * (Stage 53) After a committed permanent leave, games that support it take the seat
+ * OUT of the match instead of letting the replacement bot play it on. Today only 51:
+ * the seat is eliminated, and with one seat left standing the match is won. The
+ * placeholder bot keeps the seat number (no re-numbering) but is never on the clock.
+ * `turnMoved` = the departed seat was the one to act, so the next seat starts a new turn.
+ */
+export function resignForfeitedSeat(room: ServerRoom, seatIndex: number): { applied: boolean; turnMoved: boolean } {
+  if (room.gameType !== 'fifty-one' || !room.gameState) return { applied: false, turnMoved: false };
+  const def = getGameDefinition('fifty-one');
+  if (!def) return { applied: false, turnMoved: false };
+  const state = room.gameState as FiftyOneState;
+  const next = def.reducer(state, { type: 'RESIGN', seat: seatIndex }) as FiftyOneState | null;
+  if (!next || next === state) return { applied: false, turnMoved: false };
+  room.gameState = next;
+  return { applied: true, turnMoved: next.phase === 'playing' && next.currentSeat !== state.currentSeat };
+}
+
 /** The shared, already-validated replacement. Never re-validates — both callers did. */
 function applySeatTakeover(
   room: ServerRoom,
@@ -1186,7 +1204,9 @@ export function applyActionRequest(
   // either through a client action, so rejecting them here is safe for every game. The
   // read is null-safe so a malformed non-poker payload also cannot throw here.
   const actionType = (action && typeof action === 'object') ? (action as { type?: string }).type : undefined;
-  if (actionType === 'START_GAME' || actionType === 'START_NEXT_HAND') {
+  // (Stage 53) 51's RESIGN is driven by the permanent-leave flow only — a client could
+  // otherwise knock any seat out of the match.
+  if (actionType === 'START_GAME' || actionType === 'START_NEXT_HAND' || actionType === 'RESIGN') {
     return { ok: false, error: 'ILLEGAL_ACTION' };
   }
 

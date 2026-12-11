@@ -7,6 +7,8 @@ interface Props {
   state: PermanentLeaveUi;
   /** Send the (payload-free) permanent-leave intent. */
   onConfirm: () => void;
+  /** (Stage 53) 51 takes the seat out of the match instead of handing it to a bot. */
+  gameType?: string | null;
 }
 
 /**
@@ -28,7 +30,7 @@ interface Props {
  *    cover the table, the hand, the melds or a game's action bar. The confirmation is a
  *    modal overlay ON PURPOSE (it must be read before an irreversible action).
  */
-export default function PermanentLeaveControl({ state, onConfirm }: Props) {
+export default function PermanentLeaveControl({ state, onConfirm, gameType }: Props) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const pending = state.status === 'pending';
@@ -54,7 +56,7 @@ export default function PermanentLeaveControl({ state, onConfirm }: Props) {
             <ul className="permleave-dialog__points">
               <li>{t('permanentLeave.irreversible')}</li>
               <li>{t('permanentLeave.loss')}</li>
-              <li>{t('permanentLeave.bot')}</li>
+              <li>{gameType === 'fifty-one' ? t('permanentLeave.botFiftyOne') : t('permanentLeave.bot')}</li>
               <li>{t('permanentLeave.roomCloses')}</li>
             </ul>
             {/* A refusal never changed anything server-side — say so and stay open. */}

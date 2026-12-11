@@ -421,7 +421,9 @@ export default function FiftyOneGameScreen({ state, humanSeat, apply, onExit, on
               </span>
               <span className="fiftyone-score__value">{state.scoresBySeat[seat]}</span>
               <span className="fiftyone-score__badges">
-                {state.eliminatedSeats[seat] && <span title={t('fiftyOne.eliminated')}>☠</span>}
+                {state.eliminatedSeats[seat] && (state.resignedSeats?.[seat]
+                  ? <span title={t('result.resigned')}>🏳</span>
+                  : <span title={t('fiftyOne.eliminated')}>☠</span>)}
                 {state.openedBySeat[seat] && <span className="fiftyone-badge--open" title={t('fiftyOne.opened')}>✓</span>}
                 {!me && <span className="fiftyone-score__count">🂠{state.handsBySeat[seat].length}</span>}
               </span>
