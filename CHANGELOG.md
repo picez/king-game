@@ -21,6 +21,13 @@ also reported at `GET /health/diagnostics` (`version` field).
   a bot to the end.
 
 ### Added
+- **Clubs «Меджліси» (Stage 58).** Profile → «🏛️ Меджліс»: create one (name + emblem) or
+  join with a 6-character invite code; one club per account, up to 30 members. Members see
+  each other online with their season XP; the founder can remove members, and a leaving
+  founder hands the club to the longest-standing member (the last one out closes it).
+  Club-mates can be invited to a room like friends. «Меджліси сезону» ranks clubs by their
+  members' season XP. Migration `0021_clubs.sql` (additive); before it, clubs report
+  unavailable and nothing else changes.
 - **Deal replay (Stage 57).** «📜» in the table's control row (every online game but Poker,
   which keeps its action history there) replays the current or the previous deal on the game's
   real table: autoplay, step back/forward, a seek bar. The frames are the states this player

@@ -72,3 +72,12 @@ export async function getSeasonBoard(selfUserId: string | null, now = Date.now()
       : null,
   };
 }
+
+/** Stage 58: every account's points in the current season (from the same cached fold). */
+export async function currentSeasonPoints(now = Date.now()): Promise<Map<string, number>> {
+  const f = await fold(now);
+  const season = seasonOf(now);
+  const out = new Map<string, number>();
+  for (const [userId, per] of f.points) if (per[season]) out.set(userId, per[season]);
+  return out;
+}

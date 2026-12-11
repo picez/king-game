@@ -1102,6 +1102,37 @@ const FRIEND_REQUEST_STATUS: Record<string, { status: number; body: Record<strin
 };
 
 /** POST /api/friends/request { friendCode } — send a request by CODE (never email). */
+// ── clubs «Меджліси» (Stage 58) ──────────────────────────────────────────────
+
+const CLUB_STATUS: Record<string, number> = {
+  bad_name: 400, bad_code: 400, name_taken: 409, already_in_club: 409, full: 409, not_found: 404, not_owner: 403, unavailable: 503,
+};
+async function clubDeps() {
+  const { isOnline } = await import('./friendsPresence');
+  const { currentSeasonPoints } = await import('./db/seasons');
+  return { isOnline, seasonPoints: () => currentSeasonPoints() };
+}
+/** Runs a club write, then answers with the caller's club (or a typed error). */
+async function handleClub(req: IncomingMessage, res: ServerResponse, userId: string, op: 'me' | 'board' | 'create' | 'join' | 'leave' | 'remove'): Promise<void> {
+  const clubs = await import('./db/clubs');
+  try {
+    if (op === 'board') return json(res, 200, { board: await clubs.clubBoard(userId, await clubDeps()) }, corsHeaders(req));
+    if (op !== 'me') {
+      const { allowFriendRequest } = await import('./friendsRateLimit');
+      if (!allowFriendRequest(userId)) return json(res, 429, { error: 'rate_limited' }, corsHeaders(req));
+      const body = await readJsonBody(req, 4 * 1024);
+      if (op === 'create') await clubs.createClub(userId, body.name, body.emblem);
+      if (op === 'join') await clubs.joinClub(userId, body.code);
+      if (op === 'leave') await clubs.leaveClub(userId);
+      if (op === 'remove') await clubs.removeMember(userId, body.userId);
+    }
+    json(res, 200, { club: await clubs.getMyClub(userId, await clubDeps()) }, corsHeaders(req));
+  } catch (e) {
+    if (e instanceof clubs.ClubFailure) return json(res, CLUB_STATUS[e.code] ?? 400, { error: e.code }, corsHeaders(req));
+    throw e;
+  }
+}
+
 async function handlePostFriendRequest(req: IncomingMessage, res: ServerResponse, userId: string): Promise<void> {
   const { allowFriendRequest } = await import('./friendsRateLimit');
   if (!allowFriendRequest(userId)) {
@@ -1286,6 +1317,13 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       }
       return userId;
     };
+
+    // Clubs (Stage 58) — signed-in accounts only, like friends.
+    if (path === '/api/clubs/me' && method === 'GET') { const u = await requireAccount(); if (!u) return; return await handleClub(req, res, u, 'me'); }
+    if (path === '/api/clubs/board' && method === 'GET') { const u = await requireAccount(); if (!u) return; return await handleClub(req, res, u, 'board'); }
+    for (const op of ['create', 'join', 'leave', 'remove'] as const) {
+      if (path === `/api/clubs/${op}` && method === 'POST') { const u = await requireAccount(); if (!u) return; return await handleClub(req, res, u, op); }
+    }
 
     // Friends (Stage 25.1) — signed-in only; add-by-code, no email exposure.
     if (path === '/api/friends' && method === 'GET') {

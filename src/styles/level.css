@@ -158,3 +158,25 @@
 }
 .season-panel__me { margin: 0; font-size: 0.82rem; font-weight: 700; }
 .season-panel__last ul { list-style: none; margin: 0.3rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.82rem; }
+
+/* Clubs «Меджліси» (Stage 58) — Profile → Меджліс. RTL-safe. */
+.club { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+.club__head { display: flex; align-items: center; gap: 0.7rem; }
+.club__emblem { font-size: 2.2rem; line-height: 1; }
+.club__title { display: flex; flex-direction: column; min-width: 0; }
+.club__name { font-size: 1.15rem; font-weight: 800; overflow-wrap: anywhere; }
+.club__sub { font-size: 0.8rem; color: var(--text-muted); }
+.club__code { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.club__code-value { font-size: 1.1rem; font-weight: 800; letter-spacing: 0.15em; direction: ltr; }
+.club__members .lb-meta { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.club__remove { padding-block: 0.1rem; }
+.club__confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.85rem; }
+.club__leave { align-self: flex-start; }
+.club__error { margin: 0; color: var(--danger); font-size: 0.85rem; }
+.club__form { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.7rem; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
+.club__row { display: flex; gap: 0.5rem; }
+.club__code-input { flex: 1 1 auto; min-width: 0; letter-spacing: 0.15em; text-transform: uppercase; direction: ltr; }
+.club__emblems { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.club__emblem-pick { font-size: 1.3rem; width: 2.4rem; height: 2.4rem; border-radius: 10px; border: 1px solid var(--border); background: transparent; cursor: pointer; }
+.club__emblem-pick--on { border-color: var(--accent); box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / 0.45); }
+.club__board { display: flex; flex-direction: column; gap: 0.35rem; }

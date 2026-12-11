@@ -1,7 +1,7 @@
 /* Round replay (Stage 57): a full-screen, read-only playback of a deal. RTL-safe. */
 .round-replay {
   position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column;
-  background: var(--bg, #0d1117); color: var(--text);
+  background: var(--felt-deep); color: var(--text);
 }
 .round-replay__bar, .round-replay__controls {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.45rem 0.6rem;

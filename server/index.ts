@@ -370,6 +370,11 @@ async function deliverFriendInvite(socket: WebSocket, senderUserId: string | nul
   try {
     const { areFriends } = await import('./db/friends');
     friends = typeof toUserId === 'string' ? await areFriends(senderUserId, toUserId) : false;
+    // (Stage 58) A club-mate can be invited like a friend.
+    if (!friends && typeof toUserId === 'string') {
+      const { sameClub } = await import('./db/clubs');
+      friends = await sameClub(senderUserId, toUserId).catch(() => false);
+    }
   } catch { return; }
   const targetOnline = typeof toUserId === 'string' && isOnline(toUserId);
   // (Stage 52.7) An offline friend with the store app can still get the invite as a push.

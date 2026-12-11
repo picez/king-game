@@ -6,6 +6,7 @@ import {
   fetchFriends, requestFriend, acceptFriend, declineFriend, removeFriend,
   type Friend, type FriendsData, type FriendRequestOutcome,
 } from '../../net/friendsApi';
+import { fetchMyClub } from '../../net/clubs';
 
 interface Props {
   base: string;
@@ -51,6 +52,8 @@ export default function FriendsPanel({ base, signedIn, onInvite, invited, refres
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState<string | null>(null); // userId currently mutating
   const [errored, setErrored] = useState(false); // last fetch failed (unreachable / no-DB / migration)
+  // (Stage 58) Club-mates who are not friends yet — invitable from the room like friends.
+  const [clubMates, setClubMates] = useState<Friend[]>([]);
 
   const load = useCallback(async () => {
     if (!signedIn) return;
@@ -58,8 +61,14 @@ export default function FriendsPanel({ base, signedIn, onInvite, invited, refres
     try {
       const d = await fetchFriends(base);
       if (d) setData(d); else setErrored(true);
+      if (variant === 'invite') {
+        const c = await fetchMyClub(base);
+        const known = new Set((d?.friends ?? []).map((f) => f.userId));
+        setClubMates(c.ok && c.data ? c.data.members.filter((m) => !m.self && !known.has(m.userId))
+          .map((m) => ({ userId: m.userId, displayName: m.displayName, avatar: m.avatar, avatarImageUrl: null, online: m.online, since: '' })) : []);
+      }
     } finally { setLoading(false); }
-  }, [base, signedIn]);
+  }, [base, signedIn, variant]);
 
   useEffect(() => { void load(); }, [load, refreshNonce]);
 
@@ -86,7 +95,8 @@ export default function FriendsPanel({ base, signedIn, onInvite, invited, refres
   // Compact Lobby invite block (Stage 25.8): always visible, online-first, with clear empty /
   // guest states so a player can always find "invite a friend" while hosting a room.
   if (variant === 'invite') {
-    const list = data?.friends ?? [];
+    const clubIds = new Set(clubMates.map((m) => m.userId));
+    const list = [...(data?.friends ?? []), ...clubMates].sort((a, b) => Number(b.online) - Number(a.online));
     return (
       <div className="friends-invite">
         <div className="friends-invite__head">
@@ -108,7 +118,7 @@ export default function FriendsPanel({ base, signedIn, onInvite, invited, refres
         {signedIn && !errored && list.map((f) => (
           <div key={f.userId} className={`friend-row ${f.online ? 'friend-row--online' : 'friend-row--offline'}`}>
             <FriendAvatar friend={f} />
-            <span className="friend-row__name">{f.displayName ?? t('account.guestShort')}</span>
+            <span className="friend-row__name">{clubIds.has(f.userId) && <span title={t('club.mate')}>🏛 </span>}{f.displayName ?? t('account.guestShort')}</span>
             <span className={`friend-status ${f.online ? 'friend-status--online' : 'friend-status--offline'}`}>
               <span className="friend-status__dot" aria-hidden="true" />
               {f.online ? t('friends.online') : t('friends.offline')}

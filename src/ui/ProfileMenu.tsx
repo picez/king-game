@@ -43,6 +43,7 @@ import FiftyOneStatsPanel from './components/FiftyOneStatsPanel';
 import OnlineTrackerPanel from './components/OnlineTrackerPanel';
 import FiftyOneLeaderboardPanel from './components/FiftyOneLeaderboardPanel';
 import SeasonPanel from './components/SeasonPanel';
+import ClubPanel from './components/ClubPanel';
 import { fetchSeasonBoard } from '../progress/seasonApi';
 import type { SeasonBoard } from '../progress/seasons';
 import PokerStatsPanel from './components/PokerStatsPanel';
@@ -75,7 +76,7 @@ interface Props {
   onFriendsChanged?: () => void;
 }
 
-type Tab = 'profile' | 'level' | 'friends' | 'stats' | 'achievements' | 'leaderboard';
+type Tab = 'profile' | 'level' | 'friends' | 'club' | 'stats' | 'achievements' | 'leaderboard';
 type GameKey = 'king' | 'durak' | 'deberc' | 'tarneeb' | 'preferans' | 'fifty-one' | 'poker' | 'hearts';
 
 // 51 (Stage 30.7) is a fully released game: stats + leaderboard sub-tabs AND part
@@ -363,6 +364,7 @@ export default function ProfileMenu({
     { key: 'profile', label: t('account.title'), icon: '⚙️', sub: t('menu.profileSub') },
     { key: 'level', label: t('level.title'), icon: '🎖️', sub: t('level.sub') },
     { key: 'friends', label: t('friends.title'), icon: '👥', sub: t('profile.friendsSub') },
+    { key: 'club', label: t('club.title'), icon: '🏛️', sub: t('club.sub') },
     { key: 'stats', label: t('stats.myStats'), icon: '📊', sub: t('profile.statsSub') },
     { key: 'achievements', label: t('profile.achievements'), icon: '🏆', sub: t('profile.achievementsSub') },
     { key: 'leaderboard', label: t('stats.leaderboard'), icon: '🥇', sub: t('profile.leaderboardSub') },
@@ -472,6 +474,7 @@ export default function ProfileMenu({
           <FriendsPanel base={account.base} signedIn={account.signedIn}
             refreshNonce={friendsRefreshNonce} onChanged={onFriendsChanged} />
         )}
+        {tab === 'club' && <ClubPanel base={account.base} signedIn={account.signedIn} />}
         {tab === 'stats' && (
               <>
                 {/* (38.0.6) ONLINE-only participation tracker, ABOVE the detailed
