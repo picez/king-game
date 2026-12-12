@@ -18,7 +18,7 @@ A post-deploy pass. Run it after every production deploy (Render or VPS). It con
 - Release notes: [`CHANGELOG.md`](CHANGELOG.md). Confirm the deploy matches the intended
   release: `curl -s $HOST/health/diagnostics` → `version` should read **`0.9.0`** (tag `v0.9.0`).
 - **Current state of `main`:** **8 games** (King, Durak, Deberc, Tarneeb, Preferans, Fifty-One,
-  Poker, Hearts) · **74 achievements** · latest migration **`0021_clubs.sql`** · version
+  Poker, Hearts) · **74 achievements** · latest migration **`0022_tournaments.sql`** · version
   **`0.9.0`**. Everything after v0.9.0 is **Unreleased** and ships only when a release stage says so.
 
 Set your host once and reuse it below:
@@ -36,7 +36,7 @@ HOST=https://<your-service>.onrender.com      # no trailing slash
 > `.sql` files in `server/db/migrations/` in filename order and records each one in a
 > **`schema_migrations` ledger** (Stage 40.1): an already-recorded, unchanged file is skipped, so
 > re-running it is safe. `/health/diagnostics` → `migrations` reports what the ledger holds. The
-> latest file on `main` is **`0021_clubs.sql`** (22 files, `0000`–`0021`). A missing
+> latest file on `main` is **`0022_tournaments.sql`** (23 files, `0000`–`0022`). A missing
 > user-settings column surfaces as `/api/me → 503 migration_required`; Friends calls degrade to
 > `503`/empty until `0009` is applied.
 
@@ -67,7 +67,7 @@ per-area deep passes are §1–§11 below.
       recorded every file. **`"unrecorded"`** means `db:migrate` has not been run since the
       ledger existed (true of production until the owner runs it once more) — it says nothing
       about the schema, and then the proof is still the `npm run db:migrate` transcript
-      (`applied <file>.sql` or `already applied <file>.sql` per file, then `done (22 file(s))`)
+      (`applied <file>.sql` or `already applied <file>.sql` per file, then `done (23 file(s))`)
       plus the *indirect* checks below — a feature that would fail on the missing object
       succeeded. `"behind"` means a shipped migration is not recorded: run `db:migrate`.
 
@@ -201,7 +201,7 @@ Security spot-checks are §11; Android TWA owner-build tooling is §10b; iOS PWA
 - [ ] `curl -s $HOST/health/diagnostics` → `version` = **`0.4.8`**, `commit` matches the deploy,
       `db.enabled: true` (`db` status), **`games.count: 7`** with `ids` including **`fifty-one`** and **`poker`**,
       `voice.ice` = `stun_only`|`turn_configured`, `avatarUploads` present.
-      Then **`npm run db:migrate`** after every deploy — the latest file on `main` is now `0021_clubs.sql` (§0.2).
+      Then **`npm run db:migrate`** after every deploy — the latest file on `main` is now `0022_tournaments.sql` (§0.2).
 - [ ] **No native artifacts in the repo:** `git ls-files android-twa` lists only `twa-manifest.json`,
       `check-env.ps1`, `triage-build-log.ps1`, `.gitignore`, `README.md`, `BUILD_LOG_TEMPLATE.md` — **no**
       `app/`, `gradlew`, `*.gradle`, `*.apk`, `*.aab`, `*.keystore`; `…/.well-known/assetlinks.json` → 404

@@ -21,6 +21,15 @@ also reported at `GET /health/diagnostics` (`version` field).
   a bot to the end.
 
 ### Added
+- **Tournaments (Stage 59).** Main menu → «🏆 Турніри»: a knockout bracket of tables in Durak,
+  51, Deberc (3 each for self), King, Hearts or Tarneeb (Solo). Duels for Durak/51 (4 or 8
+  players), otherwise 3/9 or 4/16. Joined by code — for anyone or for the creator's majlis only;
+  the creator starts it and bots take the empty slots. Each table is an ordinary online room that
+  the bracket's humans enter with «Сісти за стіл»; it starts by itself once they are seated,
+  strangers can only watch. A human not seated within 5 minutes of the round start becomes a bot;
+  bot-only tables and shared wins are decided by lot (seeded). The table winner goes on; the
+  champion gets 150 XP (50 if everyone else was a bot) — outside the daily ceiling, counted in
+  the season. Migration `0022_tournaments.sql` (additive).
 - **Clubs «Меджліси» (Stage 58).** Profile → «🏛️ Меджліс»: create one (name + emblem) or
   join with a 6-character invite code; one club per account, up to 30 members. Members see
   each other online with their season XP; the founder can remove members, and a leaving

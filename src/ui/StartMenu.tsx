@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import TournamentsPanel from './components/TournamentsPanel';
 import { setMyLooks } from '../progress/myLooksStore';
 import BotLevelPicker from './components/BotLevelPicker';
 import { loadBotLevel, saveBotLevel } from '../games/botLevelPref';
@@ -80,7 +81,7 @@ interface Props {
   initialInviteCode?: string | null;
 }
 
-type Pane = 'menu' | 'host' | 'join' | 'local' | 'profile' | 'tutorials' | 'feedback';
+type Pane = 'menu' | 'host' | 'join' | 'local' | 'profile' | 'tutorials' | 'feedback' | 'tournaments';
 
 export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError, initialInviteCode }: Props) {
   const { t } = useI18n();
@@ -495,6 +496,13 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
                 </span>
               </button>
             )}
+            <button className="tile" onClick={() => setPane('tournaments')}>
+              <span className="tile__icon" aria-hidden="true">🏆</span>
+              <span className="tile__text">
+                <span className="tile__title">{t('tour.title')}</span>
+                <span className="tile__sub">{t('tour.sub')}</span>
+              </span>
+            </button>
             <button className="tile" onClick={() => setPane('tutorials')}>
               <span className="tile__icon" aria-hidden="true">🎓</span>
               <span className="tile__text">
@@ -555,6 +563,17 @@ export default function StartMenu({ onLocal, onSolitaire, onOnline, initialError
         <FeedbackPane base={account.base} hasSession={account.hasSession}
           initialTab={inboxUnread > 0 ? 'inbox' : 'write'}
           onClose={() => setPane('menu')} onUnread={setInboxUnread} />
+      )}
+
+      {pane === 'tournaments' && (
+        <div className="sheet">
+          <div className="sheet__head">
+            <button className="btn btn--ghost btn--small" onClick={() => setPane('menu')}>{t('btn.backToMenu')}</button>
+            <h2 className="sheet__title">🏆 {t('tour.title')}</h2>
+          </div>
+          <TournamentsPanel base={account.base} signedIn={account.signedIn}
+            onPlay={(c) => onOnlineWithAuth(url.trim(), { kind: 'tournament', code: c, name: name.trim() || defaultName(), avatar })} />
+        </div>
       )}
 
       {pane === 'tutorials' && (

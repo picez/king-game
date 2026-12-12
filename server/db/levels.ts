@@ -20,6 +20,7 @@ import type { Sql } from 'postgres';
 import { getDb } from './client';
 import { ACHIEVEMENT_XP, allowedLooks, foldXp, levelOf, levelProgress, MORE_SLOTS, publicLooks, type Looks, type MyLevel, type PublicLevel, type XpEvent } from '../../src/progress/levels';
 import { foldQuests } from '../../src/progress/quests';
+import { loadTournamentBonuses } from './tournaments';
 import { evaluateAchievements, type AllStats } from '../../src/stats/achievements';
 
 async function sql(): Promise<Sql> {
@@ -132,13 +133,18 @@ async function storedLooks(userId: string): Promise<unknown> {
 
 const RECENT = 15;
 
+/** Stage 59: champion XP of won tournaments (0 before migration 0022 or on a hiccup). */
+async function tournamentXp(userId: string): Promise<number> {
+  try { return (await loadTournamentBonuses(userId)).get(userId)?.reduce((n, b) => n + b.xp, 0) ?? 0; } catch { return 0; }
+}
+
 export async function getMyLevel(userId: string, now = Date.now()): Promise<MyLevel> {
-  const [events, fromAchievements, looks] = await Promise.all([loadXpEvents(userId), achievementXp(userId), storedLooks(userId)]);
+  const [events, fromAchievements, looks, fromTournaments] = await Promise.all([loadXpEvents(userId), achievementXp(userId), storedLooks(userId), tournamentXp(userId)]);
   const { earned, today, awards } = foldXp(events, now);
   const quests = foldQuests(events, now);
-  const p = levelProgress(earned + fromAchievements + quests.earned);
+  const p = levelProgress(earned + fromAchievements + quests.earned + fromTournaments);
   return {
-    ...p, today, fromAchievements, fromQuests: quests.earned, quests: quests.today, looks: allowedLooks(looks, p.level),
+    ...p, today, fromAchievements, fromQuests: quests.earned, fromTournaments, quests: quests.today, looks: allowedLooks(looks, p.level),
     recent: awards.slice(-RECENT).reverse().map(({ at, ...a }) => ({ ...a, ageMs: Math.max(0, now - at) })),
   };
 }
@@ -150,9 +156,9 @@ export async function getPublicLevel(userId: string): Promise<PublicLevel> {
 
 /** Wears what the account's level has opened (anything else is dropped). */
 export async function saveLooks(userId: string, raw: unknown): Promise<Looks> {
-  const [events, fromAchievements] = await Promise.all([loadXpEvents(userId), achievementXp(userId)]);
+  const [events, fromAchievements, fromTournaments] = await Promise.all([loadXpEvents(userId), achievementXp(userId), tournamentXp(userId)]);
   const now = Date.now();
-  const l = allowedLooks(raw, levelOf(foldXp(events, now).earned + foldQuests(events, now).earned + fromAchievements));
+  const l = allowedLooks(raw, levelOf(foldXp(events, now).earned + foldQuests(events, now).earned + fromAchievements + fromTournaments));
   const s = await sql();
   const more = Object.fromEntries(MORE_SLOTS.map((k) => [k, l[k]]));
   await s`

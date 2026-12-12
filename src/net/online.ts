@@ -49,7 +49,9 @@ export type OnlineIntent =
   | { kind: 'resume'; code: string; reconnectToken: string; name: string }
   /** Cross-device reclaim (Stage 36.0): resume this signed-in account's own seat in
    *  `code` from ANOTHER device — no token (the server matches the session userId). */
-  | { kind: 'reclaim'; code: string };
+  | { kind: 'reclaim'; code: string }
+  /** Stage 59: sit at my table of tournament `code` (server picks/creates the room). */
+  | { kind: 'tournament'; code: string; name: string; avatar?: string };
 
 /** The create arm of an OnlineIntent. */
 export type CreateIntent = Extract<OnlineIntent, { kind: 'create' }>;
@@ -156,6 +158,9 @@ export function firstConnectMessage(intent: OnlineIntent): ClientMessage {
   if (intent.kind === 'resume') {
     // Resume relies on the reconnect token — never the password.
     return { t: 'RECONNECT', code: intent.code, reconnectToken: intent.reconnectToken };
+  }
+  if (intent.kind === 'tournament') {
+    return { t: 'TOURNAMENT_SEAT', code: intent.code, name: intent.name, ...(intent.avatar ? { avatar: intent.avatar } : {}) };
   }
   if (intent.kind === 'reclaim') {
     // Cross-device: no token; the server authoritatively matches the session userId.

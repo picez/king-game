@@ -27,6 +27,7 @@ const CLIENT_TYPES = [
   'VOICE_SIGNAL_OFFER', 'VOICE_SIGNAL_ANSWER', 'VOICE_SIGNAL_ICE', 'VOICE_MUTE_STATE', 'REMATCH_READY',
   'REMATCH_DECLINE', 'POKER_REBUY_REQUEST', 'POKER_REBUY_DECLINE', 'LEAVE_GAME_PERMANENTLY', 'PING',
   'APP_STATE', // Stage 52.7 — added; deploy the server first (an older server would answer it with BAD_MESSAGE)
+  'TOURNAMENT_SEAT', // Stage 59 — added (server and web ship together)
 ] as const;
 
 const SERVER_TYPES = [

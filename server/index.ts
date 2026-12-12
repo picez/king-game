@@ -416,6 +416,7 @@ function broadcastRematch(room: ServerRoom): void {
  * clears the pending readiness. Best-effort + silent on invalid state; no token/session/email.
  */
 function handleRematch(session: SessionRef, decline: boolean): void {
+  if (session.value?.room.tournament) return; // (Stage 59) a tournament table is played once
   // (37.7.8 FAIL 3) The request-level authorization + readiness routing lives in the extracted,
   // unit-tested `handleRematchRequest`; index.ts only wires the real side effects.
   handleRematchRequest(session, decline, {
@@ -668,6 +669,8 @@ function bankrollFinishDeps(): import('./pokerFinish').BankrollFinishDeps {
 function maybeRecordFinished(room: ServerRoom): void {
   const state = room.gameState;
   if (!state || !isDbEnabled()) return;
+  // Stage 59: a tournament table hands its champion to the bracket (idempotent).
+  if (room.tournament) void import('./tournaments').then((m) => m.onRoomFinished(room));
   // Game-agnostic gate: only record when the room's game opts in (recordsStats)
   // and its own definition says the state is finished (King: game_finished;
   // Durak: finished). Keeps the finish path routing through the definition seam.
@@ -1486,6 +1489,7 @@ wss.on('connection', (socket: WebSocket, request: IncomingMessage) => {
     }
     // Friends (Stage 25.2): a room invite is handled here (it needs the socket's resolved
     // userId + presence, which the room dispatch doesn't carry). Everything else → dispatch.
+    if (msg.t === 'TOURNAMENT_SEAT') { void import('./tournaments').then((m) => m.handleTournamentSeat(socket, sessionRef, attachIdentity, getAccountUserId, msg)); return; }
     if (msg.t === 'FRIEND_INVITE') { void deliverFriendInvite(socket, resolvedUserId, sessionRef, msg.toUserId); return; }
     // Stage 52.7: the store app reports foreground/background (push decisions only).
     if (msg.t === 'APP_STATE') { appBackground.set(socket, msg.active === false); return; }
@@ -1834,6 +1838,8 @@ async function bootstrap(): Promise<void> {
   // Explicit startup sweep: delete already-expired rooms right away (and remove
   // them from storage) rather than waiting for the first interval to fire.
   const expiredOnStartup = cleanupRooms();
+  // Stage 59: the running tournaments + their deadline sweep.
+  if (isDbEnabled()) void import('./tournaments').then((m) => m.initTournaments(wsCtx));
 
   setInterval(cleanupRooms, CLEANUP_INTERVAL_MS);
 

@@ -271,6 +271,8 @@ export function handleClientMessage(
         return sendError(socket, 'ROOM_NOT_FOUND', 'No such room');
       }
       const wantsPlayerSeat = msg.role !== 'spectator';
+      // (Stage 59) A tournament table seats only its bracket's players (TOURNAMENT_SEAT); others may watch.
+      if (room.tournament && wantsPlayerSeat) return sendError(socket, 'ILLEGAL_ACTION', 'This is a tournament table — you can watch it');
       // Finalize a successful join: leave the prior room, wire the session, welcome.
       const finalizeJoin = (clientId: string, reconnectToken: string): void => {
         // Joined successfully — abandon any previous room this connection held (БЕЗ-2).
@@ -416,6 +418,7 @@ export function handleClientMessage(
       if (!sessionRef.value) return sendError(socket, 'BAD_MESSAGE', 'Join a room first');
       const { room, clientId } = sessionRef.value;
       if (!room.members.get(clientId)?.isHost) return sendError(socket, 'NOT_HOST', 'Only the host may start');
+      if (room.tournament) return sendError(socket, 'ILLEGAL_ACTION', 'A tournament table starts by itself');
       // (37.7.3 FAIL 5) A frozen room (corrupt durable match) can't start anything.
       if (room.pokerFrozen) return sendError(socket, 'ILLEGAL_ACTION', 'This table is frozen for review');
       // (37.7.4 FAIL 2) No chip economy → can't start/settle a bankroll table.
@@ -551,6 +554,7 @@ export function handleClientMessage(
       const { room, clientId } = sessionRef.value;
       // Don't reshape a bankroll table's composition while a debit/settlement is in flight.
       if (isBankrollRoom(room) && isRoomBusy(room.code)) return sendError(socket, 'ILLEGAL_ACTION', 'Table is starting — try again in a moment');
+      if (room.tournament) return sendError(socket, 'ILLEGAL_ACTION', 'A tournament table starts by itself');
       const target = String(msg.clientId || '');
       const res = kickMember(room, clientId, target);
       if (!res.ok) return sendError(socket, res.error!, 'Cannot remove member');
@@ -573,6 +577,7 @@ export function handleClientMessage(
       // Bankroll poker tables are human-only (§16 E) — a bot has no wallet/buy-in, so
       // reject ADD_BOT outright (the Poker lobby also hides the control for these rooms).
       if (isBankrollRoom(room)) return sendError(socket, 'NOT_SIGNED_IN', 'Bankroll tables are human-only');
+      if (room.tournament) return sendError(socket, 'ILLEGAL_ACTION', 'A tournament table starts by itself');
       // addBot itself rejects non-host / started / full. A bot never reconnects,
       // but we still store only a hashed token so no plaintext lives at rest (БЕЗ-4).
       const res = addBot(room, clientId, { clientId: randomUUID(), reconnectToken: hashReconnectToken(randomUUID()) });

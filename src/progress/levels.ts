@@ -230,6 +230,8 @@ export interface MyLevel extends LevelProgress {
   fromAchievements: number;
   /** Stage 54: XP of the daily quests done so far (outside the daily ceiling). */
   fromQuests: number;
+  /** Stage 59: champion XP of won tournaments. */
+  fromTournaments: number;
   /** Today's three quests (empty from an older server). */
   quests: QuestStatus[];
   looks: Looks;
@@ -250,5 +252,5 @@ export function parseMyLevel(raw: unknown): MyLevel | null {
     if (!source || !outcome) return [];
     return [{ game: r.game, source, outcome, join: n0(r.join), result: n0(r.result), minutes: n0(r.minutes), xp: n0(r.xp), capped: r.capped === true, ageMs: n0(r.ageMs) }];
   });
-  return { ...p, today: n0(o.today), fromAchievements: n0(o.fromAchievements), fromQuests: n0(o.fromQuests), quests: parseQuests(o.quests), looks: allowedLooks(o.looks, p.level), recent };
+  return { ...p, today: n0(o.today), fromAchievements: n0(o.fromAchievements), fromQuests: n0(o.fromQuests), fromTournaments: n0(o.fromTournaments), quests: parseQuests(o.quests), looks: allowedLooks(o.looks, p.level), recent };
 }

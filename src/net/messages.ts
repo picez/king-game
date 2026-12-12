@@ -234,6 +234,8 @@ export type ClientMessage =
    * seat in?" Replied with MY_ROOMS (privacy-safe: codes + game type + started only).
    */
   | { t: 'FIND_MY_ROOMS' }
+  /** Stage 59: sit at my table of the current round of tournament `code` (signed-in only). */
+  | { t: 'TOURNAMENT_SEAT'; code: string; name: string; avatar?: string }
   /** Host-only: set the per-turn timer (seconds; 0 = off) before the game starts. */
   | { t: 'SET_TIMER'; turnTimerSec: number }
   /** Discovery: request the public room list (no session required). */

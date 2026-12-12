@@ -8,6 +8,7 @@
 import type { Sql } from 'postgres';
 import { getDb } from './client';
 import { loadAllXpEvents } from './levels';
+import { loadTournamentBonuses } from './tournaments';
 import {
   rankSeason, SEASON_PODIUM, seasonEndsAt, seasonOf, seasonPoints, seasonTrophies,
   type SeasonBoard, type SeasonEntry, type Trophy,
@@ -24,9 +25,10 @@ async function fold(now: number): Promise<Fold> {
   if (cache && now - cache.at < TTL_MS) return cache;
   if (!pending) {
     pending = (async () => {
-      const all = await loadAllXpEvents();
+      const [all, bonuses] = await Promise.all([loadAllXpEvents(), loadTournamentBonuses(null)]);
       const points = new Map<string, Record<string, number>>();
-      for (const [userId, events] of all) points.set(userId, seasonPoints(events, now));
+      for (const [userId, events] of all) points.set(userId, seasonPoints(events, now, bonuses.get(userId)));
+      for (const [userId, list] of bonuses) if (!all.has(userId)) points.set(userId, seasonPoints([], now, list));
       cache = { at: now, points, trophies: seasonTrophies(points, now) };
       return cache;
     })().finally(() => { pending = null; });

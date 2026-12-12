@@ -180,3 +180,29 @@
 .club__emblem-pick { font-size: 1.3rem; width: 2.4rem; height: 2.4rem; border-radius: 10px; border: 1px solid var(--border); background: transparent; cursor: pointer; }
 .club__emblem-pick--on { border-color: var(--accent); box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / 0.45); }
 .club__board { display: flex; flex-direction: column; gap: 0.35rem; }
+
+/* Tournaments (Stage 59) — main menu → Турніри. RTL-safe. */
+.tour-panel, .tour { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+.tour__head { display: flex; flex-direction: column; gap: 0.15rem; }
+.tour__title { font-size: 1.1rem; font-weight: 800; }
+.tour__sub { font-size: 0.8rem; color: var(--text-muted); }
+.tour__players, .tour__actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.tour__chips { flex-wrap: wrap; }
+.tour-person { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.55rem; border-radius: 999px; border: 1px solid var(--border); font-size: 0.85rem; min-width: 0; max-width: 100%; }
+.tour-person__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tour-person--me { border-color: var(--accent); }
+.tour-person--win { background: rgb(var(--accent-rgb) / 0.18); font-weight: 700; }
+.tour-person--absent, .tour-person--empty { opacity: 0.6; }
+.tour__mytable { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.7rem; border-radius: 12px; border: 1px solid var(--accent); background: rgb(var(--accent-rgb) / 0.12); }
+.tour__champion { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-weight: 700; }
+.tour__crown { font-size: 1.6rem; }
+.tour__xp { color: var(--accent); }
+.tour__round { display: flex; flex-direction: column; gap: 0.35rem; }
+.tour__table { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.5rem; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); }
+.tour__table--mine { border-color: var(--accent); }
+.tour__table-state { margin-inline-start: auto; font-size: 0.75rem; color: var(--text-muted); }
+.tour__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.tour__item { width: 100%; display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.75rem; border-radius: 12px; border: 1px solid var(--border); background: var(--panel); color: var(--text); text-align: start; cursor: pointer; }
+.tour__item-main { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.tour__item-title { font-weight: 700; }
+.tour__item-sub { font-size: 0.78rem; color: var(--text-muted); }

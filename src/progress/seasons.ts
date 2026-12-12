@@ -38,7 +38,7 @@ export function seasonEndsAt(season: string): number {
 }
 
 /** One account's points per season, from its XP events. */
-export function seasonPoints(events: readonly XpEvent[], now: number): Record<string, number> {
+export function seasonPoints(events: readonly XpEvent[], now: number, bonuses: ReadonlyArray<{ at: number; xp: number }> = []): Record<string, number> {
   const out: Record<string, number> = {};
   const add = (season: string, n: number) => {
     if (season < SEASONS_START || n <= 0) return;
@@ -46,6 +46,8 @@ export function seasonPoints(events: readonly XpEvent[], now: number): Record<st
   };
   for (const a of foldXp(events, now).awards) add(seasonOf(a.at), a.xp);
   for (const [day, n] of Object.entries(foldQuests(events, now).byDay)) add(day.slice(0, 7), n);
+  // Stage 59: a won tournament counts in the month it ended.
+  for (const b of bonuses) add(seasonOf(b.at), b.xp);
   return out;
 }
 

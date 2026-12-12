@@ -270,6 +270,8 @@ export interface ServerRoom {
    * appears in a RoomSnapshot / RoomSummary / any wire message, and is never logged.
    */
   onlineMatch?: OnlineMatchMeta;
+  /** Stage 59 — this room is a tournament table. SERVER-ONLY (persisted, never broadcast). */
+  tournament?: RoomTournament;
   members: Map<string, ServerMember>; // keyed by clientId, insertion-ordered
   /** Seat target. King is 3|4; Durak allows 2. */
   playerCount: 2 | 3 | 4 | 5 | 6;
@@ -1827,6 +1829,7 @@ export interface PersistedRoom {
   /** Stage 38.0.5 — the frozen online-match identity/roster/forfeits. SERVER-ONLY
    *  (account ids + match id): persisted, never snapshotted, never broadcast. */
   onlineMatch?: OnlineMatchMeta;
+  tournament?: RoomTournament;
   members: ServerMember[];
   playerCount: 2 | 3 | 4 | 5 | 6;
   modeSelectionType: 'fixed' | 'dealer_choice';
@@ -1845,6 +1848,16 @@ export interface PersistedRoom {
   turnTimerRevision?: number;
   turnDeadlineAt?: number | null;
   substituteDeadlineAt?: number | null;
+}
+
+/** Stage 59 — the tournament-table tag of a room. */
+export interface RoomTournament { id: string; code: string; round: number; table: number; seatSlots?: number[] }
+function deserializeRoomTournament(v: unknown): RoomTournament | undefined {
+  const o = v as RoomTournament | null;
+  if (!o || typeof o !== 'object' || typeof o.id !== 'string' || typeof o.code !== 'string') return undefined;
+  if (!Number.isSafeInteger(o.round) || !Number.isSafeInteger(o.table) || o.round < 0 || o.table < 0) return undefined;
+  const seatSlots = Array.isArray(o.seatSlots) && o.seatSlots.every((x) => Number.isSafeInteger(x)) ? o.seatSlots.slice() : undefined;
+  return { id: o.id, code: o.code, round: o.round, table: o.table, seatSlots };
 }
 
 export function serializeRoom(room: ServerRoom): PersistedRoom {
@@ -1884,6 +1897,7 @@ export function serializeRoom(room: ServerRoom): PersistedRoom {
     pokerRebuyHand: room.pokerRebuyHand,
     // (38.0.5) Deep-cloned so the persisted copy can never alias the live metadata.
     onlineMatch: room.onlineMatch ? serializeOnlineMatch(room.onlineMatch) : undefined,
+    tournament: room.tournament ? { ...room.tournament, seatSlots: room.tournament.seatSlots?.slice() } : undefined,
     members: [...room.members.values()].map((m) => ({ ...m })),
     playerCount: room.playerCount,
     modeSelectionType: room.modeSelectionType,
@@ -2098,6 +2112,7 @@ export function deserializeRoom(data: unknown): ServerRoom | null {
     // membership rule) rather than resurrecting a half-trusted roster — and a permanent
     // leave fails closed while it is missing, so nothing is ever taken over undurably.
     onlineMatch: deserializeOnlineMatch(o.onlineMatch) ?? undefined,
+    tournament: deserializeRoomTournament(o.tournament),
     members,
     playerCount: o.playerCount as 2 | 3 | 4 | 5 | 6, // guarded to 2..6 above
     modeSelectionType: o.modeSelectionType,

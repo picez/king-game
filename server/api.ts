@@ -1133,6 +1133,33 @@ async function handleClub(req: IncomingMessage, res: ServerResponse, userId: str
   }
 }
 
+// ── tournaments (Stage 59) ────────────────────────────────────────────────────
+
+const TOURNAMENT_STATUS: Record<string, number> = {
+  bad_request: 400, not_found: 404, full: 409, not_open: 409, not_owner: 403, club_only: 403, no_club: 409, too_many: 409, unavailable: 503,
+};
+async function handleTournament(req: IncomingMessage, res: ServerResponse, userId: string, op: 'list' | 'view' | 'create' | 'join' | 'leave' | 'start', query: URLSearchParams): Promise<void> {
+  const repo = await import('./db/tournaments');
+  const rt = await import('./tournaments');
+  try {
+    if (op === 'list') return json(res, 200, { tournaments: await repo.listTournaments(userId) }, corsHeaders(req));
+    let code: string | null = query.get('code');
+    if (op !== 'view') {
+      const { allowFriendRequest } = await import('./friendsRateLimit');
+      if (!allowFriendRequest(userId)) return json(res, 429, { error: 'rate_limited' }, corsHeaders(req));
+      const body = await readJsonBody(req, 4 * 1024);
+      if (op === 'create') code = await repo.createTournament(userId, body.game, body.size, body.visibility);
+      if (op === 'join') code = await repo.joinTournament(userId, body.code);
+      if (op === 'leave') code = await repo.leaveTournament(userId, body.code);
+      if (op === 'start') { const started = await repo.startTournament(userId, body.code); rt.adoptStarted(started); code = started.code; }
+    }
+    json(res, 200, { tournament: await repo.viewTournament(code, userId, rt.liveBracket) }, corsHeaders(req));
+  } catch (e) {
+    if (e instanceof repo.TournamentFailure) return json(res, TOURNAMENT_STATUS[e.code] ?? 400, { error: e.code }, corsHeaders(req));
+    throw e;
+  }
+}
+
 async function handlePostFriendRequest(req: IncomingMessage, res: ServerResponse, userId: string): Promise<void> {
   const { allowFriendRequest } = await import('./friendsRateLimit');
   if (!allowFriendRequest(userId)) {
@@ -1317,6 +1344,16 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       }
       return userId;
     };
+
+    // Tournaments (Stage 59) — signed-in accounts only.
+    if (path === '/api/tournaments' && method === 'GET') { const u = await requireAccount(); if (!u) return; return await handleTournament(req, res, u, 'list', new URLSearchParams()); }
+    if (path === '/api/tournaments/view' && method === 'GET') {
+      const u = await requireAccount(); if (!u) return;
+      return await handleTournament(req, res, u, 'view', new URL(req.url ?? '/', 'http://x').searchParams);
+    }
+    for (const op of ['create', 'join', 'leave', 'start'] as const) {
+      if (path === `/api/tournaments/${op}` && method === 'POST') { const u = await requireAccount(); if (!u) return; return await handleTournament(req, res, u, op, new URLSearchParams()); }
+    }
 
     // Clubs (Stage 58) — signed-in accounts only, like friends.
     if (path === '/api/clubs/me' && method === 'GET') { const u = await requireAccount(); if (!u) return; return await handleClub(req, res, u, 'me'); }
